@@ -41,6 +41,14 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/noah-traderlab/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a10 for macOS — manual download
+
+[Download the 0.1.1a10 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a10/ai_usage_bar_mac-0.1.1a10-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a10/ai_usage_bar_mac-0.1.1a10.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a10) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+Team session summaries and shared prompts now count activity from local midnight 13 days before the report date through the report's creation time, including both endpoints. Daily usage totals are calculated separately. Before joining a team, read the [0.1.1a10 sharing guide (Japanese)](docs/python-v0.1.1a10/sharing-status.md). An offline copy is in `docs/sharing-status.md` in the matching source archive.
+
+This prerelease requires Python 3.11 or later. The optional GUI also requires Tk. GUI behavior on a physical Mac remains unverified. Short feedback and questions are welcome, including before installation. Responses are kept private for product improvement.
+
 ## Python companion 0.1.1a9 for macOS — manual download
 
 [Download the 0.1.1a9 wheel](https://github.com/noah-traderlab/ai-usage-bar-support/releases/download/python-v0.1.1a9/ai_usage_bar_mac-0.1.1a9-py3-none-any.whl) · [Python source, SHA-256 and installation instructions](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/python-v0.1.1a9) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
