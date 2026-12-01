@@ -45,6 +45,8 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 [Download the 0.1.1a9 wheel](https://github.com/noah-traderlab/ai-usage-bar-support/releases/download/python-v0.1.1a9/ai_usage_bar_mac-0.1.1a9-py3-none-any.whl) · [Python source, SHA-256 and installation instructions](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/python-v0.1.1a9) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
+Before joining a team, read the [0.1.1a9 sharing guide (Japanese)](docs/python-v0.1.1a9/sharing-status.md). It explains what the `usage`, `summary`, and `prompts` consent levels can share. For an offline copy, open `docs/sharing-status.md` in the extracted 0.1.1a9 source archive.
+
 When a parent Codex session is outside the reporting period, a9 includes recent subagent usage in the session list as well as the daily total. The sharing report excludes delegated instructions from the user's prompts. The alpha requires Python 3.11 or later and Tk for the optional GUI. The macOS GUI has yet to be verified on a Mac for this release. Short comments and questions are welcome, even before trying the package. Feedback is kept private for product improvement. [Previous 0.1.1a8 release](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/python-v0.1.1a8).
 
 ## Python companion alpha 0.1.1a6
