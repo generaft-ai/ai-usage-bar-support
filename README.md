@@ -51,6 +51,8 @@ When a parent Codex session is outside the reporting period, a9 includes recent 
 
 ## Python companion alpha 0.1.1a6
 
+For PyPI versions 0.1.1a1 through 0.1.1a6, this [sharing guide (Japanese)](docs/python-v0.1.1a9/sharing-status.md) matches the text shipped with each release. For an offline copy, select your installed version in the [PyPI release history](https://pypi.org/project/ai-usage-bar-mac/#history), download its source distribution (`.tar.gz`), and open `docs/sharing-status.md`.
+
 The [0.1.1a6 release](https://pypi.org/project/ai-usage-bar-mac/0.1.1a6/) was published on 2026-11-17 at 18:51 JST. It repairs two input-processing problems: malformed Claude JSONL records could prevent later valid records in the same file from being counted, and an oversized finite integer in a friend percentage could interrupt list processing. The [maintenance case (Japanese)](research/python-local-inputs-2026-11-17/README.md) records the public a5 reproduction, fixes, 19 added regressions, exact artifact hashes, verification and limits.
 
 This is an early-stage Python companion for macOS, requiring Python 3.11 or newer. The optional GUI requires Tk and remains unverified on end-user Macs. This does not update the separate Windows application or provide a signed/notarized macOS app.
