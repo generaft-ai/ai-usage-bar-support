@@ -53,6 +53,10 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 ## Python companion 0.1.1a16 for macOS — free prerelease
 
+**フレンド共有を始める前に（Python 0.1.1a16）**　`friends on` は表示名を画面に出す前に共有します。先にフォルダの閲覧者を確認し、`--name "Sora"` のように相手に見せてよい別名を指定してください。省略すると保存名、環境変数 `USER`、`me` の順で使います。アプリはファイルを暗号化しません。閲覧者は表示名、更新時刻、形式名、ID、取得できた Claude・Codex の残り％、Codex の枠名とリセット時刻を読めます。同じ設定を使う限り、表示名や共有先を変えてもIDは同じです。フォルダの場所と招待コードを含む出力は公開しないでください。
+
+**Before starting Friends sharing (Python 0.1.1a16)**, check who can read the folder. `friends on` shares before it shows you the name. Pick an alias with `--name "Sora"`. If omitted, the app uses your saved name, then `USER`, then `me`. The app writes an unencrypted file. Readers can see your display name, update time, format, ID and any available Claude and Codex remaining percentages, Codex quota labels and reset times. Your saved ID stays the same across name and folder changes. Keep terminal output private. It includes the folder path and invitation code.
+
 [0.1.1a16 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a16/ai_usage_bar_mac-0.1.1a16-py3-none-any.whl) · [同じ版のソースと試験](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a16/ai_usage_bar_mac-0.1.1a16.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a16) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **チーム退出時に別の場所の同名ファイルを削除する問題を修正しました。** 0.1.1a16 で新しく参加すると、共有先を相対パスで指定しても、確認した場所を絶対パスで保存します。
