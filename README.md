@@ -53,6 +53,22 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 ## Python companion 0.1.1a17 for macOS — free prerelease
 
+### Leaving a team
+
+**退出手順の訂正（Python a14〜a17）**　別の操作でチームを移ったり、同じチームに入り直したりした場合、変更前から開いている画面で「チームから抜ける」を押さないでください。共有ガイドの画面操作より、この手順を優先してください。
+
+AI Usage Bar の画面をすべて閉じ、各ターミナルの `aiusagebar watch` を Ctrl+C で止め、報告が終わるまで待ちます。相対パスで参加した場合は、参加時の作業場所に戻り、元の共有先を確認してください。どちらかが不明なら退出操作をしないでください。現在の参加先が分かり、そこから退出したい場合だけ、新しく `aiusagebar leave` を実行し、削除結果を確認してください。参加先や削除結果が不明なら再参加・再退出を試さず、変更後も含め関係する共有先の管理者に確認してください。
+
+Linux上で合成データを使ってa17の処理を確認したところ、古い画面が保持する状態で退出すると、移動先の設定が消えて報告が残る場合と、同じチームに入り直した後の新しい報告が消える場合がありました。旧版への案内は予防措置です。Mac実機と実際の同期は未確認です。
+
+**Leaving a team (Python a14–a17)** If you switched teams or rejoined the same team elsewhere on this device, do not leave from a window opened before the change. Follow these steps in place of the window instructions in the sharing guide.
+
+Close all AI Usage Bar windows, stop every `aiusagebar watch` with Ctrl+C and wait for reporting to finish. If you joined with a relative path, return to the working directory you used when joining and confirm the original shared folder. If either is unclear, do not leave. Only if you know your current team and want to leave it, run `aiusagebar leave` in a new process and check the removal result. If membership or removal is unclear, do not rejoin or retry leaving. Ask the relevant folder administrators, including the new one, to check.
+
+In synthetic Linux tests of a17, leaving with outdated settings cleared the new membership and left the new team's report behind, or deleted the new report after rejoining the same team. This is a precaution for earlier releases. We have not verified these cases on a Mac or with live sync.
+
+### チームの変更とダウンロード / Switching teams and downloads
+
 **チームを移る前に、元のチームから退出してください。** 0.1.1a17 は参加中と確認できるとき、別のチームや共有先への直接の切り替えを止めます。自動報告を止め、元の場所を確認して `aiusagebar leave` を実行し、報告ファイルの削除結果を確認してから新しく参加します。すでに切り替えた場合や不明な場合は、回収のために再参加せず元の管理者に確認してください。更新しても以前の報告や同期済みのコピーは消えません。[共有と退出の手順](docs/python-v0.1.1a17/sharing-status.md)
 
 [0.1.1a17 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a17/ai_usage_bar_mac-0.1.1a17-py3-none-any.whl) · [同じ版のソースと試験](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a17/ai_usage_bar_mac-0.1.1a17.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a17) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
@@ -66,6 +82,8 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 使用感は任意です。短い感想や未使用の方の疑問も歓迎します。回答は製品改善のため非公開で保存します。秘密情報や生ログは送らないでください。脆弱性は[非公開窓口（GitHub アカウントが必要）](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)へお寄せください。
 
 ## Python companion 0.1.1a16 for macOS — free prerelease
+
+**退出時の注意**　変更前から開いていた画面で退出しないでください。[訂正した手順](#leaving-a-team)を優先してください。 **Do not leave from an old window.** [Follow the corrected steps](#leaving-a-team).
 
 **チームや共有先を変える前に（Python 0.1.1a16）**　退出せずに別の共有先へ `join --yes` すると、元の報告が残ることがあります。自動報告を止め、元の場所を確認して `aiusagebar leave` を実行し、報告ファイルの削除結果を読んでから新しく参加してください。終了コードだけでは削除を確認できません。すでに切り替えた場合や元の場所・削除結果が不明な場合は、回収のために再参加せず元の管理者に確認してください。同期済みのコピーは回収できません。
 
@@ -87,6 +105,8 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 ## Python companion 0.1.1a15 for macOS — free prerelease
 
+**退出時の注意**　変更前から開いていた画面で退出しないでください。[訂正した手順](#leaving-a-team)を優先してください。 **Do not leave from an old window.** [Follow the corrected steps](#leaving-a-team).
+
 **0.1.1a15 でチームを退出する前に**　各ターミナルの `aiusagebar watch` を Ctrl+C で終了し、自動報告画面も閉じて、報告の完了を待ってください。相対パスで参加した場合、**参加時の作業場所と共有先が分からなければ退出操作をせず、元の共有先の管理者に確認してください。** 別の場所から退出すると、元の報告が残ったまま「ありませんでした」と表示されたり、別の場所の同名ファイルを削除したりすることがあります。合成データで確認した現象で、実際の利用者への影響は不明です。新規参加には絶対パスをお勧めします。
 
 [0.1.1a15 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a15/ai_usage_bar_mac-0.1.1a15-py3-none-any.whl) · [同じ版のソースと試験](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a15/ai_usage_bar_mac-0.1.1a15.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a15) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
@@ -104,6 +124,8 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 短い感想や未使用の方の疑問も歓迎します。回答は製品改善のため非公開で保存します。脆弱性は[非公開窓口（GitHub アカウントが必要）](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)へお寄せください。
 
 ## Python companion 0.1.1a14 for macOS — free prerelease
+
+**退出時の注意**　変更前から開いていた画面で退出しないでください。[訂正した手順](#leaving-a-team)を優先してください。 **Do not leave from an old window.** [Follow the corrected steps](#leaving-a-team).
 
 [Download the 0.1.1a14 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a14) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
