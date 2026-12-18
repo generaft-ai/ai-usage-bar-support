@@ -6,6 +6,10 @@ This repository provides support documents, Windows candidate releases, and manu
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
+**フレンド共有を始める前に（Windows 0.1.1-rc.1）**　初回から共有欄にチェックが入っています。表示名が未設定なら通常はWindowsユーザー名が入ります。保存前に表示名と共有相手を確認し、共有したい場合だけチェックを残してください。アプリは共有ファイルを暗号化しません。フォルダの閲覧者は表示名、Claude・Codexの残り％、Codexの枠名とリセット時刻、更新時刻、形式名、IDを読めます。共有先を変えても同じIDを使います。配布版の元コードで確認しました。
+
+**Before sharing with Friends (Windows 0.1.1-rc.1)**, check your display name and who can read the folder. Sharing is preselected on first setup. If you haven’t set a display name, it normally defaults to your Windows username. Before saving, uncheck sharing unless you want to share. The app writes an unencrypted file. Anyone who can read the folder can see your display name, remaining Claude and Codex percentages, Codex quota labels and reset times, update time, format name and ID. The ID stays the same when you switch folders. We verified this in the release source code.
+
 **フレンド共有を使わない方へ（Windows 0.1.1-rc.1）**　共有を止めた後も、設定を保存し直すと共有が再開することがあります。「フレンドの残り枠」を保存するたびに、「自分の残り枠をフレンドに見せる」のチェックが外れていることを確認してください。停止や共有先の変更後は、元の共有フォルダ内の `AIUsageBar-Friends` にこの端末のファイルが残っていないか確認してください。どれか分からない場合は削除せず、フォルダの管理者に相談してください。
 
 **If you want Friends sharing off (Windows 0.1.1-rc.1)**, make sure “自分の残り枠をフレンドに見せる” (share my remaining quota) is unchecked every time you save Friends settings. Saving can turn sharing back on. After stopping sharing or changing folders, check `AIUsageBar-Friends` in the previous shared folder for a file from this device. If you’re unsure which file is yours, ask the folder manager before deleting anything.
