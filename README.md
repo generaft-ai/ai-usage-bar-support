@@ -51,6 +51,20 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a17 for macOS — free prerelease
+
+**チームを移る前に、元のチームから退出してください。** 0.1.1a17 は参加中と確認できるとき、別のチームや共有先への直接の切り替えを止めます。自動報告を止め、元の場所を確認して `aiusagebar leave` を実行し、報告ファイルの削除結果を確認してから新しく参加します。すでに切り替えた場合や不明な場合は、回収のために再参加せず元の管理者に確認してください。更新しても以前の報告や同期済みのコピーは消えません。[共有と退出の手順](docs/python-v0.1.1a17/sharing-status.md)
+
+[0.1.1a17 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a17/ai_usage_bar_mac-0.1.1a17-py3-none-any.whl) · [同じ版のソースと試験](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a17/ai_usage_bar_mac-0.1.1a17.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a17) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**Leave the original team before switching.** Stop automatic reporting, confirm the original folder, run `aiusagebar leave` and read the file removal message. If you already switched or removal is uncertain, ask the original administrator to check. Updating cannot recover old reports. Before sharing with Friends, check who can read the folder and choose an alias with `--name`. See `aiusagebar friends --help`.
+
+フレンド共有を使う前にフォルダの閲覧者を確認し、`aiusagebar friends --help` で共有内容を読んでから、`--name` で別名を指定してください。共有ファイルは暗号化されず、名前の表示より先に書き込まれます。
+
+無料のプレリリースです。Python 3.11 以上、GUI には Tk が必要です。AI サービスや共有ストレージの費用は各自のご負担です。Linux の一時環境で検証しました。Mac 実機と実際の同期は未確認です。
+
+使用感は任意です。短い感想や未使用の方の疑問も歓迎します。回答は製品改善のため非公開で保存します。秘密情報や生ログは送らないでください。脆弱性は[非公開窓口（GitHub アカウントが必要）](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)へお寄せください。
+
 ## Python companion 0.1.1a16 for macOS — free prerelease
 
 **チームや共有先を変える前に（Python 0.1.1a16）**　退出せずに別の共有先へ `join --yes` すると、元の報告が残ることがあります。自動報告を止め、元の場所を確認して `aiusagebar leave` を実行し、報告ファイルの削除結果を読んでから新しく参加してください。終了コードだけでは削除を確認できません。すでに切り替えた場合や元の場所・削除結果が不明な場合は、回収のために再参加せず元の管理者に確認してください。同期済みのコピーは回収できません。
