@@ -51,6 +51,18 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a13 for macOS — free prerelease
+
+[Download the 0.1.1a13 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a13/ai_usage_bar_mac-0.1.1a13-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a13/ai_usage_bar_mac-0.1.1a13.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a13) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**Before changing Friends folders**, stop every Friends-enabled `aiusagebar watch` with Ctrl+C. Run `aiusagebar friends off` and confirm the old file is gone. Stay connected to the original folder until you finish switching. This version preserves the old settings for a retry if removal fails. See the [0.1.1a13 sharing guide in Japanese](docs/python-v0.1.1a13/sharing-status.md) for earlier relative paths and the confirmation step.
+
+**Using 0.1.1a12?** Stop sharing before changing folders. Switching directly can leave your status file behind. If you have already switched, check the previous location with its administrator. Updating cannot remove old copies.
+
+Python 3.11 or later is required. The optional GUI requires Tk and remains unverified on a physical Mac. The MIT license and third-party notices are included. Your own service and storage costs may apply.
+
+Short comments, difficulties and questions are welcome, even before installation. Feedback is optional and kept private for product improvement. Use the [private security reporting channel](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new) for suspected vulnerabilities. It requires a GitHub account.
+
 ## Python companion 0.1.1a12 for macOS — free prerelease
 
 [Download the 0.1.1a12 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a12/ai_usage_bar_mac-0.1.1a12-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a12/ai_usage_bar_mac-0.1.1a12.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a12) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
