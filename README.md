@@ -51,6 +51,22 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a15 for macOS — free prerelease
+
+[0.1.1a15 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a15/ai_usage_bar_mac-0.1.1a15-py3-none-any.whl) · [同じ版のソースと試験](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a15/ai_usage_bar_mac-0.1.1a15.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a15) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**フレンド共有を止める方へ**　0.1.1a15 の `watch` は、保存済みのオフ設定を検知すると、次の更新で共有ファイルを作り直しません。更新前から動いている旧版には修正が反映されません。
+
+1. すべてのターミナルで `aiusagebar watch` を Ctrl+C で終了します。
+2. 元の共有フォルダに接続したまま `aiusagebar friends off` を実行します。先にオフにしてしまった場合も、全終了後にもう一度実行してください。
+3. **設定をオフに保存できたこと**と、**自分のファイルが削除されたか、すでに存在しないこと**を確認します。必要な場合だけ、更新した版で `watch` を起動してください。
+
+書き込み中に停止すると、ファイルが残ることがあります。次の確認までに同じ設定へ戻すと、停止を検知できない場合があります。同期済みのコピーの削除も保証できません。チーム報告とリセット通知は別の設定です。[この版の共有ガイド](docs/python-v0.1.1a15/sharing-status.md)
+
+無料のプレリリースです。Python 3.11 以上、GUI を使う場合は Tk が必要です。AI サービスや共有ストレージの利用料は各自のご負担です。Mac 実機での動作と実際の同期は未検証です。
+
+短い感想や未使用の方の疑問も歓迎します。回答は製品改善のため非公開で保存します。脆弱性は[非公開窓口（GitHub アカウントが必要）](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)へお寄せください。
+
 ## Python companion 0.1.1a14 for macOS — free prerelease
 
 [Download the 0.1.1a14 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a14) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
