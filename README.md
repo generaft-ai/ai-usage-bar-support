@@ -53,6 +53,10 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 ## Python companion 0.1.1a16 for macOS — free prerelease
 
+**チームや共有先を変える前に（Python 0.1.1a16）**　退出せずに別の共有先へ `join --yes` すると、元の報告が残ることがあります。自動報告を止め、元の場所を確認して `aiusagebar leave` を実行し、報告ファイルの削除結果を読んでから新しく参加してください。終了コードだけでは削除を確認できません。すでに切り替えた場合や元の場所・削除結果が不明な場合は、回収のために再参加せず元の管理者に確認してください。同期済みのコピーは回収できません。
+
+**Before switching teams or shared folders (Python 0.1.1a16)**, stop automatic reporting and confirm the original folder. Using `join --yes` to switch directly can leave your old report behind. Run `aiusagebar leave` first and read the file removal message before joining again. The exit code alone cannot confirm removal. If you already switched or are unsure about the folder or removal, ask the original administrator to check. Do not rejoin to retrieve the old report. Leaving cannot recall synced copies.
+
 **フレンド共有を始める前に（Python 0.1.1a16）**　`friends on` は表示名を画面に出す前に共有します。先にフォルダの閲覧者を確認し、`--name "Sora"` のように相手に見せてよい別名を指定してください。省略すると保存名、環境変数 `USER`、`me` の順で使います。アプリはファイルを暗号化しません。閲覧者は表示名、更新時刻、形式名、ID、取得できた Claude・Codex の残り％、Codex の枠名とリセット時刻を読めます。同じ設定を使う限り、表示名や共有先を変えてもIDは同じです。フォルダの場所と招待コードを含む出力は公開しないでください。
 
 **Before starting Friends sharing (Python 0.1.1a16)**, check who can read the folder. `friends on` shares before it shows you the name. Pick an alias with `--name "Sora"`. If omitted, the app uses your saved name, then `USER`, then `me`. The app writes an unencrypted file. Readers can see your display name, update time, format, ID and any available Claude and Codex remaining percentages, Codex quota labels and reset times. Your saved ID stays the same across name and folder changes. Keep terminal output private. It includes the folder path and invitation code.
