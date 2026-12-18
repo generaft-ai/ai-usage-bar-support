@@ -51,6 +51,18 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a14 for macOS — free prerelease
+
+[Download the 0.1.1a14 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a14/ai_usage_bar_mac-0.1.1a14.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a14) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**チームを退出する前に**　旧版を含め、チーム報告を行う `aiusagebar watch` を各ターミナルで Ctrl+C で終了し、別の自動報告画面も閉じてください。処理終了後に退出し、退出結果と報告ファイルの削除結果を確認してください。[退出と参加状態の確認方法](docs/python-v0.1.1a14/sharing-status.md)
+
+This version checks saved team membership before each new report. Before leaving, stop every team watcher and close other reporting windows, including any running older versions. Wait for work in progress to finish. Leaving cannot recall a write already underway or erase copies held elsewhere. If prompted, check your saved membership before restarting. Friends sharing has separate settings.
+
+Python 3.11 or later is required. The optional GUI requires Tk and remains unverified on a physical Mac. The MIT license and third-party notices are included. Your own service and storage costs may apply.
+
+Short comments, difficulties and questions are welcome, even before installation. Feedback is optional and kept private for product improvement. Use the [private security reporting channel](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new) for suspected vulnerabilities. It requires a GitHub account.
+
 ## Python companion 0.1.1a13 for macOS — free prerelease
 
 [Download the 0.1.1a13 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a13/ai_usage_bar_mac-0.1.1a13-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a13/ai_usage_bar_mac-0.1.1a13.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a13) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
