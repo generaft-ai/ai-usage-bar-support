@@ -41,6 +41,16 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/noah-traderlab/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a11 for macOS — free prerelease
+
+[Download the 0.1.1a11 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a11/ai_usage_bar_mac-0.1.1a11-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a11/ai_usage_bar_mac-0.1.1a11.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a11) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+If one Codex usage percentage is unreadable, team reports keep the other period’s valid remaining quota and any daily usage totals returned by the service. Read the [0.1.1a11 sharing guide in Japanese](docs/python-v0.1.1a11/sharing-status.md) before joining a team.
+
+Python 3.11 or later is required. The optional GUI requires Tk and remains unverified on a physical Mac. The MIT license and third-party notices are included. Your own service and storage costs may apply.
+
+Short comments, difficulties and questions are welcome, even before installation. Feedback is optional and kept private for product improvement. Use the [private security reporting channel](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new) for suspected vulnerabilities. It requires a GitHub account.
+
 ## Python companion 0.1.1a10 for macOS — manual download
 
 [Download the 0.1.1a10 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a10/ai_usage_bar_mac-0.1.1a10-py3-none-any.whl) · [Download the matching Python source](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a10/ai_usage_bar_mac-0.1.1a10.tar.gz) · [Installation instructions and SHA-256 checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a10) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
