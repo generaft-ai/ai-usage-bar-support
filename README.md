@@ -2,7 +2,7 @@
 
 This is the maintainer-operated support repository for **AI Usage Bar**. It provides a public place for ordinary bug reports and a separate private channel for suspected security vulnerabilities.
 
-This repository provides support documents, Windows candidate releases, and manual downloads of the Python companion for macOS. Active development continues in the private `noah-traderlab/ai-project` repository under `ai-usage-bar/`. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
+This repository provides support documents, Windows candidate releases, and manual downloads of the Python companion for macOS. The maintainer develops the application in a private repository. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
@@ -24,8 +24,8 @@ This free, source-available kit checks five synthetic callback-ordering scenario
 
 ## Choose the appropriate channel
 
-- **Ordinary bugs, installation questions, or feature requests:** [open a public issue](https://github.com/noah-traderlab/ai-usage-bar-support/issues/new/choose). Issues and their attachments are visible to everyone. Include only the platform, version/file name if known, expected behavior, and a description using synthetic examples.
-- **Suspected security vulnerabilities:** use [Report a vulnerability](https://github.com/noah-traderlab/ai-usage-bar-support/security/advisories/new). This uses GitHub private vulnerability reporting; a GitHub account is required. Read [the security policy](SECURITY.md) first. Do not post vulnerability details in a public issue or Gist comment.
+- **Ordinary bugs, installation questions, or feature requests:** [open a public issue](https://github.com/generaft-ai/ai-usage-bar-support/issues/new/choose). Issues and their attachments are visible to everyone. Include only the platform, version/file name if known, expected behavior, and a description using synthetic examples.
+- **Suspected security vulnerabilities:** use [Report a vulnerability](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new). This uses GitHub private vulnerability reporting; a GitHub account is required. Read [the security policy](SECURITY.md) first. Do not post vulnerability details in a public issue or Gist comment.
 
 Do not send API keys, passwords, login links, raw AI prompts, private logs, personal information, or files from a shared team folder. Do not reinstall or download a package just to identify your version. If a detail is unknown, say so.
 
@@ -39,7 +39,7 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 氏名・メールアドレスを求めません。秘密情報・生ログ・個人情報は書かないでください。Google側の通信記録等を含む完全匿名性は保証しません。送信を別用途への引用・転載の許可とは扱いません。訂正・削除依頼の方法と対応の限界はフォームに記載しています。
 
-If you prefer a public conversation, [GitHub usage feedback](https://github.com/noah-traderlab/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
+If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
 ## Python companion 0.1.1a11 for macOS — free prerelease
 
@@ -121,7 +121,7 @@ The same version number alone does not prove two files are identical. Standalone
 
 ## Maintenance
 
-Reports are handled by [@noah-traderlab](https://github.com/noah-traderlab). Ordinary issues and private reports are reviewed through GitHub. Receipt, reproduction, impact assessment, a fix, and a published release are separate stages; none is promised by opening a report. There is no paid bounty or guaranteed response deadline. No report is required to use the application.
+Reports are handled by [@generaft-ai](https://github.com/generaft-ai). Ordinary issues and private reports are reviewed through GitHub. Receipt, reproduction, impact assessment, a fix, and a published release are separate stages; none is promised by opening a report. There is no paid bounty or guaranteed response deadline. No report is required to use the application.
 
 AI assistance used for investigation, writing, or fixes should be disclosed. Reported impact must remain distinct from untested assumptions.
 

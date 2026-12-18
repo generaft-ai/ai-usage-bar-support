@@ -10,7 +10,7 @@ body:
         **This issue and your GitHub account are public.** Do not include real names, email addresses, employer names, credentials, personal values, raw logs/prompts, screenshots, or other attachments.
         **Issueと投稿したGitHubアカウントは公開されます。** 実名・メール・勤務先・認証情報・個人値・生ログ・入力本文・画像・その他の添付資料は記載しないでください。
 
-        Suspected security vulnerabilities belong in [private vulnerability reporting](https://github.com/noah-traderlab/ai-usage-bar-support/security/advisories/new), not this public form.
+        Suspected security vulnerabilities belong in [private vulnerability reporting](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new), not this public form.
         脆弱性の疑いは、この公開フォームではなく上記の非公開報告へお寄せください。
 
         Posting does not grant permission for quotation or republication for other purposes. Any such request would be separate and specify the excerpt, account attribution, recipient, and purpose.

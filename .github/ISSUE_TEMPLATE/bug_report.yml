@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This issue is public. For suspected security vulnerabilities, use [Report a vulnerability](https://github.com/noah-traderlab/ai-usage-bar-support/security/advisories/new).
+        This issue is public. For suspected security vulnerabilities, use [Report a vulnerability](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new).
         Do not include credentials, raw prompts, personal information, team files, or private logs. Synthetic examples are sufficient.
         このIssueは公開されます。セキュリティの問題は非公開報告へ。秘密情報・生ログ・入力本文・個人情報は投稿しないでください。
   - type: input
