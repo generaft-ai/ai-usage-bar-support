@@ -6,6 +6,12 @@ This repository provides support documents, Windows candidate releases, and manu
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
+**フレンド共有を使わない方へ（Windows 0.1.1-rc.1）**　共有を止めた後も、設定を保存し直すと共有が再開することがあります。「フレンドの残り枠」を保存するたびに、「自分の残り枠をフレンドに見せる」のチェックが外れていることを確認してください。停止や共有先の変更後は、元の共有フォルダ内の `AIUsageBar-Friends` にこの端末のファイルが残っていないか確認してください。どれか分からない場合は削除せず、フォルダの管理者に相談してください。
+
+**If you want Friends sharing off (Windows 0.1.1-rc.1)**, make sure “自分の残り枠をフレンドに見せる” (share my remaining quota) is unchecked every time you save Friends settings. Saving can turn sharing back on. After stopping sharing or changing folders, check `AIUsageBar-Friends` in the previous shared folder for a file from this device. If you’re unsure which file is yours, ask the folder manager before deleting anything.
+
+この注意は配布版の元コードを使った合成テストに基づきます。実機の画面操作は未検証です。 / This guidance is based on synthetic tests of the release code. We haven’t tested these steps in the Windows UI.
+
 [Download Windows 0.1.1-rc.1 ZIP](https://github.com/noah-traderlab/ai-usage-bar-support/releases/download/windows-v0.1.1-rc.1/AI-Usage-Bar-Windows-0.1.1-rc.1.zip) · [Release notes and checksums](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/windows-v0.1.1-rc.1) · [2026-11-17 verification addendum / 検証追補](WINDOWS-0.1.1-rc.1-VERIFICATION.md)
 
 [使用感を送る（匿名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)。短い感想・困った点・不明点・未使用の意見も歓迎します。改善目的で回答を非公開保存します。回答はダウンロード・利用の条件ではありません。匿名性の限界・訂正削除方法は受付をご覧ください。
