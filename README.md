@@ -51,6 +51,31 @@ No name or email address is required. Do not include secrets, raw logs, or perso
 
 If you prefer a public conversation, [GitHub usage feedback](https://github.com/generaft-ai/ai-usage-bar-support/issues/new?template=usage_feedback.yml) remains available; a GitHub account is required and your issue/account are public. Neither route is a condition of downloading or using AI Usage Bar. Send suspected vulnerabilities only through the private reporting channel above.
 
+## Python companion 0.1.1a18 for macOS — free prerelease
+
+**a17 でフレンド共有の開始に失敗した方へ**　通知用の `aiusagebar watch --reset 1` でも表示名と残量が共有される場合があります。a18 では初回やオフからの開始時に書き込みが失敗すると、設定はオフのままです。**更新しても、既存のオン設定や起動中の処理は変わりません。**
+
+[0.1.1a18 の wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a18/ai_usage_bar_mac-0.1.1a18-py3-none-any.whl) · [ソースと試験 / Source & tests](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a18/ai_usage_bar_mac-0.1.1a18.tar.gz) · [導入方法と SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a18) · [使用感を送る（ログイン不要・任意） / Optional feedback, no sign-in](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+- **フレンド共有を止める**　すべての `watch` を Ctrl+C で止め、書き込みの終了を待ちます。元の共有先を確認して接続し、`aiusagebar friends off` を実行します。旧設定が相対パスなら、先に共有を始めた作業場所に戻り、`--folder` に元の共有先の絶対パスを指定します。**オフで保存され、自分のファイルが削除済みか不在と分かるまで再開しないでください。** チームからの退出は不要です。
+- **チーム変更・再参加後の退出**　変更前の画面で退出しないでください。a18 は参加設定の変更を検知した場合や照合できない場合に退出を中止します。アプリの画面をすべて閉じ、すべての `watch` を止め、報告の終了を待ちます。相対パスで参加した場合は、参加時の作業場所に戻り、元の共有先を確認します。今のチームを確認し、そこから退出したい場合だけ a18 の `aiusagebar leave` を新たに実行して削除結果を確認します。
+
+場所や結果が不明なら、手動削除・再参加・再退出をせず、関係する管理者に確認してください。フレンド共有を始める前に `aiusagebar friends --help` で共有内容を読み、閲覧者を確認して `--name` で別名を指定してください。
+
+**If Friends failed to start in a17**, even a notification watcher can share your name and quota. In a18, if sharing was off, it stays off when the first write fails. Updating leaves existing settings and running watchers unchanged. Stop every watcher and wait for writes to finish. Confirm and connect to the original folder, then run `aiusagebar friends off`. For a legacy relative path, first return to the original working directory and pass the original absolute folder path with `--folder`. Restart only after confirming that the app saved the off setting and removed your file or found it absent. If unsure, ask the folder administrator and avoid manual deletion.
+
+**Switched teams or rejoined?** Avoid leaving from an old window. a18 cancels departure if it detects a change or cannot verify membership. Close all windows, stop watchers and wait for reports to finish. For a relative path, return to the original working directory and confirm the folder first. Confirm your current team. To leave it, run `aiusagebar leave` in a new a18 process and check the file removal message. If unsure, stop and ask the folder administrators.
+
+配布は無料です。Python 3.11 以上、GUI には Tk が必要です。AI サービスと共有ストレージの費用は各自のご負担です。Linux の合成データで確認し、Mac 実機、実際の同期、利用者への影響は未確認です。
+
+Free download. Requires Python 3.11+ and Tk for the optional GUI. You cover any AI service and storage charges. We tested synthetic data on Linux. Mac hardware, live sync and user impact remain unverified.
+
+使用感は任意です。短い感想、困った点、未使用の方の疑問も歓迎します。回答は製品改善のため非公開で保存します。秘密情報や生ログは送らないでください。脆弱性は GitHub アカウントが必要な非公開窓口へお寄せください。
+
+Feedback is optional, even if you haven’t used the app. We keep responses private for product improvement. Please omit secrets and raw logs. Use the private security channel for suspected vulnerabilities.
+
+[共有と退出の手順 / Sharing guide (日本語)](https://github.com/generaft-ai/ai-usage-bar-support/blob/python-v0.1.1a18/docs/python-v0.1.1a18/sharing-status.md) · [MIT License](https://github.com/generaft-ai/ai-usage-bar-support/blob/python-v0.1.1a18/docs/python-v0.1.1a18/LICENSE) · [脆弱性の非公開窓口 / Private security reports (GitHub account required)](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)
+
 ## Python companion 0.1.1a17 for macOS — free prerelease
 
 ### Friends sharing
