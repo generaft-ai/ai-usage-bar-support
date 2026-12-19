@@ -53,6 +53,16 @@ If you prefer a public conversation, [GitHub usage feedback](https://github.com/
 
 ## Python companion 0.1.1a17 for macOS — free prerelease
 
+### Friends sharing
+
+**フレンド共有の開始に失敗した方へ（Python a17）**　`friends on` が失敗しても設定がオンで残り、後から通知用に `aiusagebar watch --reset 1` を起動すると、表示名や残量が書き込まれることがあります。更新だけでは既存の設定や起動中の処理は変わりません。
+
+すべての `watch` を Ctrl+C で止め、書き込みの終了を待ちます。元の共有先を確認できないときはそこで止めます。元の共有先に接続して `aiusagebar friends off` を実行します。旧設定が相対パスなら、先に共有を始めた作業場所に戻り、`--folder` に確認した元の共有先の絶対パスを指定します。設定がオフで保存され、自分のファイルが削除されたか存在しないと確認できるまで、常駐を再開しないでください。不明なファイルは手動で消さず、共有先の管理者に確認してください。チームからの退出は不要です。Linux上の合成データで確認し、Mac実機・実同期・利用者への影響は未確認です。
+
+**If Friends sharing failed to start (Python a17)**, a failed `friends on` can leave sharing enabled. Starting `aiusagebar watch --reset 1` later for notifications can then write your display name and quota to the folder. Updating alone leaves existing settings and running processes unchanged.
+
+Stop every `watch` with Ctrl+C and wait for writes to finish. Confirm and connect to the original shared folder before running `aiusagebar friends off`. For an older relative path, first return to the original working directory and include `--folder` with the original folder’s absolute path. Stop if unsure. Restart watchers only after confirming both that the off setting was saved and that your file was removed or absent. Ask the folder administrator if unsure and avoid manual deletion. You can stay on your team. We tested synthetic data on Linux. We have not verified a physical Mac, live sync or impact on users.
+
 ### Leaving a team
 
 **退出手順の訂正（Python a14〜a17）**　別の操作でチームを移ったり、同じチームに入り直したりした場合、変更前から開いている画面で「チームから抜ける」を押さないでください。共有ガイドの画面操作より、この手順を優先してください。
