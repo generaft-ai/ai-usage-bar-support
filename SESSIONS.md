@@ -1,19 +1,34 @@
-# AI Usage Bar Sessions 0.2.0-beta.1
+# AI Usage Bar Sessions 0.2.0-beta.2
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.1/AI-Usage-Bar-Sessions-0.2.0-beta.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.2/AI-Usage-Bar-Sessions-0.2.0-beta.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar の独立した追加アプリです。旧版を更新・削除する必要はありません。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。Sessions beta.1 を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
 ## 起動と終了
 
-1. Windows 10 / 11、.NET Framework 4.8 のある PC で ZIP を展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
+1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
 2. 最初にローカル記録を調べます。件数が多い場合は数十秒お待ちください。以後は10秒ごとに読み直します。F5 でも更新できます。
-3. 右上の × または「トレイへ」で、タスクバーの通知領域に常駐します。隠れていれば「∧」を開き、緑の棒が3本のアイコンを左クリックします。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。
+3. 右上の × または「トレイへ」で、タスクバーの通知領域に常駐します。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックします。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。
 4. 完全に終了するには通知アイコンを右クリックして「終了」。次回起動時にウィンドウサイズ、AI、状態、対象、子タスクと非表示の設定を復元します。検索語は保存しません。Windows の自動起動設定を変更しません。起動時から常駐させるにはショートカットの引数に `--tray` を使用できます。
+
+## Claude と Grok の利用枠を自動で取得する
+
+1. 画面の「利用枠の自動取得」を開きます。Claude Code と Grok Build のうち、公式 CLI をインストール済みで自動取得したいものを選びます。初期設定は両方オフです。
+2. 各 CLI に普段のアカウントでログインし、「保存して再確認」を押します。初回のフォルダー確認を求められた場合は、設定画面から該当する CLI を開きます。専用の空フォルダーであることを確認してから判断してください。Grok のログインを求められた場合は「Grok にログイン」を使えます。確認コードやパスワードは第三者に渡さないでください。
+3. アプリの起動中は、トレイ常駐中も約10分ごとに残量を取得します。すぐに再取得するには F5 または「更新」を使います。連続実行を防ぐため、直前の取得開始から25秒間は新しい照会を抑えます。会話一覧の更新間隔は10秒です。
+4. 停止するにはチェックを外して保存します。すでに始まった取得処理は終了まで続く場合があります。設定をオフにしても CLI のログイン状態は変わりません。
+
+### 取得元と制約
+
+- Claude Code は公式 CLI のセーフモードで、Grok は公式 CLI のダッシュボードで、それぞれ組み込みの `/usage` を使用します。通常の会話を再開せず、既存の設定や作業ディレクトリへの信頼を変更しません。アプリはコマンド候補を確認できないと処理を中止します。
+- 公式 CLI はサービスに通信します。アプリは端末の表示を一時的にメモリで読み、自動取得した契約残量をメモリ内に保持します。CLI の認証ファイルの内容を読まず、Grok はログイン用ファイルの有無だけを確認します。CLI 自身のログ・更新・認証の扱いは各サービスに従います。
+- Windows の標準的な配置にある `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`、`%USERPROFILE%\.local\bin\claude.exe`、`%USERPROFILE%\.grok\bin\grok.exe` が対象です。連携用の作業先は `%LOCALAPPDATA%\AIUsageBar\Sessions` 内の ClaudeMonitor と GrokMonitor です。そこにはデータを置かないでください。
+- 残量は CLI の使用率表示を100から引いた概算です。請求やクレジット残高の判定には各サービスの公式画面をご確認ください。対応する見出しがない場合は、他の割合やトークン数で代用しません。CLI の形式・言語・認証・契約の違いで自動取得できない場合があります。
+- Windows 上で Claude Code 2.1.278 と Grok Build 1.0.116 の英語の使用状況画面を確認しました。すべてのプラン、バージョンや OS 構成での動作を保証するものではありません。参考 [Claude Code コマンド](https://code.claude.com/docs/en/commands) ・ [Grok の利用枠](https://grok.com/help/models-and-usage/usage-limits)
 
 ## 表の読み方
 
-![架空の会話を使ったセッション一覧の表示例](sessions-example.png)
+![架空の会話と利用枠を使った表示例](sessions-example.png)
 
 画面は架空のデータを使った表示例です。
 
@@ -28,12 +43,12 @@ Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar �
 | AI | 自動で読み取れるもの | 未取得の場合 |
 | --- | --- | --- |
 | Codex | ローカル履歴の利用率から計算した時間枠ごとの残り％とリセット日時 | 記録がない、または古い場合は未取得です。 |
-| Claude Code | 起動中の状態。下記の statusLine 連携で利用枠を読み込めます。 | `/usage` の値を手動で記録できます。 |
-| Grok | 履歴にあるターンの状態と、記録がある会話の文脈残量（トークン） | アカウントの契約残量は自動取得しません。`/usage` で確認した値を記録できます。 |
+| Claude Code | `/usage` に表示されたセッション・週間・モデル別の枠。表示された枠のみ取得します。 | CLI が利用できないときは任意の statusLine または直近16分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
+| Grok | Grok Build の `/usage` に表示された週間・月間などの契約枠。会話ごとの文脈残量は表に別表示します。 | ログインとプランを確認してください。チーム管理の枠や金額だけの表示などは非対応です。 |
 
 カードの％は残りです。右端は観測時刻で、ポインターを置くと枠の一覧、出典、更新予定が読めます。文脈残量はその会話に入るトークンの目安で、契約枠から独立しています。アカウントやプランを識別しません。同じ AI を複数アカウントで使う場合、同じ名前・出典の枠は最新の記録にまとまります。正確な残量は各サービスの表示をご確認ください。
 
-リセット済み、または記録から24時間を超えた枠は表示しません。リセット日時がない場合、手動入力と連携 JSON は30分、Codex は15分で非表示になります。未取得の枠を 0% や 100% として扱いません。
+CLI の自動取得は再照会失敗時または16分経過時に表示を外します。リセット前後は表示が遅れる場合があります。その他の枠はリセット済み、または記録から24時間を超えると表示しません。リセット日時がない場合、手動入力と連携 JSON は30分、Codex は15分で非表示になります。未取得の枠を 0% や 100% として扱いません。
 
 ## AI を増やす
 
@@ -57,9 +72,9 @@ Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar �
 - 不正な形式のファイルは読み飛ばします。手動入力の `manual-*.json` と `claude-status.json` はアプリ用です。外部連携を止める場合は自分で追加したファイルをフォルダーの外へ移します。
 - ローカルだけで別名を付ける場合は、feeds の一つ上に `overrides.json` を置けます。形式は `[{"provider":"Claude Code","id":"対象のID","title":"短い作業名","until":"2027-01-01T00:00:00Z"}]`。最終記録が指定日時より新しい行には適用しません。
 
-### Claude Code の利用枠を連携する場合
+### 別途 Claude Code の statusLine を使う場合
 
-この連携は任意です。アプリから Claude の設定を自動編集しません。既存の statusLine を使っている場合は上書きしないでください。[Claude Code の公式ガイド](https://code.claude.com/docs/en/statusline)で対応状況を確認し、未設定で使う場合に限り、下記の例のパスを実際の配置先に直して設定の一項目として追加します。
+自動取得にこの補助機能の設定は不要です。アプリから Claude の設定を自動編集しません。既存の statusLine を使っている場合は上書きしないでください。[Claude Code の公式ガイド](https://code.claude.com/docs/en/statusline)で対応状況を確認し、未設定で使う場合に限り、下記の例のパスを実際の配置先に直して設定の一項目として追加します。
 
 ```json
 {"statusLine":{"type":"command","command":"C:/Tools/Sessions/ClaudeLine.exe"}}
@@ -75,7 +90,7 @@ Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar �
 
 無料、MIT ライセンス。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。専用サーバー、提供者の AI API、利用に伴う従量課金はありません。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.1.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.2.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
