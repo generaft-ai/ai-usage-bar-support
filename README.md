@@ -8,9 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.4
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.5
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.4/AI-Usage-Bar-Sessions-0.2.0-beta.4.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.5/AI-Usage-Bar-Sessions-0.2.0-beta.5.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.5) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**「送信履歴・共有」→「月別の利用状況・料金」** で会話数・プラン・料金・予算をメンバー別、AI 別に確認できます。本文を渡さずに集計だけを共有できます。料金は本人登録で、見積額と申告額、円と米ドルを区別します。[比較したサービスとセキュリティ確認](RESEARCH.md)
 
 「送信履歴・共有」から、本人が確認して共有したプロンプト・送信日時・タスク・利用枠をメンバー別に確認できます。「＋ AI・残量を編集」からメンバーを追加し、Gmail で招待できます。送信は Gmail で確定します。単一ファイルまたは同期済みの共有フォルダーから受け取れます。
 
