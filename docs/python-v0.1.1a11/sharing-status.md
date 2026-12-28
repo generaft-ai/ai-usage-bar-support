@@ -4,6 +4,8 @@ macOS向けPython版 0.1.1a11 の案内です。PyPI 0.1.0と既存のMacプレ�
 
 [配布ページ](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a11)の手順でインストールしたディレクトリから実行します。
 
+[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)　短い感想、困った点、説明で迷った点、未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。
+
 ```sh
 .venv/bin/aiusagebar status --sharing
 ```

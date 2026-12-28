@@ -1,5 +1,7 @@
 # 共有項目を個人値なしで確認する
 
+[0.1.1a10 の配布ページ](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a10)　·　[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)　短い感想、困った点、説明で迷った点、未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。
+
 これはMac用ツールの開発版で追加した機能です。公開済みPyPI 0.1.0と既存のMacプレビューには含まれません。Windowsアプリに新しいコマンドを追加するものでもありません。
 
 開発ソースの `mac` ディレクトリで実行します。

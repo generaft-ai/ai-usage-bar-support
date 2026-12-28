@@ -4,6 +4,10 @@ This is the maintainer-operated support repository for **AI Usage Bar**. It prov
 
 This repository provides support documents, Windows candidate releases, and manual downloads of the Python companion for macOS. The maintainer develops the application in a private repository. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
 
+**[全バージョンの配布先 / All downloads](DOWNLOADS.md)**　·　[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
+
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
 **フレンド共有を始める前に（Windows 0.1.1-rc.1）**　初回から共有欄にチェックが入っています。表示名が未設定なら通常はWindowsユーザー名が入ります。保存前に表示名と共有相手を確認し、共有したい場合だけチェックを残してください。アプリは共有ファイルを暗号化しません。フォルダの閲覧者は表示名、Claude・Codexの残り％、Codexの枠名とリセット時刻、更新時刻、形式名、IDを読めます。共有先を変えても同じIDを使います。配布版の元コードで確認しました。
@@ -16,7 +20,7 @@ This repository provides support documents, Windows candidate releases, and manu
 
 この注意は配布版の元コードを使った合成テストに基づきます。実機の画面操作は未検証です。 / This guidance is based on synthetic tests of the release code. We haven’t tested these steps in the Windows UI.
 
-[Download Windows 0.1.1-rc.1 ZIP](https://github.com/noah-traderlab/ai-usage-bar-support/releases/download/windows-v0.1.1-rc.1/AI-Usage-Bar-Windows-0.1.1-rc.1.zip) · [Release notes and checksums](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/windows-v0.1.1-rc.1) · [2026-11-17 verification addendum / 検証追補](WINDOWS-0.1.1-rc.1-VERIFICATION.md)
+[Download Windows 0.1.1-rc.1 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/windows-v0.1.1-rc.1/AI-Usage-Bar-Windows-0.1.1-rc.1.zip) · [Release notes and checksums](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/windows-v0.1.1-rc.1) · [2026-11-17 verification addendum / 検証追補](WINDOWS-0.1.1-rc.1-VERIFICATION.md)
 
 [使用感を送る（匿名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)。短い感想・困った点・不明点・未使用の意見も歓迎します。改善目的で回答を非公開保存します。回答はダウンロード・利用の条件ではありません。匿名性の限界・訂正削除方法は受付をご覧ください。
 
@@ -214,15 +218,17 @@ This prerelease requires Python 3.11 or later. The optional GUI also requires Tk
 
 ## Python companion 0.1.1a9 for macOS — manual download
 
-[Download the 0.1.1a9 wheel](https://github.com/noah-traderlab/ai-usage-bar-support/releases/download/python-v0.1.1a9/ai_usage_bar_mac-0.1.1a9-py3-none-any.whl) · [Python source, SHA-256 and installation instructions](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/python-v0.1.1a9) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Download the 0.1.1a9 wheel](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/python-v0.1.1a9/ai_usage_bar_mac-0.1.1a9-py3-none-any.whl) · [Python source, SHA-256 and installation instructions](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a9) · [使用感を送る（ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Before joining a team, read the [0.1.1a9 sharing guide (Japanese)](docs/python-v0.1.1a9/sharing-status.md). It explains what the `usage`, `summary`, and `prompts` consent levels can share. For an offline copy, open `docs/sharing-status.md` in the extracted 0.1.1a9 source archive.
 
-When a parent Codex session is outside the reporting period, a9 includes recent subagent usage in the session list as well as the daily total. The sharing report excludes delegated instructions from the user's prompts. The alpha requires Python 3.11 or later and Tk for the optional GUI. The macOS GUI has yet to be verified on a Mac for this release. Short comments and questions are welcome, even before trying the package. Feedback is kept private for product improvement. [Previous 0.1.1a8 release](https://github.com/noah-traderlab/ai-usage-bar-support/releases/tag/python-v0.1.1a8).
+When a parent Codex session is outside the reporting period, a9 includes recent subagent usage in the session list as well as the daily total. The sharing report excludes delegated instructions from the user's prompts. The alpha requires Python 3.11 or later and Tk for the optional GUI. The macOS GUI has yet to be verified on a Mac for this release. Short comments and questions are welcome, even before trying the package. Feedback is kept private for product improvement. [Previous 0.1.1a8 release](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/python-v0.1.1a8).
 
 ## Python companion alpha 0.1.1a6
 
-For PyPI versions 0.1.1a1 through 0.1.1a6, this [sharing guide (Japanese)](docs/python-v0.1.1a9/sharing-status.md) matches the text shipped with each release. For an offline copy, select your installed version in the [PyPI release history](https://pypi.org/project/ai-usage-bar-mac/#history), download its source distribution (`.tar.gz`), and open `docs/sharing-status.md`.
+[PyPI 全版の案内](DOWNLOADS.md) · [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+For PyPI versions 0.1.1a1 through 0.1.1a6, this [sharing guide (Japanese)](docs/python-v0.1.1a9/sharing-status.md) covers the same sharing settings as the bundled guide. The online copy adds current download and feedback links. For an offline copy, select your installed version in the [PyPI release history](https://pypi.org/project/ai-usage-bar-mac/#history), download its source distribution (`.tar.gz`), and open `docs/sharing-status.md`.
 
 The [0.1.1a6 release](https://pypi.org/project/ai-usage-bar-mac/0.1.1a6/) was published on 2026-11-17 at 18:51 JST. It repairs two input-processing problems: malformed Claude JSONL records could prevent later valid records in the same file from being counted, and an oversized finite integer in a friend percentage could interrupt list processing. The [maintenance case (Japanese)](research/python-local-inputs-2026-11-17/README.md) records the public a5 reproduction, fixes, 19 added regressions, exact artifact hashes, verification and limits.
 
@@ -257,9 +263,9 @@ The historical Python 0.1.0 package does not contain `status --sharing`; that fe
 
 ## Source and release history
 
-The [original public repository](https://github.com/noah-traderlab/ai-usage-bar) remains a read-only source and release archive. Its historical source, tags, and releases are not replaced by this support repository. It cannot accept new reports while archived.
+The [original public repository](https://github.com/generaft-ai/ai-usage-bar) remains a read-only source and release archive. Its historical source, tags, and releases are not replaced by this support repository. It cannot accept new reports while archived.
 
-- [Windows 0.1.0 release](https://github.com/noah-traderlab/ai-usage-bar/releases/tag/windows-v0.1.0)
+- [Windows 0.1.0 release](https://github.com/generaft-ai/ai-usage-bar/releases/tag/windows-v0.1.0)
 - [Python/macOS companion 0.1.0 on PyPI](https://pypi.org/project/ai-usage-bar-mac/0.1.0/)
 - [Previous Python companion alpha 0.1.1a1](https://pypi.org/project/ai-usage-bar-mac/0.1.1a1/)
 - [Previous Python companion alpha 0.1.1a2](https://pypi.org/project/ai-usage-bar-mac/0.1.1a2/) fixed Codex record object shapes that could interrupt later usage parsing. That release's final Linux package verification passed 49 regression methods without failures, errors, or skips, plus 36 selftest checks.
