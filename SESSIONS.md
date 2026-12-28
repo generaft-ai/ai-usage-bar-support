@@ -1,8 +1,10 @@
-# AI Usage Bar Sessions 0.2.0-beta.2
+# AI Usage Bar Sessions 0.2.0-beta.3
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.2/AI-Usage-Bar-Sessions-0.2.0-beta.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.3/AI-Usage-Bar-Sessions-0.2.0-beta.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。Sessions beta.1 を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+
+![架空の会話と利用枠を使った表示例](sessions-example.png)
 
 ## 起動と終了
 
@@ -11,28 +13,33 @@ Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar �
 3. 右上の × または「トレイへ」で、タスクバーの通知領域に常駐します。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックします。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。
 4. 完全に終了するには通知アイコンを右クリックして「終了」。次回起動時にウィンドウサイズ、AI、状態、対象、子タスクと非表示の設定を復元します。検索語は保存しません。Windows の自動起動設定を変更しません。起動時から常駐させるにはショートカットの引数に `--tray` を使用できます。
 
-## Claude と Grok の利用枠を自動で取得する
+## 利用枠を自動で取得する
 
-1. 画面の「利用枠の自動取得」を開きます。Claude Code と Grok Build のうち、公式 CLI をインストール済みで自動取得したいものを選びます。初期設定は両方オフです。
-2. 各 CLI に普段のアカウントでログインし、「保存して再確認」を押します。初回のフォルダー確認を求められた場合は、設定画面から該当する CLI を開きます。専用の空フォルダーであることを確認してから判断してください。Grok のログインを求められた場合は「Grok にログイン」を使えます。確認コードやパスワードは第三者に渡さないでください。
-3. アプリの起動中は、トレイ常駐中も約10分ごとに残量を取得します。すぐに再取得するには F5 または「更新」を使います。連続実行を防ぐため、直前の取得開始から25秒間は新しい照会を抑えます。会話一覧の更新間隔は10秒です。
-4. 停止するにはチェックを外して保存します。すでに始まった取得処理は終了まで続く場合があります。設定をオフにしても CLI のログイン状態は変わりません。
+1. 「利用枠の自動取得」を開き、確認したいサービスを選びます。新規の外部連携は初期状態でオフです。各社の CLI やブラウザーは別途必要です。Codex はローカルに記録された枠を自動で表示します。
+2. Claude Code、Grok Build、Kimi Code、Antigravity は各 CLI に普段のアカウントでログインします。初回確認がある場合、連携用の空フォルダーだけを確認してください。各社の認証コードやパスワードを第三者に渡さないでください。
+3. Sakana は「Console を開く」で公式画面を表示し、左の「請求」から概要を開きます。新しいタブを作る前に、該当の既存ウィンドウに戻ります。Chrome / Edge で請求概要を表示したまま、別のウィンドウを手前に置いて作業できます。
+4. 「保存して再確認」を押します。会話は10秒ごと、CLI の残量は約10分ごと、Sakana の画面表示は約30秒ごとに確認します。ログインやフォルダー確認待ちは約1分後に再試行します。F5 または「更新」でも再取得できます。CLI への連続照会は通常25秒間抑制します。
+5. チェックを外して保存すると自動取得を停止します。実行中の取得は終了まで続く場合があります。各 CLI のログインや信頼の設定は変わりません。
+
+### 今回追加した3サービス
+
+**Kimi**　普段の作業にはそのまま Kimi Desktop を使えます。アプリの会話名、モデル、状態、会話に追加できるトークンの目安をローカルの記録から取得します。Kimi Code の履歴は空のセッションを除きます。契約枠は同じアカウントで [Kimi Code CLI](https://github.com/MoonshotAI/kimi-code) にログインし、[公式の使用状況表示](https://www.kimi.com/en/help/kimi-code/faq)を使います。対象は標準の `%USERPROFILE%\.kimi-code\bin\kimi.exe` または `%LOCALAPPDATA%\AIUsageBar\Sessions\Tools\Kimi\kimi.exe` です。初回は「Kimi CLI を開く」で KimiMonitor の場所を確認し、必要なら `/login` を実行します。設定画面でアプリと CLI のアカウントを自動照合することはできません。
+
+**Antigravity**　Google の [モデル別の利用枠](https://antigravity.google/docs/cli/commands/usage/)を `agy usage --json` で取得します。標準の `%LOCALAPPDATA%\agy\bin\agy.exe` が対象です。デスクトップ版、CLI、IDE のローカル会話索引から、同じ ID の重複を取り除きます。上限が回数のみ、または割合がない契約は残量を表示できません。
+
+**Sakana**　[Sakana AI Console の請求概要](https://console.sakana.ai/billing)の「使用制限」に表示された5時間と週間の使用率バーを、Windows のアクセシビリティ機能で読み取ります。URL と2本のバーを確認できた場合だけ残りを表示します。「画面値」はその画面を観測した時刻です。Sessions はブラウザーの再読み込みを行いません。公式画面の更新に遅れがある場合はブラウザー側で再読み込みしてください。最小化、別タブ、未ログイン、複数の請求画面、異なるウィンドウ名などで読み取れないことがあります。Chrome のインストール済み Web アプリで日本語表示を確認しました。Edge と英語画面の実機確認は未実施です。[Sakana Chat の制限やプリペイド残高](https://console.sakana.ai/pricing)は対象外です。[Sakana Code](https://github.com/SakanaAI/SakanaCode/blob/main/docs/USER_GUIDE_JA.md) のローカル履歴は `SAKANA_HOME`（標準 `%USERPROFILE%\.sakana`）の索引と関連するセッションファイルが対象です。履歴取得は合成データで検証し、実利用の履歴は未検証です。
 
 ### 取得元と制約
 
 - Claude Code は公式 CLI のセーフモードで、Grok は公式 CLI のダッシュボードで、それぞれ組み込みの `/usage` を使用します。通常の会話を再開せず、既存の設定や作業ディレクトリへの信頼を変更しません。アプリはコマンド候補を確認できないと処理を中止します。
 - 公式 CLI はサービスに通信します。アプリは端末の表示を一時的にメモリで読み、自動取得した契約残量をメモリ内に保持します。CLI の認証ファイルの内容を読まず、Grok はログイン用ファイルの有無だけを確認します。CLI 自身のログ・更新・認証の扱いは各サービスに従います。
-- Windows の標準的な配置にある `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`、`%USERPROFILE%\.local\bin\claude.exe`、`%USERPROFILE%\.grok\bin\grok.exe` が対象です。連携用の作業先は `%LOCALAPPDATA%\AIUsageBar\Sessions` 内の ClaudeMonitor と GrokMonitor です。そこにはデータを置かないでください。
-- 残量は CLI の使用率表示を100から引いた概算です。請求やクレジット残高の判定には各サービスの公式画面をご確認ください。対応する見出しがない場合は、他の割合やトークン数で代用しません。CLI の形式・言語・認証・契約の違いで自動取得できない場合があります。
-- Windows 上で Claude Code 2.1.278 と Grok Build 1.0.116 の英語の使用状況画面を確認しました。すべてのプラン、バージョンや OS 構成での動作を保証するものではありません。参考 [Claude Code コマンド](https://code.claude.com/docs/en/commands) ・ [Grok の利用枠](https://grok.com/help/models-and-usage/usage-limits)
+- Windows の標準的な配置にある `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`、`%USERPROFILE%\.local\bin\claude.exe`、`%USERPROFILE%\.grok\bin\grok.exe` が対象です。連携用の作業先は `%LOCALAPPDATA%\AIUsageBar\Sessions` 内の ClaudeMonitor、GrokMonitor、KimiMonitor、AntigravityMonitor です。そこにはデータを置かないでください。
+- 使用率から計算する枠では、表示値を100から引いた概算を使います。Antigravity は残量の割合を直接使用します。請求やクレジット残高の判定には各サービスの公式画面をご確認ください。対応する見出しがない場合は、他の割合やトークン数で代用しません。CLI の形式・言語・認証・契約の違いで自動取得できない場合があります。
+- Windows 上で Claude Code 2.1.278 と Grok Build 1.0.116 の英語の利用枠表示、Kimi Code 2.11.1 のプラン表示、Antigravity CLI 1.5.16 の残量を確認しました。すべてのプラン、バージョンや OS 構成での動作を保証するものではありません。参考 [Claude Code コマンド](https://code.claude.com/docs/en/commands) ・ [Grok の利用枠](https://grok.com/help/models-and-usage/usage-limits)
 
 ## 表の読み方
 
-![架空の会話と利用枠を使った表示例](sessions-example.png)
-
-画面は架空のデータを使った表示例です。
-
-- AI 名のカードをクリックするとその AI だけを表示します。もう一度クリックして解除します。カードの件数は絞り込み前の件数です。4つ目以降は左右の矢印や選択欄から開けます。
+- AI 名のカードをクリックするとその AI だけを表示します。もう一度クリックして解除します。カードの件数は絞り込み前の件数です。7つ目以降は左右の矢印や選択欄から開けます。
 - 「全セッション」は、この PC の確認できた履歴と子タスクを含みます。「起動中のみ」はプロセスの存在を確認した Claude Code と Grok に絞ります。「作業中・起動中」には Codex などの最近の活動からの推定も含まれます。Web だけの会話、別の PC、Codex のアーカイブ、読み取れないファイル等は対象外です。
 - 初期状態では作業中と要確認が上に並びます。Ctrl+F で作業名・モデル・ID などを検索できます。列名で並べ替え、行をダブルクリックすると状態の根拠や観測日時が読めます。「解除」で絞り込みをリセットします。
 - 「完了」は直近の応答やターンの終了を表します。依頼の達成や品質確認は別に行ってください。「要確認」は許可要求やエラー等です。履歴から推定した作業中・要確認は、記録から5分を過ぎると不明になります。起動中の Claude Code が明示する状態は別に扱います。
@@ -45,6 +52,9 @@ Windows で Codex、Claude Code、Grok の作業を見渡せる、AI Usage Bar �
 | Codex | ローカル履歴の利用率から計算した時間枠ごとの残り％とリセット日時 | 記録がない、または古い場合は未取得です。 |
 | Claude Code | `/usage` に表示されたセッション・週間・モデル別の枠。表示された枠のみ取得します。 | CLI が利用できないときは任意の statusLine または直近16分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
 | Grok | Grok Build の `/usage` に表示された週間・月間などの契約枠。会話ごとの文脈残量は表に別表示します。 | ログインとプランを確認してください。チーム管理の枠や金額だけの表示などは非対応です。 |
+| Kimi | Kimi Code の `/usage` で確認した5時間・週間・月間のうち、表示された枠のみ。 | アプリの会話容量と契約残量は別々に判定します。 |
+| Antigravity | モデルグループ別の残量と、取得できたリセット予定。標準の2グループ×2期間を同時に表示します。 | 公式 CLI のバージョン、契約、認証を確認してください。 |
+| Sakana | AI Console の5時間・週間。カードに「画面値」と表示します。 | 「請求」概要を最小化せずに表示してください。読み取り失敗時は表示値を外します。 |
 
 カードの％は残りです。右端は観測時刻で、ポインターを置くと枠の一覧、出典、更新予定が読めます。文脈残量はその会話に入るトークンの目安で、契約枠から独立しています。アカウントやプランを識別しません。同じ AI を複数アカウントで使う場合、同じ名前・出典の枠は最新の記録にまとまります。正確な残量は各サービスの表示をご確認ください。
 
@@ -90,7 +100,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。専用サーバー、提供者の AI API、利用に伴う従量課金はありません。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.2.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.3.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 

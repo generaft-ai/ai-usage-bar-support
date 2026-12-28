@@ -8,15 +8,15 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.2
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.3
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.2/AI-Usage-Bar-Sessions-0.2.0-beta.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.3/AI-Usage-Bar-Sessions-0.2.0-beta.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-Codex・Claude Code・Grok の会話と作業状態を10秒ごとに更新します。ZIP を展開し、`AIUsageBarSessions.exe` を起動してください。×で通知領域に常駐し、アイコンをクリックするか再度起動すると同じ画面に戻ります。
+Codex、Claude Code、Grok、Kimi、Antigravity、Sakana を1画面で確認できます。ZIP を展開し、`AIUsageBarSessions.exe` を起動してください。×で通知領域に常駐し、同じ EXE を開くと一覧に戻ります。
 
-「利用枠の自動取得」で Claude Code と Grok を個別に選ぶと、公式 CLI の `/usage` に表示される契約枠を約10分ごとに確認します。初回は各 CLI でログインと専用フォルダーの確認が必要な場合があります。Codex はローカル記録から読み取ります。[表示例・設定方法・対応環境](SESSIONS.md)
+Kimi の会話はデスクトップアプリから読み取ります。「利用枠の自動取得」で各社の公式 CLI を選択できます。Sakana は AI Console の請求概要を開いている間の画面値です。Codex はローカル記録を使います。[表示例・設定方法・対応範囲](SESSIONS.md)
 
-Sessions is a free, standalone Windows beta. Optional Claude Code and Grok Build quota checks use the signed-in CLI. The named ZIP includes the MIT-licensed Sessions source and tests. Short comments are welcome even before use. Feedback is optional and kept private for improvement.
+Sessions is a free Windows beta with six providers. The named ZIP includes MIT-licensed source and tests. Short comments are welcome even before use. Feedback is optional and kept private for improvement.
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
