@@ -2,11 +2,21 @@
 
 This is the maintainer-operated support repository for **AI Usage Bar**. It provides a public place for ordinary bug reports and a separate private channel for suspected security vulnerabilities.
 
-This repository provides support documents, Windows candidate releases, and manual downloads of the Python companion for macOS. The maintainer develops the application in a private repository. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
+This repository provides support documents, Windows candidate releases, the standalone Windows Sessions companion, and manual downloads of the Python companion for macOS. The maintainer develops the application in a private repository. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
 
 **[全バージョンの配布先 / All downloads](DOWNLOADS.md)**　·　[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
+
+## Windows でセッションを一覧表示する ・ Sessions 0.2.0-beta.1
+
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.1/AI-Usage-Bar-Sessions-0.2.0-beta.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+Codex・Claude Code・Grok の会話と作業状態を 10 秒ごとに更新します。ZIP を展開し、`AIUsageBarSessions.exe` を起動してください。×で通知領域に常駐し、アイコンをクリックするか再度起動すると同じ画面に戻ります。
+
+Codex は記録にある利用枠、Claude Code は任意の statusLine 連携、Grok は会話単位の文脈残量に対応しています。Grok の契約残量は手動入力か JSON で追加できます。[表示例・AI の追加・制約](SESSIONS.md)
+
+Sessions is a free, standalone Windows beta. The named ZIP includes the MIT-licensed Sessions source and tests. Existing AI Usage Bar installations are unchanged. Short comments are welcome even before use. Feedback is optional and kept private for improvement.
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
