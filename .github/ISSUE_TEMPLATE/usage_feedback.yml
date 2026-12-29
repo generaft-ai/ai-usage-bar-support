@@ -10,6 +10,10 @@ body:
         **This issue and your GitHub account are public.** Do not include real names, email addresses, employer names, credentials, personal values, raw logs/prompts, screenshots, or other attachments.
         **Issueと投稿したGitHubアカウントは公開されます。** 実名・メール・勤務先・認証情報・個人値・生ログ・入力本文・画像・その他の添付資料は記載しないでください。
 
+        Prefer to keep your feedback private? Use the [optional feedback form](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform). No sign-in, name or email is required. We store responses privately to improve AI Usage Bar. Please leave out secrets and vulnerability details.
+
+        公開せずに感想を送りたい方は、[ログイン不要の使用感フォーム（任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)も選べます。氏名・メールアドレスは不要です。回答は製品改善のため非公開で保存します。秘密情報や脆弱性の詳細は書かないでください。
+
         Suspected security vulnerabilities belong in [private vulnerability reporting](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new), not this public form.
         脆弱性の疑いは、この公開フォームではなく上記の非公開報告へお寄せください。
 
