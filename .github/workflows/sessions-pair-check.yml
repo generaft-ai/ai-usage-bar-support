@@ -126,7 +126,14 @@ jobs:
              }else if(phase==6 && hub!=null && !Get<bool>(hub,"busy") && Get<DataGridView>(hub,"grid").Rows.Count==0){
               Report("PASS sender stopped");Done();
              }
-            }catch{Fail();}
+            }catch(Exception fault){Fault(fault);}
+           }
+           static void Fault(Exception fault){
+            if(String.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEST_PAIR")) && String.IsNullOrEmpty(pin)){
+             var ex=fault.GetBaseException();
+             Report(ex.GetType().Name+" "+String.Join(",",new StackTrace(ex).GetFrames().Take(7).Select(x=>x.GetMethod().Name)));
+            }
+            Fail();
            }
            static void Fail(){Report("FAIL stage "+phase);Environment.Exit(1);}
            [STAThread]static void Main(){
@@ -141,12 +148,12 @@ jobs:
               var fields=local.Split('|');Check(fields.Length==2);
               pin=fields[0];invite=fields[1];
              }
-             Samples(false);
+             Samples(false);Report("PASS synthetic setup");
              app=Assembly.LoadFrom(Path.GetFullPath(@"package\AIUsageBarSessions.exe"));
-             Application.ThreadException+=delegate{Fail();};
+             Application.ThreadException+=(o,e)=>Fault(e.Exception);
              timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;timer.Start();
-             RunApp();Fail();
-            }catch{Fail();}
+             Report("PASS launching");RunApp();Fail();
+            }catch(Exception fault){Fault(fault);}
            }
           }
           '@ | Set-Content -Encoding utf8 Fixture.cs
