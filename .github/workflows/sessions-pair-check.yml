@@ -36,7 +36,9 @@ jobs:
           class Fixture {
            static Assembly app;
            static string home,invite,pin;
-           static int phase;
+           static int phase, ticks;
+           static volatile string progress="launch";
+           static System.Threading.Timer guard;
            static DateTime start;
            static bool changed;
            static System.Windows.Forms.Timer timer;
@@ -74,10 +76,13 @@ jobs:
            static void Done(){Report("PASS clean end");Environment.Exit(0);}
            static void Tick(object src,EventArgs ev){
             try{
+             ticks++;
              var w=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.GetType().Name=="Window");
-             if(w==null)return;
+             if(w==null){progress="no window";return;}
              var hub=Visible<Form>(w,"MailHub");
              var consent=Visible<Form>(w,"MailConsent");
+             var snapshot=Get<object>(w,"data");
+             progress="meters "+Get<System.Collections.ICollection>(snapshot,"Quotas").Count+" visibility "+w.Visible+" form "+(hub!=null);
              if(phase==0 && Ready(w)){
               phase=1;Report("PASS desktop loading synthetic meters");
               Get<Button>(w,"memberAdd").PerformClick();
@@ -151,7 +156,8 @@ jobs:
              Samples(false);Report("PASS synthetic setup");
              app=Assembly.LoadFrom(Path.GetFullPath(@"package\AIUsageBarSessions.exe"));
              Application.ThreadException+=(o,e)=>Fault(e.Exception);
-             timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;Application.Idle+=delegate{if(!timer.Enabled)timer.Start();};
+             timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;Application.Idle+=delegate{if(!timer.Enabled){timer.Start();progress="idle";}};
+             guard=new System.Threading.Timer(o=>{if(phase<4){Report("FAIL stage "+phase+" ticks "+ticks+" progress "+progress);Environment.Exit(1);}},null,String.IsNullOrEmpty(invite)?18000:65000,Timeout.Infinite);
              Report("PASS launching");RunApp();Fail();
             }catch(Exception fault){Fault(fault);}
            }
