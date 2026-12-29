@@ -151,7 +151,7 @@ jobs:
              Samples(false);Report("PASS synthetic setup");
              app=Assembly.LoadFrom(Path.GetFullPath(@"package\AIUsageBarSessions.exe"));
              Application.ThreadException+=(o,e)=>Fault(e.Exception);
-             timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;timer.Start();
+             timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;Application.Idle+=delegate{if(!timer.Enabled)timer.Start();};
              Report("PASS launching");RunApp();Fail();
             }catch(Exception fault){Fault(fault);}
            }
