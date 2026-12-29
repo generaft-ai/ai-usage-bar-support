@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.8
+# AI Usage Bar Sessions 0.2.0-beta.9
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.8/AI-Usage-Bar-Sessions-0.2.0-beta.8.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.8) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.9/AI-Usage-Bar-Sessions-0.2.0-beta.9.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.9) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -10,12 +10,12 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
 2. 最初にローカル記録を調べます。件数が多い場合は数十秒お待ちください。以後は10秒ごとに読み直します。F5 でも更新できます。
-3. 右上の × または「トレイへ」で、タスクバーの通知領域に常駐します。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックし「全画面」を選びます。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。
+3. 右上の × または「トレイへ」で、タスクバーの通知領域に常駐します。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックし「全画面」を選びます。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。ミニ表示を開くとメイン画面はトレイに隠れます。ミニ表示の「全画面」「作業ツール」から元のウィンドウへ戻れます。
 4. 完全に終了するには通知アイコンを右クリックして「終了」。次回起動時にウィンドウサイズ、AI、状態、対象、子タスクと非表示の設定を復元します。検索語は保存しません。Windows の自動起動設定を変更しません。起動時から常駐させるにはショートカットの引数に `--tray` を使用できます。
 
-## beta.8 の使い方
+## beta.9 の使い方
 
-一覧左下の **作業ツール** または **Ctrl+J** から開きます。メイン画面の一覧と6枚のカードは同じ配置です。右クリックで選んだタスクの管理や引き継ぎに進めます。「内容を隠す」の間は新しい作業画面を開けません。
+一覧左下の **作業ツール** を押すと、同じウィンドウ内で表示が切り替わります。左上の **一覧に戻る** または **Esc** で元の一覧に戻ります。**Ctrl+J** でも両画面を行き来できます。通常の画面切り替えでは作業ツールの検索語や入力中のプロジェクト名を保持します。設定、依頼の編集、確認などは必要なときにダイアログで開きます。メイン画面の一覧と6枚のカードは同じ配置です。右クリックで選んだタスクの管理や引き継ぎに進めます。「内容を隠す」の間は新しい作業画面を開けません。
 
 | やりたいこと | 操作と確認できる範囲 |
 | --- | --- |
@@ -258,7 +258,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.8.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。領収書連携の追加テストは Node.js がある場合に node tests/receipt-sync.test.js で実行できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.9.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。領収書連携の追加テストは Node.js がある場合に node tests/receipt-sync.test.js で実行できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
