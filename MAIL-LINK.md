@@ -1,12 +1,12 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.1/AI-Usage-Bar-Sessions-0.2.0-beta.13.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.2/AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
 ## どちらから始めますか？
 
-ホーム右上の **「メンバーを招待」** を押します。beta.13 では設定と確認が同じウィンドウに開きます。「戻る」で前の画面に戻れます。迷ったら、左の「使い方を探す」で「招待」を探してください。
+ホーム右上の **「メンバーを招待」** を押します。設定と確認が同じウィンドウに開きます。「戻る」で前の画面に戻れます。迷ったら、左の「使い方を探す」で「招待」を探してください。
 
 | やりたいこと | 使う場所 |
 | --- | --- |
@@ -24,6 +24,8 @@
 **リンクで開かない場合**　アプリは初回起動時に Windows ユーザー単位で「aiusagebar」リンクを登録しようとします。既存の関連付けや端末の制限で登録できないことがあります。「招待リンクをコピー」を押し、ホーム右上の「メンバーを招待」→「届いた招待を開く」の欄に貼り付けて「許諾内容を確認」を選んでください。メールからコピーする場合は、末尾まで含む元の招待 URL を使います。リンクの書き換えや切り詰め、期限切れ、使用済みの場合は、元の招待を解除して再発行してもらってください。
 
 ### Gmail 招待後の確認
+
+**PC ごとの設定が違うとき**　残量の小数点は送信時に「.」にそろえます。以前の版が送った「,」も読み取れます。Gmail 連携では、送信側の時計が受信側より最大 2 分進んでいても、元の観測時刻のまま表示します。時差は自動で換算します。記録が届かないときは、両方の PC で Windows の「日付と時刻」から時計を同期してください。
 
 1. 「メンバーを招待」または「共有した記録」→「Gmail で自動連携」で送ります。「ファイルで追加」は従来のファイル共有用です。
 2. 許諾する人はメールのリンクから Windows アプリを開き、相手、AI、項目、期間を確認します。「メンバーを招待」やガイドを開いたままでも確認できます。依頼文やメモの編集中は、上部の「招待を確認」から進めます。

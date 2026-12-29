@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.13.1
+# AI Usage Bar Sessions 0.2.0-beta.13.2
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.1/AI-Usage-Bar-Sessions-0.2.0-beta.13.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.2/AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -46,6 +46,8 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 - **画面を人に見せるとき**　右上の「内容を隠す」で会話名・プロジェクト・メモやメンバー情報を隠し、比較表へのメンバーの読み込みを休止します。一部の操作も制限されます。自動共有は続きます。メール連携の停止は「メンバーを招待」→「共有の管理」から行います。
 
 ### Gmail 招待後の確認
+
+**PC ごとの設定が違うとき**　残量の小数点は送信時に「.」にそろえます。以前の版が送った「,」も読み取れます。Gmail 連携では、送信側の時計が受信側より最大 2 分進んでいても、元の観測時刻のまま表示します。時差は自動で換算します。記録が届かないときは、両方の PC で Windows の「日付と時刻」から時計を同期してください。
 
 1. 「メンバーを招待」または「共有した記録」→「Gmail で自動連携」で送ります。「ファイルで追加」は従来のファイル共有用です。
 2. 許諾する人はメールのリンクから Windows アプリを開き、相手、AI、項目、期間を確認します。「メンバーを招待」やガイドを開いたままでも確認できます。依頼文やメモの編集中は、上部の「招待を確認」から進めます。
@@ -296,7 +298,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.1.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
