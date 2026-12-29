@@ -8,13 +8,13 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.9
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.10
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.9/AI-Usage-Bar-Sessions-0.2.0-beta.9.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.9) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.10/AI-Usage-Bar-Sessions-0.2.0-beta.10.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.10) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**beta.9 では一覧と作業ツールを1つのウィンドウにまとめました。** Ctrl+J で行き来できます。「作業ツール」で残量予測、通知、タスクの整理、横断検索、成果物、プロジェクト、共同依頼・引き継ぎ、費用・更新予定、Excel / CSV 出力、メンバー別の利用状況を開けます。残量低下時に指定した別の AI へ依頼先を切り替えられます。進捗メモ、保存回答を含む横断検索、過去の支払実績による予測、共有設定の見直しにも対応しました。各 AI の料金・利用枠は利用者負担です。共同依頼は送信内容と対象を確認して開始します。[新機能の使い方](SESSIONS.md) ・ [暗号化共有の設定](SHARE-SECURITY.md)
+**beta.10 はセッション一覧、残量予測、作業ツール、一括操作を同じ画面に常時表示します。** 「作業ツール」で残量予測、通知、タスクの整理、横断検索、成果物、プロジェクト、共同依頼・引き継ぎ、費用・更新予定、Excel / CSV 出力、メンバー別の利用状況を開けます。残量低下時に指定した別の AI へ依頼先を切り替えられます。進捗メモ、保存回答を含む横断検索、過去の支払実績による予測、共有設定の見直しにも対応しました。各 AI の料金・利用枠は利用者負担です。共同依頼は送信内容と対象を確認して開始します。[新機能の使い方](SESSIONS.md) ・ [暗号化共有の設定](SHARE-SECURITY.md)
 
-![作業ツールの画面例。表示内容はすべて架空です](sessions-tools.png)
+![作業ツールの画面例。表示内容はすべて架空です](sessions-example.png)
 
 **「送信履歴・共有」→「月別の利用状況・料金」** で自動取得したプランと、Gmail で確認できた支払済み領収書の合計を表示します。本人が選択した AI と項目を、許諾した期間だけ同期フォルダーで更新できます。プロンプト本文は自動共有しません。領収書の連携には各自の Windows 版 Codex と Gmail が必要です。[取得範囲・制約・停止方法](RECEIPTS.md) ・ [参考資料](RESEARCH.md)
 
