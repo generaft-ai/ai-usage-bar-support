@@ -1,0 +1,163 @@
+name: Sessions temporary cross-PC test
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: sessions-temporary-integration-test
+  cancel-in-progress: false
+jobs:
+  desktop:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 13
+    steps:
+      - name: Verify the public release and prepare the desktop fixture
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.1/AI-Usage-Bar-Sessions-0.2.0-beta.13.1.zip' -OutFile app.zip
+          if ((Get-FileHash app.zip).Hash -ne 'bbc1f417bffdf344f87a3bad4a45e7041f8b64b7e4bb54dab227a88e88ce4eaf') {throw 'Package integrity failed'}
+          Expand-Archive -LiteralPath app.zip -DestinationPath package
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.IO;
+          using System.Linq;
+          using System.Reflection;
+          using System.Text;
+          using System.Threading;
+          using System.Windows.Forms;
+          using System.Security.Cryptography;
+          using System.Web.Script.Serialization;
+          using System.Diagnostics;
+
+          // Integration fixture for a fresh, temporary GitHub-hosted Windows runner.
+          // Only fictional feed records. The Windows app itself performs consent and all transfers.
+          class Fixture {
+           static Assembly app;
+           static string home,invite,pin;
+           static int phase;
+           static DateTime start;
+           static bool changed;
+           static System.Windows.Forms.Timer timer;
+           static readonly BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+           static T Get<T>(object o,string n){return (T)o.GetType().GetField(n,flags).GetValue(o);}
+           static void Check(bool b){if(!b)throw new InvalidOperationException();}
+           static void Report(string s){Console.WriteLine(DateTime.UtcNow.ToString("HH:mm:ss")+" "+s);Console.Out.Flush();}
+           static IEnumerable<Control> All(Control root){
+            foreach(Control item in root.Controls){yield return item;foreach(Control sub in All(item))yield return sub;}
+           }
+           static T Visible<T>(Form root,string name) where T:Control {
+            return All(root).OfType<T>().FirstOrDefault(c=>c.Visible && c.GetType().Name==name);
+           }
+           static void Feed(string name,string provider,object[] quotas){
+            string folder=Directory.CreateDirectory(Path.Combine(home,"feeds")).FullName;
+            string path=Path.Combine(folder,name+".json"),tmp=path+".tmp";
+            File.WriteAllText(tmp,new JavaScriptSerializer().Serialize(new {provider=provider,quotas=quotas,
+              sessions=new[]{new {id="synthetic",state="完了",title="EXCLUDED TEST TITLE"}}}),new UTF8Encoding(false));
+            if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
+           }
+           static void Samples(bool second){
+            Feed("code","Codex",new object[]{new{label="5時間",remaining=second?58:81}});
+            Feed("claude","Claude Code",new object[]{new{label="7日",remaining=second?46:67},new{label="5時間",remaining=second?14:29}});
+            Feed("other","Kimi",new object[]{new{label="週間",remaining=93}});
+           }
+           static void RunApp(params string[] args){app.EntryPoint.Invoke(null,new object[]{args});}
+           static bool Ready(Form w){
+            object snap=Get<object>(w,"data");
+            var list=Get<System.Collections.IEnumerable>(snap,"Quotas").Cast<object>().ToList();
+            return list.Count==4 && list.Count(q=>Get<string>(q,"Provider")=="Claude Code")==2;
+           }
+           static string Digest(string s){
+            using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(s))).Replace("-","").ToLowerInvariant();
+           }
+           static void Done(){Report("PASS clean end");Environment.Exit(0);}
+           static void Tick(object src,EventArgs ev){
+            try{
+             var w=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.GetType().Name=="Window");
+             if(w==null)return;
+             var hub=Visible<Form>(w,"MailHub");
+             var consent=Visible<Form>(w,"MailConsent");
+             if(phase==0 && Ready(w)){
+              phase=1;Report("PASS desktop loading synthetic meters");
+              Get<Button>(w,"memberAdd").PerformClick();
+             }else if(phase==1 && hub!=null && !Get<bool>(hub,"busy")){
+              Report("PASS invitation hub open");
+              if(String.IsNullOrEmpty(invite))Done();
+              const string web="https://generaft-ai.github.io/ai-usage-bar-support/join/#";
+              Check(invite.StartsWith(web,StringComparison.Ordinal));
+              phase=2;
+              RunApp("aiusagebar://join/"+invite.Substring(web.Length));
+              invite=null;
+             }else if(phase==2 && consent!=null){
+              var accept=Get<Button>(consent,"accept");
+              Check(!Get<bool>(consent,"finished"));
+              if(!accept.Enabled)return;
+              Check(Digest(Get<TextBox>(consent,"owner").Text.ToLowerInvariant())==pin);
+              Check(!File.Exists(Path.Combine(home,"mail-links.v1")));
+              Check(Get<CheckBox>(consent,"quotas").Checked);
+              foreach(var field in new[]{"counts","payments","plans"})Check(!Get<CheckBox>(consent,field).Checked);
+              var providers=Get<List<CheckBox>>(consent,"providers");
+              foreach(var box in providers)box.Checked=box.Text=="Claude Code"||box.Text=="Codex";
+              Check(providers.Count(b=>b.Checked)==2 && Ready(w) && Get<ComboBox>(consent,"duration").SelectedIndex==0);
+              Report("PASS sender matched; no grant before consent. Selecting quotas of two synthetic providers.");
+              phase=3;accept.PerformClick();
+             }else if(phase==3 && hub!=null){
+              var grid=Get<DataGridView>(hub,"grid");
+              if(grid.Rows.Count!=1)return;
+              var link=grid.Rows[0].Tag;
+              Check(Get<bool>(link,"Sending")&&!Get<bool>(link,"Stopping")&&Get<string>(link,"State")=="共有中");
+              start=DateTime.UtcNow;phase=4;Report("PASS consent and first transfer");
+             }else if(phase==4){
+              var seconds=(DateTime.UtcNow-start).TotalSeconds;
+              if(!changed && seconds>=35){Samples(true);changed=true;Report("Changed synthetic inputs only; waiting on the desktop timers");}
+              if(seconds>=510){
+               Check(hub!=null);
+               var grid=Get<DataGridView>(hub,"grid");Check(grid.Rows.Count==1);
+               grid.CurrentCell=grid[1,0];grid.Rows[0].Selected=true;
+               var stop=Get<Button>(hub,"stop");Check(stop.Enabled && stop.Text=="共有を止める");
+               phase=5;Report("Stopping the one synthetic grant");stop.PerformClick();
+              }
+             }else if(phase==5){
+              var confirm=Visible<Form>(w,"Question");
+              if(confirm==null)return;
+              var yes=All(confirm).OfType<Button>().Single(c=>c.Visible && c.Text=="はい");
+              phase=6;yes.PerformClick();
+             }else if(phase==6 && hub!=null && !Get<bool>(hub,"busy") && Get<DataGridView>(hub,"grid").Rows.Count==0){
+              Report("PASS sender stopped");Done();
+             }
+            }catch{Fail();}
+           }
+           static void Fail(){Report("FAIL stage "+phase);Environment.Exit(1);}
+           [STAThread]static void Main(){
+            AppDomain.CurrentDomain.UnhandledException+=delegate{Fail();};
+            try{
+             Check(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")=="github-hosted");
+             Check(Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="generaft-ai/ai-usage-bar-support");
+             home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIUsageBar","Sessions");
+             Check(!Directory.Exists(home));
+             string local=Environment.GetEnvironmentVariable("TEST_PAIR");Environment.SetEnvironmentVariable("TEST_PAIR",null);
+             if(!String.IsNullOrEmpty(local)){
+              var fields=local.Split('|');Check(fields.Length==2);
+              pin=fields[0];invite=fields[1];
+             }
+             Samples(false);
+             app=Assembly.LoadFrom(Path.GetFullPath(@"package\AIUsageBarSessions.exe"));
+             Application.ThreadException+=delegate{Fail();};
+             timer=new System.Windows.Forms.Timer{Interval=450};timer.Tick+=Tick;timer.Start();
+             RunApp();Fail();
+            }catch{Fail();}
+           }
+          }
+          '@ | Set-Content -Encoding utf8 Fixture.cs
+          & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /codepage:65001 /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll Fixture.cs
+          if ($LASTEXITCODE) {throw 'Test fixture did not compile'}
+      - name: Exercise Windows invite flow with synthetic data only
+        shell: powershell
+        env:
+          TEST_PAIR: ${{ secrets.SESSIONS_PAIR_TEST_13 }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Unexpected runner'}
+          & .\Fixture.exe
+          if ($LASTEXITCODE) {throw 'Check the stage number. Do not print settings.'}
