@@ -8,21 +8,22 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.12.1
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.12.1/AI-Usage-Bar-Sessions-0.2.0-beta.12.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.12.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13/AI-Usage-Bar-Sessions-0.2.0-beta.13.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**beta.12.1 は Gmail 招待リンクと Claude Code の複数枠表示に対応します。** 招待者は最初に自分の Google Apps Script を設定します。受け取る人は Windows 版を起動し、招待リンクから共有項目と期間を選んで許諾できます。暗号化と同期先の設定は自動です。残量・使用率・今月の会話数・支払額・プランの比較に対応します。各 AI の料金・利用枠は利用者負担です。 [Gmail 招待の設定と制限](MAIL-LINK.md) ・ [使い方](SESSIONS.md) ・ [ファイル共有の暗号化](SHARE-SECURITY.md)
+**初めての方は、右上の「はじめてガイド」から、やりたいことを選んでください。** 文字でも探せます。たとえば「領収書」と入力して候補を押すと、その設定を開けます。前の画面には「戻る」、最初の画面には「ホーム」で戻れます。
 
-![作業ツールの画面例。表示内容はすべて架空です](sessions-example.png)
+![画面例。名前・残量・作業などはすべて架空のデータです](sessions-example.png)
 
-**「送信履歴・共有」→「月別の利用状況・料金」** で自動取得したプランと、Gmail で確認できた支払済み領収書の合計を表示します。本人が選択した AI と項目を、許諾した期間だけ同期フォルダーで更新できます。プロンプト本文は自動共有しません。領収書の連携には各自の Windows 版 Codex と Gmail が必要です。[取得範囲・制約・停止方法](RECEIPTS.md) ・ [参考資料](RESEARCH.md)
+- **残りを確認する**　ホームで Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の利用枠と作業を確認できます。Claude Code の全モデル枠と個別枠を区別します。自動で確認できる項目は各サービスや記録によって異なります。
+- **作業を頼む**　左上の「AI に頼む」で例文を選び、担当と内容を確認します。直接送信に未対応の組み合わせは、手動で渡すための下書きを保存します。各社の利用枠や料金が適用されます。
+- **仲間と使う**　「メンバーを招待」から Gmail で招待します。受け取る方が AI・共有内容・期間を選んで許諾します。共有フォルダーの指定は不要です。メール連携では会話の本文を共有しません。[設定・制限・停止方法](MAIL-LINK.md) ・ [ファイル共有の暗号化](SHARE-SECURITY.md)
+- **料金を見る**　「料金とプラン」で確認済みの支払いと予測を分けて表示します。[領収書の連携](RECEIPTS.md) ・ [参考資料](RESEARCH.md)
 
-「送信履歴・共有」から、本人が確認して共有したプロンプト・送信日時・タスク・利用枠をメンバー別に確認できます。「＋ AI・残量を編集」からメンバーを追加し、Gmail で招待できます。送信は Gmail で確定します。単一ファイルまたは同期済みの共有フォルダーから受け取れます。
+Windows 10（1809 以降）/ 11、.NET Framework 4.8。ZIP を展開して AIUsageBarSessions.exe を起動します。× で通知領域に常駐します。外部サービスへのログインや各社の公式ツールは別に開きます。[使い方とできること](SESSIONS.md)
 
-Codex、Claude Code、Grok、Kimi、Antigravity、Sakana に対応。取得できる記録はアプリと形式により異なります。ZIP を展開し、`AIUsageBarSessions.exe` を起動してください。×で通知領域に常駐します。[招待を受けた方の手順・共有範囲・使い方](SESSIONS.md)
-
-Free, unsigned Windows beta. Members choose each item and confirm before saving a plain-text snapshot. The Gmail button opens a compose window. The named ZIP includes MIT-licensed source and tests. Feedback is optional and privately stored for improvement.
+Free, unsigned Windows beta. Open the guide to find a task and follow the steps within one window. External sign-in and provider tools may open separately. The named ZIP includes MIT-licensed source and tests. Feedback is optional and privately stored for improvement.
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
