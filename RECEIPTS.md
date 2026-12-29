@@ -11,7 +11,7 @@
 | Grok | [Grok Build](https://docs.grok.com/build/overview) の /usage | 利用枠に対応したプラン表示を実機確認。関連サービスからの利用権を含むことがあります。 |
 | Kimi | [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/reference/slash-commands.html) の /status・/usage、領収書の商品名 | 利用枠と領収書の読み取りを実機確認。Membership Plan だけの表示では詳細ランク不明です。明示された契約名や当月の追加利用額（USD）は合成試験のみ。月の消費額を支払額に足しません。 |
 | Antigravity | [公式の利用枠](https://antigravity.google/docs/cli/commands/usage/) の JSON または CLI 内の /usage | 実機で利用枠と対話画面のプラン名を確認。下の初期設定を参照してください。Google AI のパッケージ料金を個別 AI の従量料金に分解できません。 |
-| Sakana | [Sakana AI Console の請求概要](https://console.sakana.ai/billing) | 利用率と同じ画面上のプラン名を実機確認。画面を更新しないと表示が古い場合があります。Sakana Chat やプリペイド残高は対象外です。 |
+| Sakana | [Sakana AI Console の請求概要](https://console.sakana.ai/billing) | 利用率と同じ画面上のプラン名を実機確認。画面を更新しないと表示が古い場合があります。残量キーを登録すると、別のアカウントの情報が混ざらないように Console のプラン名は取得しません。Sakana Chat と従量残高は支払済みに含めません。 |
 
 Codex 以外は「利用枠の自動取得」で有効にした連携を使います。料金の照会のために生成リクエストを送りません。CLI の表示や保存形式によっては取得できません。自動検出、当月の領収書の記載、本人登録の順でプラン名を表示します。サービスのログイン先と Gmail の支払者を自動照合しません。別アカウント、同一製品の複数契約、家族・組織のまとめ払いに注意してください。
 

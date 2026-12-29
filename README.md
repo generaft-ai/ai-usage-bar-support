@@ -8,11 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13.3
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13.4
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.3/AI-Usage-Bar-Sessions-0.2.0-beta.13.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.4/AI-Usage-Bar-Sessions-0.2.0-beta.13.4.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**モデル別の利用枠**　Claude Code の「Opus（全モデル枠）」と「Fable / Mythos」、Antigravity のモデルグループ、Sakana の期間別プラン枠をホームに並べました。Claude Duet のクレジットもこの PC だけで確認できます。[利用枠の見方](SESSIONS.md#claude-の利用枠) ・ [招待の手順](MAIL-LINK.md)
+**ブラウザーを閉じて残量を確認するには**　[Claude Duet](SESSIONS.md#claude-duet-のクレジットを見る) は Windows の Claude アプリで「設定 → 使用量」を開き、そのまま最小化します。[Sakana](SESSIONS.md#sakana-の残量キーを設定する) は本人の API キーを「AI をつなぐ」で登録すると、Console を終了しても約 1 分ごとに照会します。キー自体には有料の実行権限が付く場合があります。残量の確認で AI へ質問は送りません。
 
 **初めての方は、右上の「はじめてガイド」から、やりたいことを選んでください。** 文字でも探せます。たとえば「領収書」と入力して候補を押すと、その設定を開けます。前の画面には「戻る」、最初の画面には「ホーム」で戻れます。
 

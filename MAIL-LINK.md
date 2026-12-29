@@ -1,6 +1,6 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.3/AI-Usage-Bar-Sessions-0.2.0-beta.13.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.4/AI-Usage-Bar-Sessions-0.2.0-beta.13.4.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
@@ -65,8 +65,9 @@
 ### 表に出る枠の名前
 
 - **Claude Code**　「Opus」の「全モデル 7日」は Opus を含む[全モデルの週間枠](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)です。対象の Max・Ultra プランでは [Fable と Mythos が同じ週枠を使う](https://support.claude.com/en/articles/14604842-cyber-verification-program)ため、「Fable / Mythos」に共通の枠を表示します。これらの利用分は全モデルの枠にも含まれます。
-- **Antigravity**　Gemini と Claude/GPT の各グループで取得した 5 時間・週間の残量を表示します。**Sakana** は [API の月額プラン](https://console.sakana.ai/pricing)の 5 時間・週間の「プラン枠」です。
-- **この PC だけの表示**　Claude Web と Claude Desktop から得た残量、Claude Duet の週間・24 時間のクレジットは相手に送りません。Duet の画面値は支払額にも加えません。
+- **Antigravity**　Gemini と Claude/GPT の各グループで取得した 5 時間・週間の残量を表示します。
+- **Sakana**　本人が Sakana の「残りの利用枠」を許諾した場合に、[API の月額プラン](https://console.sakana.ai/pricing)の 5 時間・週間の「プラン枠」を共有します。beta.13.4 以降は、共有する人が自分の PC で[残量キーを設定](README.md#sakana-の残量キーを設定する)すると、ブラウザーを閉じたまま更新できます。キー未登録なら従来どおり Console の「請求」概要を表示します。既存の許諾範囲は変わりません。
+- **この PC だけの表示**　Sakana の API キーと従量残高、Claude Web と Claude Desktop から得た残量、[Claude Duet の週間・24 時間のクレジット](README.md#claude-duet-のクレジットを見る)と前回値は相手に送りません。Duet のクレジットは支払額にも加えません。
 
 **「枠 1」などの番号が出たとき**　追加された Claude Code の枠名と期間を受け渡すには、送受信する両方の PC で beta.13.3 以降を使用してください。beta.13.2 とも共有できますが、新しい区分は番号だけになることがあります。既存の許諾範囲は変わりません。両方を更新したら次の自動更新を待ってください。古い番号や独自の枠名からモデルや期間を推定することはありません。
 
