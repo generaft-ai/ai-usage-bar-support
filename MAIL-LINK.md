@@ -1,6 +1,6 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.12/AI-Usage-Bar-Sessions-0.2.0-beta.12.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.12) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.12.1/AI-Usage-Bar-Sessions-0.2.0-beta.12.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.12.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
@@ -19,6 +19,8 @@
 
 1. アプリの「＋ メンバー追加」→「送信元の初回設定」で「同梱コードをコピー」を押し、「Apps Script で新規作成」を開きます。招待メールの送信元となる Google アカウントを確認してください。専用のプロジェクトを作り、編集者を自分だけに限定します。
 2. 初期コードをすべて置き換えて保存します。コードは配布 ZIP の relay フォルダーにある Code.gs でも確認できます。プロジェクトの所有者として、エディタの関数一覧から **setup** を選び実行します。権限を確認し、納得した場合にのみ許可してください。メール送信、実行アカウントのメールアドレス確認、期限切れデータを削除する毎時トリガーの設定に使います。[MailApp](https://developers.google.com/apps-script/reference/mail/mail-app) は Gmail の受信箱を読みません。
+   Google の未確認アプリの警告が出る場合があります。自分だけが編集できる専用プロジェクトで、配布物とコードが一致し、要求がメールアドレスの確認、メール送信、不在時の実行だけかを確認してください。心当たりのないプロジェクトや、受信箱・ドライブの読み取りを求められた場合は承認せずに閉じてください。公開時にも確認画面が出る場合があります。
+
 3. 「デプロイ」→「新しいデプロイ」→「ウェブアプリ」で、実行ユーザーは「自分」、アクセスできる人は「全員」（Google ログインなしでアクセス可能）を選びます。発行された末尾が /exec の URL を控えます。編集画面や /dev のテスト URL は使えません。[Google のウェブアプリ公開手順](https://developers.google.com/apps-script/guides/web)
 4. Apps Script の「プロジェクトの設定」→「スクリプト プロパティ」から **AUB_ADMIN** の値を確認します。アプリの「ウェブアプリ URL」に先ほどの URL を、「AUB_ADMIN」に管理キーを入力します。**管理キーは自分が作成した公開先にだけ送ってください。** 他人が指定した URL、招待メール、チャット、公開リポジトリには入力しないでください。
 5. 自分の管理する送信先であることを確認してチェックし、「接続を確認して保存」を押します。表示されたアカウントが意図した送信元か確認してください。接続確認ではメールを送りません。端末でキーをコピーした場合は、必要に応じてクリップボードや履歴から削除してください。
