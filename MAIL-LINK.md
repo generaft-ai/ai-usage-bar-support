@@ -1,6 +1,6 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.2/AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.3/AI-Usage-Bar-Sessions-0.2.0-beta.13.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
@@ -53,7 +53,7 @@
 
 | 共有項目 | 相手に渡る範囲 |
 | --- | --- |
-| 残りの利用枠 | 取得できた利用枠の種類（Claude の対象モデル名を含む）、残りの割合と観測時刻。一部の枠名は番号に置き換わります。 |
+| 残りの利用枠 | 選択した AI で取得できた枠の種類、残りの割合と観測時刻。Claude Code の対象モデル名と期間を含む場合があります。 |
 | 契約プラン | 当月のプラン名と取得元 |
 | 会話数 | 当月に最終更新された親会話の件数と更新日数 |
 | 支払い・追加利用 | 当月の領収書から取得した合計額、最終支払日、取得できた追加利用額 |
@@ -61,6 +61,14 @@
 今は未取得でも、後で取得できた値は許諾した範囲に入ります。メール連携の自動更新ではプロンプト、会話名、成果物、メール本文、AI サービスの認証情報は送りません。AI 側との連携や領収書の取り込みは各自の PC で別途行います。契約料と残量から未取得の支払額を推測することはありません。
 
 アプリの起動中、送信側は約 5 分ごとに更新します。受信側は許諾待ちの間は約 1 分ごと、受信中は約 2 分ごとに確認します。AI 側の取得間隔や通信状況によって遅れます。通知領域に常駐中も更新します。受信側の「期限の目安」は実際の許諾期限と異なることがあります。許諾した期間が優先されます。
+
+### 表に出る枠の名前
+
+- **Claude Code**　「Opus」の「全モデル 7日」は Opus を含む[全モデルの週間枠](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)です。対象の Max・Ultra プランでは [Fable と Mythos が同じ週枠を使う](https://support.claude.com/en/articles/14604842-cyber-verification-program)ため、「Fable / Mythos」に共通の枠を表示します。これらの利用分は全モデルの枠にも含まれます。
+- **Antigravity**　Gemini と Claude/GPT の各グループで取得した 5 時間・週間の残量を表示します。**Sakana** は [API の月額プラン](https://console.sakana.ai/pricing)の 5 時間・週間の「プラン枠」です。
+- **この PC だけの表示**　Claude Web と Claude Desktop から得た残量、Claude Duet の週間・24 時間のクレジットは相手に送りません。Duet の画面値は支払額にも加えません。
+
+**「枠 1」などの番号が出たとき**　追加された Claude Code の枠名と期間を受け渡すには、送受信する両方の PC で beta.13.3 以降を使用してください。beta.13.2 とも共有できますが、新しい区分は番号だけになることがあります。既存の許諾範囲は変わりません。両方を更新したら次の自動更新を待ってください。古い番号や独自の枠名からモデルや期間を推定することはありません。
 
 ## 停止・変更・復旧
 
@@ -81,6 +89,6 @@
 - [Google の利用上限](https://developers.google.com/apps-script/guides/services/quotas)では、一般アカウントは送信先 100 件/日、プロパティの読み書き 50,000 回/日が目安です。保存容量は 1 値 9 KB、ストア合計 500 KB です。契約、組織の制限、他のスクリプトによる消費で利用可能量は変わります。
 - Google 側の枠は招待した人のアカウントで消費します。同梱コードは上限を超えると処理を止め、自動で追加枠を購入しません。既存の Google 契約、各 AI の料金、通信費は利用者の負担です。本アプリの配布者が各チームの中継先を運用する仕組みはありません。
 
-**検証範囲**　同梱中継コードは模擬メール・模擬ストレージを使った試験で確認しています。個別の Google アカウントでの権限付与、メール到達、別端末間の同期は実際の環境で確認が必要です。
+**検証範囲**　Windows PC と別の Windows 仮想マシンの間で、自分宛ての Gmail 招待と架空の残量を使い、許諾した枠だけの受信、自動更新、共有停止を確認しました。招待をアプリの起動処理に渡し、許諾画面を自動操作した試験です。第三者のメールアカウントやブラウザーから外部アプリを開く確認操作は含みません。beta.13.3 の新しい区分と beta.13.2 の双方向の互換性は、架空のデータで通信を行わずに検証しました。
 
 短い感想、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。管理キーや招待リンク、個人情報、生ログを記入しないでください。[脆弱性の非公開報告](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)は別窓口です。

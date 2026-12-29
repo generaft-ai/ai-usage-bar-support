@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.13.2
+# AI Usage Bar Sessions 0.2.0-beta.13.3
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.2/AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.2) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.3/AI-Usage-Bar-Sessions-0.2.0-beta.13.3.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.3) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -47,6 +47,8 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 ### Gmail 招待後の確認
 
+**Claude の区分を相手と見るとき**　「残りの利用枠」を許諾し、両方の PC を beta.13.3 以降に更新すると、対応する枠名と期間を共有できます。古い版との連携では新しい区分が「枠 1」などの番号になる場合があります。既存の許諾範囲は変わりません。[共有項目と表示の違い](MAIL-LINK.md#表に出る枠の名前)
+
 **PC ごとの設定が違うとき**　残量の小数点は送信時に「.」にそろえます。以前の版が送った「,」も読み取れます。Gmail 連携では、送信側の時計が受信側より最大 2 分進んでいても、元の観測時刻のまま表示します。時差は自動で換算します。記録が届かないときは、両方の PC で Windows の「日付と時刻」から時計を同期してください。
 
 1. 「メンバーを招待」または「共有した記録」→「Gmail で自動連携」で送ります。「ファイルで追加」は従来のファイル共有用です。
@@ -57,7 +59,10 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 ### 上の表の読み方
 
-- **残量・使用率**　残量が最も少ない枠を先頭に表示します。使用率は 100% から残量を引いた値です。Claude Code は全モデルの週間枠と Fable などの専用枠を区別します。ほかのモデルの独立した枠も取得できた場合に表示します。「全枠」から「5時間」「週間」「月間」を選ぶと期間が分かる枠だけで比較できます。「枠 1」などの期間は推測しません。利用枠の大きさや更新の基準は契約ごとに異なります。
+- **残量・使用率**　「残量」はあとどれだけ使えるか、「使用率」はどれだけ使ったかを示します。「全枠」から「5時間」「週間」「月間」を選ぶと、期間が分かる枠だけを比べられます。モデル名や期間が分からない「枠 1」などの数値は、そのまま表示します。
+- **Claude Code**　「Opus」には全モデルで使う週間枠、「Fable / Mythos」にはこの 2 モデルで使う共通の週間枠を表示します。Opus 専用の値や 5 時間のセッション枠を取得できた場合は、それぞれの名前で区別します。[枠の重なりと Duet の見方](#claude-の利用枠)
+- **Antigravity**　「Gemini」と「Claude/GPT」のグループごとに、取得できた 5 時間枠と週間枠を並べます。Claude/GPT の残量は Antigravity 内での値です。
+- **Sakana**　「プラン枠」で 5 時間と週間を確認できます。各モデルの残量を個別に計算したり、会話で使ったモデル名から枠を推測したりはしません。
 - **今月の会話・支払済み・プラン**　会話は今月に最終更新された親会話の件数です。支払済みは取得できた当月の領収書の範囲です。共有がない、または不明な項目は「—」などで表示します。
 - **残り15%以下**　該当する共有枠を持つメンバーを絞り込みます。人数に自分は含みません。観測から30分を超えた共有枠は「過去」とし、絞り込みから除きます。左の時刻はその人の最新の共有記録です。枠ごとの観測時刻はマウスを重ねると分かります。表は約15秒ごとに読み直します。メール連携の受信確認は約1〜2分ごと、送信更新は約5分ごとです。
 
@@ -84,9 +89,21 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 ### Claude の利用枠
 
-「AI をつなぐ」で Claude Code を有効にします。認証が失効したときは **Claude にログイン** で[公式 CLI](https://code.claude.com/docs/en/cli-reference)のブラウザ認証を済ませ、「保存して再確認」を選びます。新しいシェルを表示せずに自動取得します。公式の /usage にある全モデルの7日枠、Fable 週枠とリセット予定を対応環境で確認しました。5時間枠も表示された場合だけ読み取ります。対応時刻は Asia/Tokyo と UTC です。
+「AI をつなぐ」で Claude Code を有効にし、「保存して再確認」を押します。認証が切れていたら「Claude にログイン」で[公式 CLI](https://code.claude.com/docs/en/cli-reference)のブラウザー認証を済ませてください。アプリがシェルを表示せずに `/usage` の枠とリセット予定を読み取ります。対応する時刻表示は Asia/Tokyo と UTC です。
 
-CLI で取得できない場合に、対応する statusLine や新しい Desktop の利用履歴を使えます。任意の Claude Web 連携は初期オフで、Chrome / Edge に表示中の[公式の利用状況](https://claude.ai/settings/usage)に限定します。Web 表示または Desktop 履歴はアカウントを照合できないので、メンバーへの利用枠共有から除外します。Web の実画面への対応は未検証です。
+**Opus を使いたいとき**　「Opus」の中の「全モデル 7日」は Opus を含む全モデルで使う週の残量です。ほかのモデルを使ってもこの残量は減ります。セッションの 5 時間枠もある場合は両方を確認してください。[Claude の利用制限](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
+
+**Fable または Mythos を使いたいとき**　[Claude の公式説明](https://support.claude.com/en/articles/14604842-cyber-verification-program)によると、対象の Max・Ultra プランでは Fable と Mythos が同じ週枠を使い、全モデルの枠も消費します。公式表示が「Fable」の場合も表では「Fable / Mythos」にまとめます。2 つの割合は足さず、それぞれの残りを確認してください。表示だけで Mythos が利用可能かどうかは判定できません。
+
+CLI で取得できない場合は、対応する statusLine や直近の Claude Desktop の利用履歴を使えます。任意の「取得できない時は Web で補完」は初期設定でオフです。Chrome / Edge に表示中の[公式の使用量ページ](https://claude.ai/settings/usage)に限定して補完します。Claude Web と Desktop は CLI とのアカウント照合ができないため、これらから得た枠はメンバーに共有しません。
+
+#### Claude Duet のクレジットを見る
+
+1. 「AI をつなぐ」で Claude Code と **「Duet クレジット（この PC）」** をオンにし、「保存して再確認」を押します。「取得できない時は Web で補完」とは別の設定です。
+2. Chrome または Edge で日本語の [Claude の「使用量」](https://claude.ai/settings/usage)を開きます。そのタブを選択したまま、ウィンドウを最小化せずに表示してください。
+3. ホームの表の 1 ページ目で「残量」を選ぶと残り、「使用率」を選ぶと使用済みのクレジットを確認できます。週間と 24 時間は期間が重なるので合算しません。「内容を隠す」がオンの間は Duet の行も隠れます。
+
+Windows のアクセシビリティ機能を使い、画面にある週間と 24 時間の両方の使用量、上限、バー、リセットの表示を照合します。片方だけのときや表示を確認できないときは「取得待ち」です。アプリは表示値を定期的に読み直します。ページ自体の更新が必要な場合はブラウザーで再読み込みしてください。Duet の数値はこの PC でのみ表示し、アプリの請求・支払い集計やメンバー共有には含めません。
 
 ### 共同依頼と引き継ぎ
 
@@ -126,7 +143,7 @@ CLI で取得できない場合に、対応する statusLine や新しい Deskto
 
 設定は Windows のローカルアプリデータ内の AIUsageBar / Sessions にあります。作業の整理、予測用の短期記録、定型文、実行履歴、Sakana キー、成果物フォルダー、費用管理の追加設定は Windows ユーザー単位で保護されます。同じユーザーとして実行されるプログラムからの読み取りを防ぐ仕組みではありません。Grok は一時フォルダー Run-… 内に平文の request.txt を作り、通常は処理後に削除します。異常終了では残ることがあります。実行中のフォルダーを編集しないでください。
 
-自動取得、Claude の再認証後の枠取得、参考レート取得、Excel の読み戻しは実機で確認。送信、停止、上限時の代替先、共有の暗号化・改変検知はテスト用のデータと模擬応答で検証しました。各社で課金を伴う生成、別の PC や実メンバーとの同期、外部セキュリティ監査は実施していません。提供元の UI・CLI の変更で動作しない場合があります。
+自動取得、Claude の再認証後の枠取得、参考レート取得、Excel の読み戻しは実機で確認しました。Gmail 招待は Windows PC と別の Windows 仮想マシンで架空の残量を使い、許諾、更新、停止を確認しました。[検証した範囲](MAIL-LINK.md)をご覧ください。AI への送信、停止、上限時の代替先、共有の暗号化・改変検知はテスト用のデータと模擬応答で検証しました。各社で課金を伴う生成、第三者との同期、外部セキュリティ監査は実施していません。提供元の UI・CLI の変更で動作しない場合があります。
 
 ## 月別の利用状況・料金
 
@@ -223,9 +240,9 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 **Kimi**　普段の作業にはそのまま Kimi Desktop を使えます。アプリの会話名、モデル、状態、会話に追加できるトークンの目安をローカルの記録から取得します。Kimi Code の履歴は空のセッションを除きます。契約枠は同じアカウントで [Kimi Code CLI](https://github.com/MoonshotAI/kimi-code) にログインし、[公式の使用状況表示](https://www.kimi.com/en/help/kimi-code/faq)を使います。対象は標準の `%USERPROFILE%\.kimi-code\bin\kimi.exe` または `%LOCALAPPDATA%\AIUsageBar\Sessions\Tools\Kimi\kimi.exe` です。初回は「Kimi CLI を開く」で KimiMonitor の場所を確認し、必要なら `/login` を実行します。設定画面でアプリと CLI のアカウントを自動照合することはできません。
 
-**Antigravity**　Google の [モデル別の利用枠](https://antigravity.google/docs/cli/commands/usage/)を `agy usage --json` で取得します。標準の `%LOCALAPPDATA%\agy\bin\agy.exe` が対象です。デスクトップ版、CLI、IDE のローカル会話索引から、同じ ID の重複を取り除きます。上限が回数のみ、または割合がない契約は残量を表示できません。
+**Antigravity**　Google の [モデルグループ別の利用枠](https://antigravity.google/docs/cli/commands/usage/)を `agy usage --json` で取得します。標準の `%LOCALAPPDATA%\agy\bin\agy.exe` が対象です。デスクトップ版、CLI、IDE のローカル会話索引から、同じ ID の重複を取り除きます。上限が回数のみ、または割合がない契約は残量を表示できません。
 
-**Sakana**　[Sakana AI Console の請求概要](https://console.sakana.ai/billing)の「使用制限」に表示された5時間と週間の使用率バーを、Windows のアクセシビリティ機能で読み取ります。URL と2本のバーを確認できた場合だけ残りを表示します。「画面値」はその画面を観測した時刻です。Sessions はブラウザーの再読み込みを行いません。公式画面の更新に遅れがある場合はブラウザー側で再読み込みしてください。最小化、別タブ、未ログイン、複数の請求画面、異なるウィンドウ名などで読み取れないことがあります。Chrome のインストール済み Web アプリで日本語表示を確認しました。Edge と英語画面の実機確認は未実施です。[Sakana Chat の制限やプリペイド残高](https://console.sakana.ai/pricing)は対象外です。[Sakana Code](https://github.com/SakanaAI/SakanaCode/blob/main/docs/USER_GUIDE_JA.md) のローカル履歴は `SAKANA_HOME`（標準 `%USERPROFILE%\.sakana`）の索引と関連するセッションファイルが対象です。履歴取得は合成データで検証し、実利用の履歴は未検証です。
+**Sakana**　[Sakana AI Console の請求概要](https://console.sakana.ai/billing)の「使用制限」に表示された5時間と週間の使用率バーを、Windows のアクセシビリティ機能で読み取ります。URL と 2 本のバーが確認できたときに「プラン枠」として残りを表示します。[Sakana の公式料金表](https://console.sakana.ai/pricing)にある Fugu 系の月額プランが対象です。「画面値」はその画面を観測した時刻です。Sessions はブラウザーの再読み込みを行いません。公式画面の更新に遅れがある場合はブラウザー側で再読み込みしてください。最小化、別タブ、未ログイン、複数の請求画面、異なるウィンドウ名などで読み取れないことがあります。Chrome のインストール済み Web アプリで日本語表示を確認しました。Edge と英語画面の実機確認は未実施です。Sakana Chat の制限、従量課金、プリペイド残高は対象外です。[Sakana Code](https://github.com/SakanaAI/SakanaCode/blob/main/docs/USER_GUIDE_JA.md) のローカル履歴は `SAKANA_HOME`（標準 `%USERPROFILE%\.sakana`）の索引と関連するセッションファイルが対象です。履歴取得は合成データで検証し、実利用の履歴は未検証です。
 
 ### 取得元と制約
 
@@ -248,11 +265,12 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 | AI | 自動で読み取れるもの | 未取得の場合 |
 | --- | --- | --- |
 | Codex | ローカル履歴の利用率から計算した時間枠ごとの残り％とリセット日時 | 記録がない、または古い場合は未取得です。 |
-| Claude Code | `/usage` に表示されたセッション・週間・モデル別の枠。表示された枠のみ取得します。 | CLI が利用できないときは任意の statusLine または直近16分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
+| Claude Code | `/usage` のセッション、全モデル、モデル別の各枠。ホームでは Opus と Fable / Mythos を区別します。 | CLI が利用できないときは任意の statusLine または直近 16 分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
+| Claude Duet | この PC の日本語の「使用量」ページから週間・24 時間のクレジットを表示します。 | 「AI をつなぐ」で Duet をオンにし、Chrome / Edge で両方の期間が表示されることを確認してください。 |
 | Grok | Grok Build の `/usage` に表示された週間・月間などの契約枠。会話ごとの文脈残量は表に別表示します。 | ログインとプランを確認してください。チーム管理の枠や金額だけの表示などは非対応です。 |
 | Kimi | Kimi Code の `/usage` で確認した5時間・週間・月間のうち、表示された枠のみ。 | アプリの会話容量と契約残量は別々に判定します。 |
-| Antigravity | モデルグループ別の残量と、取得できたリセット予定。標準の2グループ×2期間を同時に表示します。 | 公式 CLI のバージョン、契約、認証を確認してください。 |
-| Sakana | AI Console の5時間・週間。自分の行にポインターを重ねると取得元が分かります。 | 「請求」概要を最小化せずに表示してください。読み取り失敗時は表示値を外します。 |
+| Antigravity | Gemini と Claude/GPT の各グループで取得できた残量とリセット予定。 | 公式 CLI のバージョン、契約、認証を確認してください。 |
+| Sakana | AI Console のプラン枠（5 時間・週間）。自分の行にポインターを重ねると取得元が分かります。 | 「請求」概要を最小化せずに表示してください。読み取り失敗時は表示値を外します。 |
 
 自分の行にポインターを置くと、枠ごとの残量・使用率・観測時刻・出典・更新予定を確認できます。文脈残量はその会話に入るトークンの目安で、契約枠から独立しています。アカウントやプランを識別しません。同じ AI を複数アカウントで使う場合、同じ名前・出典の枠は最新の記録にまとまります。正確な残量は各サービスの表示をご確認ください。
 
@@ -298,7 +316,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.2.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.3.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
