@@ -8,11 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.7
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.8
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.7/AI-Usage-Bar-Sessions-0.2.0-beta.7.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.7) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.8/AI-Usage-Bar-Sessions-0.2.0-beta.8.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.8) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**beta.7 の「作業ツール」** で残量予測、通知、タスクの整理、横断検索、成果物、プロジェクト、共同依頼・引き継ぎ、費用・更新予定、Excel / CSV 出力、メンバー別の利用状況を開けます。Claude の再認証と週間枠の読み取りを改善しました。各 AI の料金・利用枠は利用者負担です。共同依頼は送信内容と対象を確認して開始します。[新機能の使い方](SESSIONS.md) ・ [暗号化共有の設定](SHARE-SECURITY.md)
+**beta.8 の「作業ツール」** で残量予測、通知、タスクの整理、横断検索、成果物、プロジェクト、共同依頼・引き継ぎ、費用・更新予定、Excel / CSV 出力、メンバー別の利用状況を開けます。残量低下時に指定した別の AI へ依頼先を切り替えられます。進捗メモ、保存回答を含む横断検索、過去の支払実績による予測、共有設定の見直しにも対応しました。各 AI の料金・利用枠は利用者負担です。共同依頼は送信内容と対象を確認して開始します。[新機能の使い方](SESSIONS.md) ・ [暗号化共有の設定](SHARE-SECURITY.md)
 
 ![作業ツールの画面例。表示内容はすべて架空です](sessions-tools.png)
 
