@@ -1,6 +1,6 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13/AI-Usage-Bar-Sessions-0.2.0-beta.13.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.1/AI-Usage-Bar-Sessions-0.2.0-beta.13.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
@@ -22,6 +22,14 @@
 4. 「共有する AI と内容を選ぶ」と「期間を選ぶ」で共有範囲を決めます。初期値は対応する全 AI の残量のみ、7 日間です。不要な AI の選択を外してください。期間は 7 日間または 30 日間です。**「許諾して共有」** を押すと初回送信が始まります。招待を受けた方には Apps Script の設定や Gmail の受信箱へのアクセス許可は不要です。
 
 **リンクで開かない場合**　アプリは初回起動時に Windows ユーザー単位で「aiusagebar」リンクを登録しようとします。既存の関連付けや端末の制限で登録できないことがあります。「招待リンクをコピー」を押し、ホーム右上の「メンバーを招待」→「届いた招待を開く」の欄に貼り付けて「許諾内容を確認」を選んでください。メールからコピーする場合は、末尾まで含む元の招待 URL を使います。リンクの書き換えや切り詰め、期限切れ、使用済みの場合は、元の招待を解除して再発行してもらってください。
+
+### Gmail 招待後の確認
+
+1. 「メンバーを招待」または「共有した記録」→「Gmail で自動連携」で送ります。「ファイルで追加」は従来のファイル共有用です。
+2. 許諾する人はメールのリンクから Windows アプリを開き、相手、AI、項目、期間を確認します。「メンバーを招待」やガイドを開いたままでも確認できます。依頼文やメモの編集中は、上部の「招待を確認」から進めます。
+3. 許諾後はホームと「メンバー」に最新の状況が出ます。「共有した記録」には許可された最新の値が表示され、メール経由で過去の会話本文は取り込みません。許可されたプラン・支払い・会話数は月別画面と「料金とプラン」→「共有分を読込」にも反映されます。
+4. 「許諾済・データ待ち」は、まだ送れる記録がない状態です。相手側で対象の AI にログインし、ホームで残量を取得できているか確認してください。取得でき次第、次の同期で初回の値を送ります。以後の送信は約 5 分ごと、受信確認は約 1〜2 分ごとです。両方の PC でアプリを起動しておきます。
+5. 「メンバーを招待」→「共有の管理」で停止できます。停止を受信すると最新の数値が消えます。相手側に残った「共有終了」の行は「受け取りを解除」で削除できます。保存済みのコピーは消えません。
 
 ## 招待する方の初回設定
 
