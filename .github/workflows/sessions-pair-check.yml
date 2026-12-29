@@ -56,13 +56,13 @@ jobs:
             string folder=Directory.CreateDirectory(Path.Combine(home,"feeds")).FullName;
             string path=Path.Combine(folder,name+".json"),tmp=path+".tmp";
             File.WriteAllText(tmp,new JavaScriptSerializer().Serialize(new {provider=provider,quotas=quotas,
-              sessions=new[]{new {id="synthetic",state="完了",title="EXCLUDED TEST TITLE"}}}),new UTF8Encoding(false));
+              sessions=new[]{new {id="synthetic",state="\u5b8c\u4e86",title="EXCLUDED TEST TITLE"}}}),new UTF8Encoding(false));
             if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
            }
            static void Samples(bool second){
-            Feed("code","Codex",new object[]{new{label="5時間",remaining=second?58:81}});
-            Feed("claude","Claude Code",new object[]{new{label="7日",remaining=second?46:67},new{label="5時間",remaining=second?14:29}});
-            Feed("other","Kimi",new object[]{new{label="週間",remaining=93}});
+            Feed("code","Codex",new object[]{new{label="5\u6642\u9593",remaining=second?58:81}});
+            Feed("claude","Claude Code",new object[]{new{label="7\u65e5",remaining=second?46:67},new{label="5\u6642\u9593",remaining=second?14:29}});
+            Feed("other","Kimi",new object[]{new{label="\u9031\u9593",remaining=93}});
            }
            static void RunApp(params string[] args){app.EntryPoint.Invoke(null,new object[]{args});}
            static bool Ready(Form w){
@@ -82,7 +82,18 @@ jobs:
              var hub=Visible<Form>(w,"MailHub");
              var consent=Visible<Form>(w,"MailConsent");
              var snapshot=Get<object>(w,"data");
-             progress="meters "+Get<System.Collections.ICollection>(snapshot,"Quotas").Count+" visibility "+w.Visible+" form "+(hub!=null);
+             if(ticks==1 && String.IsNullOrEmpty(pin)){
+              Get<System.ComponentModel.BackgroundWorker>(w,"reader").RunWorkerCompleted+=(o,e)=>{if(e.Error!=null)Fault(e.Error);};
+              var type=app.GetType("UsageSessions.Snapshot");
+              object test=type.GetMethod("Load",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
+              Report("PASS direct snapshot count "+Get<System.Collections.ICollection>(test,"Quotas").Count+" errors "+Get<int>(test,"Errors"));
+              var feed=app.GetType("UsageSessions.Feeds");
+              string folder=(string)feed.GetField("Folder",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+              Check(String.Equals(folder,Path.Combine(home,"feeds"),StringComparison.OrdinalIgnoreCase));
+              string file=Path.Combine(folder,"code.json");
+              feed.GetMethod("Read",BindingFlags.Public|BindingFlags.Static).Invoke(null,new object[]{File.ReadAllText(file),File.GetLastWriteTimeUtc(file),Get<object>(test,"Rows"),Get<object>(test,"Quotas"),"JSON"});
+             }
+             progress="meters "+Get<System.Collections.ICollection>(snapshot,"Quotas").Count+" errors "+Get<int>(snapshot,"Errors")+" loading "+Get<bool>(w,"loading")+" visibility "+w.Visible+" form "+(hub!=null);
              if(phase==0 && Ready(w)){
               phase=1;Report("PASS desktop loading synthetic meters");
               Get<Button>(w,"memberAdd").PerformClick();
@@ -111,7 +122,7 @@ jobs:
               var grid=Get<DataGridView>(hub,"grid");
               if(grid.Rows.Count!=1)return;
               var link=grid.Rows[0].Tag;
-              Check(Get<bool>(link,"Sending")&&!Get<bool>(link,"Stopping")&&Get<string>(link,"State")=="共有中");
+              Check(Get<bool>(link,"Sending")&&!Get<bool>(link,"Stopping")&&Get<string>(link,"State")=="\u5171\u6709\u4e2d");
               start=DateTime.UtcNow;phase=4;Report("PASS consent and first transfer");
              }else if(phase==4){
               var seconds=(DateTime.UtcNow-start).TotalSeconds;
@@ -120,13 +131,13 @@ jobs:
                Check(hub!=null);
                var grid=Get<DataGridView>(hub,"grid");Check(grid.Rows.Count==1);
                grid.CurrentCell=grid[1,0];grid.Rows[0].Selected=true;
-               var stop=Get<Button>(hub,"stop");Check(stop.Enabled && stop.Text=="共有を止める");
+               var stop=Get<Button>(hub,"stop");Check(stop.Enabled && stop.Text=="\u5171\u6709\u3092\u6b62\u3081\u308b");
                phase=5;Report("Stopping the one synthetic grant");stop.PerformClick();
               }
              }else if(phase==5){
               var confirm=Visible<Form>(w,"Question");
               if(confirm==null)return;
-              var yes=All(confirm).OfType<Button>().Single(c=>c.Visible && c.Text=="はい");
+              var yes=All(confirm).OfType<Button>().Single(c=>c.Visible && c.Text=="\u306f\u3044");
               phase=6;yes.PerformClick();
              }else if(phase==6 && hub!=null && !Get<bool>(hub,"busy") && Get<DataGridView>(hub,"grid").Rows.Count==0){
               Report("PASS sender stopped");Done();
