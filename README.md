@@ -8,11 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.11
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.12
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.11/AI-Usage-Bar-Sessions-0.2.0-beta.11.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.11) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.12/AI-Usage-Bar-Sessions-0.2.0-beta.12.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.12) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**beta.11 では、自分とメンバーの利用状況を AI 別に比較できます。** 「＋ メンバー追加」から登録し、本人が許可した項目を受け取ります。残量・使用率・今月の会話数・支払済み額・プランを確認でき、残り15%以下の人だけに絞れます。セッション一覧と作業ツールも同じ画面です。各 AI の料金・利用枠は利用者負担です。 [使い方と共有の手順](SESSIONS.md) ・ [暗号化の設定](SHARE-SECURITY.md)
+**beta.12 は Gmail 招待リンクと Claude Code の複数枠表示に対応します。** 招待者は最初に自分の Google Apps Script を設定します。受け取る人は Windows 版を起動し、招待リンクから共有項目と期間を選んで許諾できます。暗号化と同期先の設定は自動です。残量・使用率・今月の会話数・支払額・プランの比較に対応します。各 AI の料金・利用枠は利用者負担です。 [Gmail 招待の設定と制限](MAIL-LINK.md) ・ [使い方](SESSIONS.md) ・ [ファイル共有の暗号化](SHARE-SECURITY.md)
 
 ![作業ツールの画面例。表示内容はすべて架空です](sessions-example.png)
 

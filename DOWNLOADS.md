@@ -6,6 +6,7 @@
 
 | 対象 | 配布ページと手順 | 任意の使用感 |
 | --- | --- | --- |
+| Windows ・ Sessions | [0.2.0-beta.12 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.12) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [0.2.0-beta.11 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.11) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [0.2.0-beta.10 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.10) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [0.2.0-beta.9 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.9) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |

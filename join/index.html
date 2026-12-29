@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XpynolcO8tewyxFjNBX08OG5mVvsqVCLmqCQCMvRgd4='; style-src 'sha256-PODSiEnqANEyNTxM+2jjXHJZHrrPGAEOoZBZFaEacFs='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>チームへの招待 | AI Usage Bar Sessions</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#142c43;background:#f2f7fa;line-height:1.75;font-size:16px}
+body,h1,h2,p{margin:0}
+header{color:#fff;background:#142c43}
+.brand,main{width:min(680px,92%);margin:auto}
+.brand{height:70px;display:flex;gap:12px;align-items:center;font-weight:700;letter-spacing:.015em}
+.brand small{margin-left:auto;color:#b8dcdf;font-weight:400}
+main{padding:clamp(24px,6vh,64px) 0 36px}
+.panel{background:white;border:1px solid #d8e4eb;box-shadow:0 6px 24px #1b425008;border-radius:16px;overflow:hidden}
+.intro,section{padding:clamp(22px,5vw,40px)}
+.intro{padding-bottom:26px}
+.kicker{font-size:.86rem;font-weight:700;color:#006d64;letter-spacing:.06em}
+h1{font-size:clamp(1.4rem,4.4vw,1.95rem);letter-spacing:.01em;line-height:1.45;margin:7px 0 14px}
+.lead{color:#3e596f}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0;padding:0;list-style:none}
+.flow li{padding:13px 12px 15px;border-radius:9px;background:#f2f7fa;font-size:.9rem;line-height:1.55;font-weight:600}
+.flow b{display:block;color:#00685f;font-size:.8rem;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:1px solid #b7ced2;border-radius:8px;background:white;color:#00685f;font:inherit;font-size:.94rem;font-weight:700;min-height:50px;padding:10px 18px;cursor:pointer}
+#open{flex:1 1 260px;background:#00746c;border-color:#00746c;color:white}
+#copy{flex:1 1 175px}
+#open:enabled:hover{background:#005c55}
+#copy:enabled:hover{background:#eaf6f5}
+button:disabled{cursor:not-allowed;opacity:.48}
+:focus-visible{outline:3px solid #1465b8;outline-offset:4px}
+#state{font-size:.88rem;line-height:1.65;color:#435f74;margin-top:12px;min-height:24px}
+#state.warn{color:#934322}
+section{border-top:1px solid #dce6ee;background:#f9fcfd;padding-top:22px;padding-bottom:24px}
+h2{font-size:1rem}
+section p,footer{font-size:.88rem;color:#435f74}
+section p{margin-top:5px}
+a{color:#006860;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+a:hover{color:#0b456c}
+footer{margin:18px 4px 0}
+footer p+p{margin-top:8px}
+@media(max-width:570px){
+  .brand{font-size:.95rem;height:59px}
+  .brand small{display:none}
+  .flow{grid-template-columns:1fr;gap:5px;margin:17px 0}
+  .flow li{display:flex;align-items:center;gap:14px;padding:9px 12px}
+  .flow b{margin:0}
+  button{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="#4ddcbf" aria-hidden="true"><path d="M1 15h6v12H1zm10-7h6v19h-6zM21 1h6v26h-6z"/></svg>
+    AI Usage Bar Sessions <small>Windows 版</small>
+  </div>
+</header>
+<main>
+  <div class="panel">
+    <div class="intro">
+      <p class="kicker">チームへの招待</p>
+      <h1>AI の利用状況を共有しますか？</h1>
+      <p class="lead">招待元に心当たりがある場合だけ、Windows のアプリで内容をご確認ください。共有はアプリで許諾した後に始まります。</p>
+      <ol class="flow">
+        <li><b>01</b>Sessions を開く</li>
+        <li><b>02</b>相手と共有範囲を確認</li>
+        <li><b>03</b>同意した項目を共有</li>
+      </ol>
+      <div class="actions">
+        <button id="open" type="button" disabled>Sessions で許諾内容を確認</button>
+        <button id="copy" type="button" disabled>招待リンクをコピー</button>
+      </div>
+      <p id="state" role="status" aria-live="polite">招待を確認中です。JavaScript が無効な場合は、メールから招待リンクをコピーしてアプリで開いてください。</p>
+    </div>
+    <section aria-labelledby="setup">
+      <h2 id="setup">初めて使う方・アプリが開かない方へ</h2>
+      <p><a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.12/AI-Usage-Bar-Sessions-0.2.0-beta.12.zip" rel="noreferrer noopener">Windows 版 ZIP をダウンロード</a>し、展開したフォルダーの AIUsageBarSessions.exe を起動してください。その後、元のメールの招待リンクをもう一度開きます。</p>
+      <p><a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform" rel="noreferrer noopener" target="_blank">使用感を送る（実名・ログイン不要・任意）</a>　未使用の方の疑問も歓迎します。改善のため非公開で保存します。招待リンクや個人情報は記入しないでください。</p>
+    </section>
+  </div>
+  <footer>
+    <p>招待リンクはあなた専用です。転送や公開はお控えください。このページでは、メールアドレスやパスワードの入力を求めません。</p>
+  </footer>
+</main>
+<script>
+(function(){
+  "use strict";
+  var base="https://generaft-ai.github.io/ai-usage-bar-support/join/#";
+  var format=/^[A-Za-z0-9_-]{24,180}\.[a-f0-9]{32}\.[a-f0-9]{64}\.[a-f0-9]{64}$/;
+  var token="";
+  var openButton=document.getElementById("open");
+  var copyButton=document.getElementById("copy");
+  var state=document.getElementById("state");
+  function message(text,warning){
+    state.textContent=text;
+    state.className=warning?"warn":"";
+  }
+  function clear(){
+    token="";
+    openButton.disabled=true;
+    copyButton.disabled=true;
+  }
+  function receive(){
+    clear();
+    var part=location.hash.slice(1);
+    var exact=location.href===base+part;
+    try{history.replaceState(null,"",location.pathname);}
+    catch(e){exact=false;}
+    if(!exact || self!==top || part.length>343 || !format.test(part)){
+      message("この招待リンクは確認できません。元のメールから開き直すか、招待した方に再発行を依頼してください。",true);
+      return;
+    }
+    token=part;
+    openButton.disabled=false;
+    copyButton.disabled=false;
+    message("アプリを開くかどうか聞かれたら「開く」を選んでください。");
+  }
+  openButton.addEventListener("click",function(){
+    if(!token)return;
+    message("Sessions の画面をご確認ください。開かない場合は下の手順をお試しください。");
+    location.assign("aiusagebar://join/"+token);
+  });
+  copyButton.addEventListener("click",function(){
+    if(!token)return;
+    function failed(){message("コピーできません。元のメールから招待リンクをコピーしてください。",true);}
+    try{
+      navigator.clipboard.writeText(base+token).then(function(){
+        message("招待リンクをコピーしました。自分の PC でのみお使いください。");
+      },failed);
+    }catch(e){failed();}
+  });
+  addEventListener("hashchange",receive);
+  addEventListener("pagehide",clear);
+  addEventListener("pageshow",function(event){if(event.persisted)receive();});
+  receive();
+})();
+</script>
+</body>
+</html>
