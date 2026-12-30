@@ -1,0 +1,6 @@
+AIUsageBar.Sessions.Providers.v1
+issued=2026-12-30T17:13:52Z
+expires=2027-12-30T17:13:52Z
+microsoft=pending
+google=pilot:187776212472-fonoqmql4sv5e8v64f150fq0m2me8358.apps.googleusercontent.com
+signature=j25bikG+hwmWDCSvh6tJVcY+Q5MF0jyIj+pIJavxG79jd+r09O/uS63Y7m+lkEn1sz46Q3/rtMlv/KxsybKc9Xo9fG6K9vG0n1Be2n3Bt5E+jqxxB/ldcAErQ2DwdxLKou0W/Vaqfatv64Sm1KvntZfxbuJ2k3O4vltMDeOJkrCwnEk/ZoQFSlUGQ/PhhYdab6gArcFxUFNtIqh8zBmG1bWdD5QoZov6RyYh+GuK+tN0GioB/zVlbc5l5MhXmOY/ABI3/VFuVm9jduJE//n/RWacKIvFSetsKW1y4GgUPUBcJ6bCXDGaYBLd3Fr+gW/mxtt556XSqjUWRgordvKHzhtVB/FkV4DQ3wt9ZKObkcOSsYzHEQoIv0V8ulBSQtMM1GJq+Pl8uwNSZkCOy/Q8QhtsZ0fr1SP14lBaAFHAXPQ3+Ej2jaPb94r5UcD/EA2rnXWXUoZAnYRljxL+rCzK/TcN6nAqPK77VmjlLvATR0O/wI7WODmxQWiZbXEjAQGG

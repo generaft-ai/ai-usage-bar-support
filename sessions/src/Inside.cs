@@ -80,6 +80,7 @@ namespace UsageSessions
             if(f is WorkAdmin)return "会社の集計と個人の記録は別々です。";
             if(f is OrgDashboard)return "管理者が許可した組織の直近 28 日を確認できます。";
             if(f is OrgSetup)return "管理者が許可したアプリを使ってください。";
+            if(f is OrgLogin)return "会社で許可されたアカウントをご利用ください。";
             if(f is OrgMembers)return "メンバーの明細は保存や共有の対象外です。";
             if(f is Connections)return "使いたい AI を選んで保存します。";
             if(f is ProfilePage)return "ログイン先のアカウントを確認して、公式画面で許可してください。";

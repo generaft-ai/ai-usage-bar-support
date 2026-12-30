@@ -8,13 +8,15 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## AI Usage Bar Sessions 1.2.0 正式版 ・ Windows x64
+## AI Usage Bar Sessions 1.3.0 正式版 ・ Windows x64
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.2.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Sample.pdf)
 
-**Copilot と Gemini の組織レポートを自動更新できます。** 「AI をつなぐ」または「活用レポート」→「組織の使用量」→「管理者で接続」から始めます。社内 IT による[初期設定](SESSIONS.md#管理者接続の初期設定)と管理者の許可が必要です。起動時と起動中の約 6 時間ごとに、Microsoft 365 Copilot のライセンス保有者や Google Workspace の名簿に基づく過去 28 日の利用を取得します。質問本文は取得しません。実組織での接続・更新は未検証です。[対象と制約](SESSIONS.md#組織全体の使われ方を見る)
+**会社の管理者向け**　「AI をつなぐ」→「組織の使用量」→「管理者で接続」から始めます。提供元の接続設定が利用できるサービスでは、会社ごとのアプリ登録や CSV の受け渡しを省けます。管理者が許可すると、過去 28 日の利用状況を起動時と起動中の約 6 時間ごとに更新します。
+
+**1.3.0 公開時点ではGoogle は検証用、Microsoft は準備中です。** Google は社内で許可された検証専用です。未確認の警告が出たら中止してください。機密性の高い権限を使う外部公開の承認は未取得です。Microsoft は提供元のアプリが未登録です。実際の組織での接続・更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
 
 「AI に頼む」「AI をつなぐ」から Microsoft 365 Copilot と Gemini の公式サイトで質問できます。送信はブラウザーでご自身が行います。許可されたキーがある場合は Gemini API への直接依頼にも対応し、別途料金がかかることがあります。
 

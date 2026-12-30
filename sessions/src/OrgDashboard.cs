@@ -88,7 +88,7 @@ namespace UsageSessions
             status.Text=demo?"見本は保存されません。どちらの AI でも、集計をもとに相談文を作れます。":
                 view.Message!=""?view.Message:
                 s!=null?"自動更新中です。メンバーの一覧はこの PC のメモリ内でのみ扱います。":
-                "「管理者で接続」から会社のアカウントでログインし、読み取りを許可します。初回のみ、会社の IT 担当者によるアプリ登録が必要です。";
+                "「管理者で接続」から提供者の接続状況を確認し、会社のアカウントでログインします。会社で設定済みのアプリも引き続き利用できます。";
             login.Text=view.Busy?"取得を中止":view.Reauth?"再接続":view.Connected?"接続済み":"管理者で接続";
             login.Enabled=!demo && (view.Busy || !view.Connected || view.Reauth);
             refresh.Enabled=!demo && view.Connected && !view.Busy && !view.Reauth;
@@ -101,16 +101,11 @@ namespace UsageSessions
             if(sample.Checked)return;
             var job=Sync;
             if(view.Busy){job.Cancel();return;}
-            OrgCredential credential;
-            try{credential=OrgCredential.Provisioned(Ms)??job.Registered();}
-            catch{Warn("会社のアプリ設定を読み込めません。IT 担当者に配布設定を確認してください。");return;}
-            if(credential==null){
-                using(var setup=new OrgSetup(Ms)){
-                    if(Inside.Show(setup,this)!=DialogResult.OK)return;
-                    credential=setup.Credential;
-                }
-            }else if(!Confirm(OrgSetup.Notice(Ms)+"\n登録済みのアプリで接続しますか？\n"+credential.Client))return;
-            if(credential!=null)job.Start(credential,view);
+            var prior=view;
+            using(var page=new OrgLogin(Ms,job)){
+                if(Inside.Show(page,this)!=DialogResult.OK || page.Credential==null)return;
+                job.Start(page.Credential,prior);
+            }
             ShowState();
         }
         void RefreshNow(){if(!sample.Checked)Sync.Start(null,view);ShowState();}
@@ -130,9 +125,13 @@ namespace UsageSessions
                 "Microsoft Graph のライセンス保有者に限る":"Google Workspace の名簿と利用イベントの照合。質問数とは異なる")
                 .Replace("利用回数","利用イベント数").Replace("レポート更新日",ms?"レポート更新日":"集計基準日（UTC）");
         }
+        internal static string Consultation(bool ms,bool demo,OrgView current){
+            if(!ms && !demo)return "社内での AI 活用について、具体的な数値や組織のデータを使わず、面談の進め方と質問例を考えてください。";
+            return (demo?"見本（架空データ）\r\n":"")+Aggregate(ms,current);
+        }
         void Consult(){
             if(view.Report!=null && (sample.Checked || view==Sync.Current))
-                WorkConsult.ShowFor(this,(sample.Checked?"見本（架空データ）\r\n":"")+Aggregate(Ms,view),Ms);
+                WorkConsult.ShowFor(this,Consultation(Ms,sample.Checked,view),Ms);
         }
         void Save(){
             var current=view;
