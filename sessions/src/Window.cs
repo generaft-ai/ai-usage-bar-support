@@ -12,9 +12,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyInformationalVersion("1.3.1")]
 namespace UsageSessions
 {
     internal static class Program
@@ -186,7 +186,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.3.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.3.1  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));

@@ -22,6 +22,10 @@ namespace UsageSessions
         const int MaxBytes=8192;
 
         internal static HttpWebRequest Request(){
+            // A fresh .NET Framework process can default to SSL3/TLS1.0.
+            // Keep modern system defaults, including future TLS versions.
+            int protocols=(int)ServicePointManager.SecurityProtocol;
+            if(protocols!=0 && (protocols & ~1023)==0)ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             var request=(HttpWebRequest)WebRequest.Create(Url);
             request.Method="GET";
             request.AllowAutoRedirect=false;

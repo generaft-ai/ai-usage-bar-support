@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 1.3.0
+# AI Usage Bar Sessions 1.3.1
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、元のフォルダーをバックアップしてから同じ場所に新版をすべて展開してください。招待リンクの登録先を維持できます。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -19,7 +19,7 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 **許可された担当者向けです。** 会社で認められた目的と閲覧範囲を確認し、画面共有を切ってください。説明だけなら **見本** で架空の数値を試せます。
 
-**1.3.0 公開時点の状況**　提供元の共通接続は Google が検証用、Microsoft が準備中です。Google は会社で検証を許可された管理者のみ、アプリの登録や JSON ファイルなしで接続を試せます。未確認の警告が出たら中止してください。組織の名簿や監査レポートを読むための機密性の高い権限について、外部公開の承認は未取得です。Microsoft は提供元のアプリが未登録です。実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
+**1.3.1 公開時点の状況**　提供元の共通接続は Google が検証用、Microsoft が準備中です。Google は会社で検証を許可された管理者のみ、アプリの登録や JSON ファイルなしで接続を試せます。未確認の警告が出たら中止してください。組織の名簿や監査レポートを読むための機密性の高い権限について、外部公開の承認は未取得です。Microsoft は提供元のアプリが未登録です。実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
 
 1. ホームの **AI をつなぐ** または **活用レポート** → **組織の使用量** で「会社で使う AI」を選びます。
 2. **管理者で接続** を押します。「検証用」と表示された場合、社内で検証を許可された管理者だけが「検証を許可された管理者です」を選びます。PC に接続設定がない場合は GitHub Pages から提供元の公開設定を取得し、アプリが署名と有効期限を確認します。接続可能なサービスなら、自社でのアプリ登録や CSV の受け渡しは不要です。準備中と表示された場合は、公開後に **接続状況を更新** を押すか、社内で承認された [自社の設定](#管理者接続の初期設定) を使います。
@@ -90,7 +90,7 @@ Gemini 画面の「Gemini API で直接頼む」から、組織が利用を認�
 
 ## AI の活用状況を一緒に振り返る
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Sample.pdf)
 
 1. Windows x64 版の ZIP をすべて展開し、`00-START.pdf` を開きます。初回は画面共有を切ってから `AIUsageBarSessions.exe` を起動してください。この Windows ユーザーの読み取れる履歴がホームに出ます。初回起動時に招待用リンク（aiusagebar）の処理先をユーザー単位で登録します。既存の別の登録先は変更しません。
 2. ホーム右上の **活用レポート** を開きます。**見本** は架空の記録です。外すと自分の集計に戻ります。対象月を選ぶと、そこまでの 6 か月の推移と、選んだ月の AI 別の件数・割合がわかります。**再集計** で最新の読み込み結果を反映します。
@@ -543,11 +543,11 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 領収書キャッシュ、自動共有の設定、鍵を含む受け取り設定は Windows ユーザー単位で保護します。手入力の料金や一部の設定、連携ファイルは `%LOCALAPPDATA%\AIUsageBar\Sessions` に平文で保存します。共有しないでください。削除時はトレイから終了して展開先を削除し、不要であればこの Sessions フォルダーだけを確認して削除してください。元の AI 履歴や AI Usage Bar 本体のフォルダーは残してください。
 
-無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版 ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.0/AI-Usage-Bar-Sessions-1.3.0-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
+無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版 ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.3.0-Windows-x64.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.3.0/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.3.1/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 
