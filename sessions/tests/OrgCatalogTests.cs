@@ -81,6 +81,15 @@ namespace UsageSessions
                     try{OrgCatalog.Bytes(stream,CancellationToken.None);throw new Exception("oversize");}
                     catch(InvalidDataException){checks++;}
                 }
+                var original=ServicePointManager.SecurityProtocol;
+                try{
+                    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls;
+                    OrgCatalog.Request().Abort();
+                    Check(ServicePointManager.SecurityProtocol==SecurityProtocolType.Tls12);
+                    ServicePointManager.SecurityProtocol=(SecurityProtocolType)0;
+                    OrgCatalog.Request().Abort();
+                    Check((int)ServicePointManager.SecurityProtocol==0);
+                }finally{ServicePointManager.SecurityProtocol=original;}
                 var req=OrgCatalog.Request();
                 Check(req.RequestUri.AbsoluteUri=="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/providers-v1.txt");
                 Check(!req.AllowAutoRedirect && req.CachePolicy.Level==RequestCacheLevel.NoCacheNoStore);

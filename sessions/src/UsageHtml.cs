@@ -109,7 +109,7 @@ namespace UsageSessions
             b.Append(r.Team?"<p>集計元は自分と共有元を含み、利用人数とは異なります。月によって集計範囲が変わります。Gmail 経由の共有は当月分のみです。</p>":
                 "<p>更新日数は、各 AI の記録の最終更新日を重複なく数えた日数です。実際に使った日数と異なることがあります。</p>");
             b.Append("<p>「—」は記録なし、または未確認です。割合は四捨五入しています。再開した会話や作業は集計月が変わります。</p>");
-            b.Append("<div class='foot'><span>AI Usage Bar Sessions　/　1.3.0</span><span>氏名・会話名・本文は含みません</span></div></footer>");
+            b.Append("<div class='foot'><span>AI Usage Bar Sessions　/　1.3.1</span><span>氏名・会話名・本文は含みません</span></div></footer>");
             return b.Append("</main></body></html>").ToString();
         }
 
