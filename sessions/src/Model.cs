@@ -1,0 +1,191 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Web.Script.Serialization;
+using Map = System.Collections.Generic.Dictionary<string,object>;
+
+namespace UsageSessions
+{
+    internal class Row
+    {
+        public string Provider, Id, Title, Model, State, Detail;
+        internal string WorkProject="";
+        public DateTime Utc;
+        public string Key { get { return Provider + "\n" + Id; } }
+    }
+    internal class Quota
+    {
+        public string Provider, Label, Detail;
+        public double Remaining;
+        public DateTime ResetUtc, Utc;
+        public bool Fresh(DateTime now)
+        {
+            return Utc <= now.AddMinutes(2) && Utc > now.AddDays(-1) &&
+                (ResetUtc == DateTime.MinValue ? Utc > now.AddMinutes(-30) : ResetUtc > now);
+        }
+        public string Percent { get { return Remaining.ToString("0.#") + "%"; } }
+        public string Info { get { return Label + "   残り " + Percent + "   " + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
+            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + " 更新予定"); } }
+    }
+
+    // Each file is a snapshot. Never resolve a path, command, or URL from a feed.
+    internal static class Feeds
+    {
+        internal static readonly string[] Sources = {"Codex","Claude Code","Grok","Kimi","Antigravity","Sakana"};
+        internal static readonly string[] States = {"作業中","要確認","待機","中断","完了","不明"};
+        internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIUsageBar","Sessions");
+        internal static readonly string Folder = Path.Combine(Root,"feeds");
+        internal static string Clean(string s,int max)
+        {
+            s = Regex.Replace(s ?? "", @"[\p{C}\s]+"," ").Trim();
+            return s.Length <= max ? s : s.Substring(0,max-1)+"…";
+        }
+        internal static Map Parse(string data)
+        {
+            if (data.Length > 1048576) throw new FormatException();
+            return new JavaScriptSerializer {MaxJsonLength=1048576, RecursionLimit=12}.DeserializeObject(data) as Map;
+        }
+        internal static object Get(Map m,string k) { object o; return m!=null && m.TryGetValue(k,out o) ? o : null; }
+        static string Str(Map m,string k,int max) { return Clean(Get(m,k) as string,max); }
+        static object[] Items(Map d,string k)
+        {
+            object v=Get(d,k);
+            return v == null ? new object[0] : (object[])v;
+        }
+        static DateTime Stamp(Map m,string k,DateTime fallback)
+        {
+            var s=Str(m,k,48);
+            if(Get(m,k)==null) return fallback;
+            DateTimeOffset value;
+            if(!Regex.IsMatch(s,@"(Z|[+-]\d\d:\d\d)$") || !DateTimeOffset.TryParse(s,CultureInfo.InvariantCulture, DateTimeStyles.None,out value))
+                throw new FormatException();
+            return value.UtcDateTime;
+        }
+        public static double Number(object input)
+        {
+            if (!(input is int || input is long || input is decimal || input is double)) throw new FormatException();
+            double n=Convert.ToDouble(input,CultureInfo.InvariantCulture);
+            if (Double.IsNaN(n) || Double.IsInfinity(n)) throw new FormatException();
+            return n;
+        }
+        public static string Read(string text,DateTime fileTime,List<Row> rows,List<Quota> quotas,string source)
+        {
+            var d=Parse(text);
+            string provider=Str(d,"provider",32);
+            if(provider=="" || provider.Length>30) throw new FormatException();
+            provider=Sources.FirstOrDefault(x=>String.Equals(x,provider,StringComparison.OrdinalIgnoreCase)) ?? provider;
+            var stamp=Stamp(d,"updatedAt",fileTime);
+            var now=DateTime.UtcNow;
+            if(stamp>now.AddMinutes(2)) throw new FormatException();
+            var tmp=new List<Row>();
+            var tmpQ=new List<Quota>();
+            foreach(Map m in Items(d,"sessions"))
+            {
+                var id=Str(m,"id",100);
+                var title=Str(m,"title",160);
+                if(id=="" || title=="") throw new FormatException();
+                var state=Str(m,"state",10);
+                var when=Stamp(m,"updatedAt",stamp);
+                if(!States.Contains(state) || when>now.AddMinutes(2)) throw new FormatException();
+                if ((state=="作業中" || state=="要確認") && when<now.AddMinutes(-5)) state="不明";
+                tmp.Add(new Row { Provider=provider, Id=source=="手動入力"?"manual:task":"feed:"+id, Title=title, Model=Str(m,"model",48), State=state, Utc=when, Detail=source+"  "+Str(m,"detail",140) });
+            }
+            foreach(Map m in Items(d,"quotas"))
+            {
+                var value=Number(Get(m,"remaining"));
+                string label=Str(m,"label",24);
+                if(value<0 || value>100 || label=="") throw new FormatException();
+                var q=new Quota {Provider=provider,Label=label,Remaining=value,ResetUtc=Stamp(m,"resetAt",DateTime.MinValue),Utc=stamp,Detail=source};
+                if(q.Fresh(now)) tmpQ.Add(q);
+            }
+            rows.AddRange(tmp); quotas.AddRange(tmpQ);
+            return provider;
+        }
+        internal static void Save(string name,object data)
+        {
+            Directory.CreateDirectory(Folder);
+            var file=Path.Combine(Folder,name+".json");
+            var temp=file+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                File.WriteAllText(temp,new JavaScriptSerializer().Serialize(data),new UTF8Encoding(false));
+                if(File.Exists(file)) File.Replace(temp,file,null);
+                else File.Move(temp,file);
+            }
+            finally { if(File.Exists(temp)) File.Delete(temp); }
+        }
+        internal static void ApplyTitles(List<Row> rows)
+        {
+            var file=new FileInfo(Path.Combine(Root,"overrides.json"));
+            if(!file.Exists || file.Length>1048576 || (file.Attributes & FileAttributes.ReparsePoint)!=0) return;
+            var index=rows.ToDictionary(x=>x.Key);
+            var list=new JavaScriptSerializer{RecursionLimit=8,MaxJsonLength=1048576}.DeserializeObject(File.ReadAllText(file.FullName)) as object[];
+            foreach(Map m in list)
+            {
+                Row row;
+                if(!index.TryGetValue(Str(m,"provider",30)+"\n"+Str(m,"id",100),out row)) continue;
+                var title=Str(m,"title",160);
+                if(title!="" && row.Utc!=DateTime.MinValue && row.Utc<=Stamp(m,"until",DateTime.MaxValue)) row.Title=title;
+            }
+        }
+        internal static string ManualName(string provider)
+        {
+            return "manual-"+BitConverter.ToString(Encoding.UTF8.GetBytes(provider)).Replace("-","");
+        }
+        internal static void SaveManual(string provider,string task,string state,string model,string label,decimal? remaining,DateTime reset)
+        {
+            var values=new List<object>();
+            if(remaining.HasValue)
+                values.Add(new {label=label,remaining=remaining.Value,resetAt=reset==DateTime.MinValue ? null : reset.ToUniversalTime().ToString("o")});
+            var rows=new List<object>();
+            if(task!="") rows.Add(new {id="manual",title=task,state=state,model=model});
+            Save(ManualName(provider),new {provider=provider,updatedAt=DateTime.UtcNow.ToString("o"),sessions=rows,quotas=values});
+        }
+    }
+    internal partial class Snapshot
+    {
+        internal List<Row> Rows = new List<Row>();
+        internal List<Quota> Quotas = new List<Quota>();
+        internal List<string> Providers = new List<string>(Feeds.Sources);
+        internal HashSet<string> Children = new HashSet<string>();
+        internal HashSet<string> Live = new HashSet<string>();
+        internal int Errors;
+        internal DateTime Loaded;
+        internal static Snapshot Load()
+        {
+            var s=new Snapshot();
+            try {
+                s.Rows=Collectors.Scan();
+                s.Quotas=Collectors.Quotas();
+                s.Children=new HashSet<string>(s.Rows.Where(x=>Collectors.IsChild(x.Provider,x.Id)).Select(x=>x.Key));
+                s.Live=new HashSet<string>(s.Rows.Where(x=>Collectors.IsLive(x.Provider,x.Id)).Select(x=>x.Key));
+            } catch { s.Errors++; }
+            try
+            {
+                Directory.CreateDirectory(Feeds.Folder);
+                foreach(var path in Directory.EnumerateFiles(Feeds.Folder,"*.json"))
+                {
+                    try
+                    {
+                        var info=new FileInfo(path);
+                        if(info.Length>1048576 || (info.Attributes & FileAttributes.ReparsePoint)!=0) throw new FormatException();
+                        string src=info.Name.StartsWith("manual-") ? "手動入力" : info.Name=="claude-status.json" ? "Claude statusLine" : "JSON";
+                        var provider=Feeds.Read(File.ReadAllText(path),info.LastWriteTimeUtc,s.Rows,s.Quotas,src);
+                        if(!s.Providers.Contains(provider)) s.Providers.Add(provider);
+                    }
+                    catch { s.Errors++; }
+                }
+            } catch { s.Errors++; }
+            s.Quotas=s.Quotas.Where(q=>q.Fresh(DateTime.UtcNow)).GroupBy(x=>x.Provider+"\n"+x.Label+"\n"+x.Detail)
+                .Select(g=>g.OrderByDescending(x=>x.Utc).First()).OrderBy(x=>x.ResetUtc).ToList();
+            s.Rows=s.Rows.GroupBy(x=>x.Key).Select(g=>g.OrderByDescending(x=>x.Utc).First()).ToList();
+            try { Feeds.ApplyTitles(s.Rows); } catch { s.Errors++; }
+            s.Loaded=DateTime.Now;
+            return s;
+        }
+    }
+}

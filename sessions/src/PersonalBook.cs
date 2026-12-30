@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+namespace UsageSessions
+{
+    // Local account (service, slot) and shared member are distinct identities.
+    // Slot 1 always comes from the existing live collectors, never copied here.
+    internal sealed class PersonalLimit
+    {
+        public string Label {get;set;}
+        public double Remaining {get;set;}
+        public long ResetTicks {get;set;}
+        [ScriptIgnore] public DateTime ResetUtc {
+            get{return new DateTime(ResetTicks,DateTimeKind.Utc);}
+            set{ResetTicks=value==DateTime.MinValue?0:value.ToUniversalTime().Ticks;}
+        }
+    }
+    internal sealed class PersonalEntry
+    {
+        public int Slot {get;set;}
+        public string Provider {get;set;}
+        public string Name {get;set;}
+        public string Kind {get;set;}
+        public string Path {get;set;}
+        public string Key {get;set;}
+        public string Profile {get;set;}
+        public string Identity {get;set;}
+        [ScriptIgnore] internal PersonalReading Initial;
+        public long Seen {get;set;}
+        public List<PersonalLimit> Manual {get;set;}
+        internal PersonalEntry Copy(){
+            var e=(PersonalEntry)MemberwiseClone();
+            if(Manual!=null)e.Manual=Manual.Select(x=>new PersonalLimit{Label=x.Label,Remaining=x.Remaining,ResetTicks=x.ResetTicks}).ToList();
+            return e;
+        }
+    }
+    // Never put a credential or a profile path on the home screen or in a Snapshot.
+    internal sealed class PersonalReading
+    {
+        internal int Slot;
+        internal string Name,Provider,Status,Kind;
+        internal List<Quota> Quotas=new List<Quota>();
+        internal PersonalReading At(DateTime now){
+            var copy=(PersonalReading)MemberwiseClone();
+            copy.Quotas=Quotas.Where(q=>q.Utc<=now.AddMinutes(2) && q.Fresh(now) &&
+                (Kind!="claude" || q.Utc>=now.AddMinutes(-16)) && (Kind!="sakana" || q.Utc>=now.AddSeconds(-110))
+                && (Kind!="login" || q.Utc>=now.AddMinutes(-15)))
+                .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,ResetUtc=q.ResetUtc}).ToList();
+            if(Quotas.Count!=0 && copy.Quotas.Count==0)copy.Status="期限切れ";
+            return copy;
+        }
+        internal static PersonalReading Read(PersonalEntry e,DateTime now,bool pending=false){
+            var r=new PersonalReading{Slot=e.Slot,Name=e.Name,Provider=e.Provider,Kind=e.Kind,Status="確認中"};
+            if(e.Kind=="manual"){
+                foreach(var f in e.Manual){
+                    var q=new Quota{Provider=e.Provider,Label=f.Label,Remaining=f.Remaining,Detail="手動入力",
+                        Utc=new DateTime(e.Seen,DateTimeKind.Utc),ResetUtc=f.ResetUtc};
+                    if(q.Fresh(now) && q.Utc<=now)r.Quotas.Add(q);
+                }
+                r.Status=r.Quotas.Count>0?"手入力":"期限切れ";
+            }else if(!pending){
+                try{
+                    if(e.Kind=="login")return new ProfileRun(e,false).Fetch();
+                    if(e.Kind=="sakana"){
+                        string msg;
+                        r.Quotas=SakanaUsage.Fetch(e.Key,out msg);
+                        r.Status=r.Quotas.Count==0?"API の残量を確認できません":"Sakana API";
+                    }else r.Quotas=ProfileSource.Read(e.Provider,e.Kind,e.Path,out r.Status);
+                }catch{r.Status="取得元を確認してください";}
+            }
+            return r;
+        }
+    }
+    internal sealed class PersonalBook
+    {
+        const string Prefix="Sessions.OwnAccounts.v1\n";
+        const int Limit=1048576;
+        internal const int Max=10;
+        static JavaScriptSerializer Codec(){return new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=10};}
+        readonly string file;
+        readonly object gate=new object();
+        List<PersonalEntry> items=new List<PersonalEntry>();
+        readonly Dictionary<PersonalEntry,PersonalReading> latest=new Dictionary<PersonalEntry,PersonalReading>();
+        readonly Dictionary<PersonalEntry,DateTime> due=new Dictionary<PersonalEntry,DateTime>();
+        readonly HashSet<PersonalEntry> pending=new HashSet<PersonalEntry>();
+        internal bool Failed {get;private set;}
+        internal PersonalBook():this(Path.Combine(Feeds.Root,"personal-usage-v1.bin")){}
+        internal PersonalBook(string location){
+            file=location;
+            try{
+                var f=new FileInfo(file);
+                if(!f.Exists)return;
+                if(f.Length<1 || f.Length>Limit*2 || ((f.Attributes|f.Directory.Attributes)&FileAttributes.ReparsePoint)!=0)
+                    throw new IOException();
+                string raw=Desk.Unseal(File.ReadAllBytes(file));
+                if(!raw.StartsWith(Prefix,StringComparison.Ordinal))throw new FormatException();
+                var rows=Codec().Deserialize<List<PersonalEntry>>(raw.Substring(Prefix.Length));
+                if(rows==null || rows.Count>9*30+6)throw new FormatException();
+                foreach(var entry in rows){
+                    Validate(entry,false);
+                    if(Find(entry.Slot,entry.Provider)!=null)throw new FormatException();
+                    items.Add(entry);
+                }
+            }catch{items.Clear();Failed=true;}
+        }
+        static bool Same(string a,string b){return string.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
+        PersonalEntry Find(int slot,string provider){return items.FirstOrDefault(e=>e.Slot==slot && Same(e.Provider,provider));}
+        internal PersonalEntry Get(int slot,string provider){
+            lock(gate){var e=Find(slot,provider);return e==null?null:e.Copy();}
+        }
+        internal string RowName(int slot){
+            lock(gate){var e=items.FirstOrDefault(x=>x.Slot==slot);return e==null?"":e.Name??"";}
+        }
+        static bool Clean(string s,int max){
+            return s!=null && s.Length<=max && s.All(c=>!Char.IsControl(c) && Char.GetUnicodeCategory(c)!=System.Globalization.UnicodeCategory.Format);
+        }
+        static void Require(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+        static void Validate(PersonalEntry e,bool editing){
+            Require(e!=null && (e.Slot>=2 || (e.Slot==1 && e.Kind=="login")) && e.Slot<=Max && Clean(e.Provider,30) && !String.IsNullOrWhiteSpace(e.Provider),"追加する AI と番号を確認してください。");
+            Require(Clean(e.Name??"",14),"表示名は 14 文字以内にしてください。");
+            switch(e.Kind){
+                case "login":
+                    Require(ProfileRun.Valid(e),"専用の接続を確認してください。");
+                    Require(e.Initial==null || (e.Initial.Kind==e.Kind && e.Initial.Slot==e.Slot &&
+                        e.Initial.Provider==e.Provider && e.Initial.Quotas!=null &&
+                        e.Initial.Quotas.All(q=>q!=null && q.Provider==e.Provider)),"登録先と取得先が一致しません。");
+                    break;
+                case "manual":
+                    Require(e.Manual!=null && e.Manual.Count>=1 && e.Manual.Count<=2,"残りの利用枠を入力してください。");
+                    Require(e.Manual.Select(x=>x.Label).Distinct(StringComparer.OrdinalIgnoreCase).Count()==e.Manual.Count,"同じ名前の利用枠は 1 つにしてください。");
+                    foreach(var f in e.Manual){
+                        Require(Clean(f.Label,24) && !String.IsNullOrWhiteSpace(f.Label) && f.Remaining>=0 && f.Remaining<=100,"枠の名前と残量（0～100％）を確認してください。");
+                        if(editing && f.ResetUtc!=DateTime.MinValue)Require(f.ResetUtc>DateTime.UtcNow,"リセットは未来の時刻を選んでください。");
+                    }
+                    break;
+                case "sakana":
+                    Require(e.Provider=="Sakana" && SakanaLink.Valid(e.Key),"Sakana の残量照会用 API キーを確認してください。");
+                    break;
+                case "codex":case "claude":case "json":
+                    Require(e.Kind=="json" || (e.Kind=="codex" && e.Provider=="Codex") || (e.Kind=="claude" && e.Provider=="Claude Code"),"この AI に対応する取得方法を選択してください。");
+                    Require(Clean(e.Path,1024) && e.Path.Length>3 && Char.IsLetter(e.Path[0]) && e.Path[1]==':' &&
+                        (e.Path[2]=='\\' || e.Path[2]=='/') && e.Path.LastIndexOf(':')==1,"この PC にある取得元を選んでください。");
+                    break;
+                default:throw new InvalidOperationException("取得方法を選んでください。");
+            }
+        }
+        internal void Check(PersonalEntry e,bool remove){
+            lock(gate){
+                Require(!Failed,"アカウント設定を読み取れません。保存済みデータは変更していません。");
+                var current=Find(e.Slot,e.Provider);
+                if(remove){Require(current!=null,"削除する登録がありません。");return;}
+                Validate(e,true);
+                Require(current!=null || items.Count<276,"登録できる件数に達しました。");
+                var other=items.Where(x=>x!=current && Same(e.Provider,x.Provider));
+                if(e.Kind=="login"){
+                    ProfileRun.Locate(e);
+                    Require(!items.Any(x=>x!=current && x.Profile==e.Profile),"別の番号に登録された接続です。");
+                    Require(String.IsNullOrEmpty(e.Identity) || !other.Any(x=>x.Kind=="login" && x.Identity==e.Identity),"このアカウントは別の行で使用中です。");
+                }else if(e.Kind=="sakana"){
+                    Require(!other.Any(x=>x.Kind=="sakana" && x.Key==e.Key) && !SakanaLink.IsPrimary(e.Key),"登録済みのキーです。別のアカウントのキーを選んでください。");
+                }else if(e.Kind!="manual"){
+                    var path=Path.GetFullPath(e.Path).TrimEnd('\\');
+                    Require(!other.Any(x=>x.Kind==e.Kind && Same(Path.GetFullPath(x.Path).TrimEnd('\\'),path)),"同じ取得元を別の行で使用しています。");
+                    string error=ProfileSource.LocationError(e.Provider,e.Kind,e.Path);
+                    Require(error=="",error);
+                }
+            }
+        }
+        internal void Save(PersonalEntry input,bool remove){
+            lock(gate){
+                Check(input,remove);
+                var old=Find(input.Slot,input.Provider);
+                var copy=items.Where(x=>x!=old).ToList();
+                if(!remove){
+                    var e=input.Copy();e.Name=(e.Name??"").Trim();
+                    e.Seen=DateTime.UtcNow.Ticks;
+                    if(old!=null && e.Kind=="manual" && old.Kind=="manual" && old.Name!=e.Name &&
+                        old.Manual.Count==e.Manual.Count && e.Manual.Zip(old.Manual,(a,b)=>
+                            a.Label==b.Label && a.Remaining==b.Remaining && a.ResetTicks==b.ResetTicks).All(s=>s))
+                        e.Seen=old.Seen;
+                    if(e.Kind!="manual")e.Manual=null;
+                    if(e.Kind!="sakana")e.Key="";
+                    if(e.Kind!="login"){e.Profile=null;e.Identity=null;}
+                    if(e.Kind=="manual" || e.Kind=="sakana" || e.Kind=="login")e.Path="";
+                    else e.Path=Path.GetFullPath(e.Path).TrimEnd('\\');
+                    // Rename the row without changing other cells' observation times.
+                    for(int i=0;i<copy.Count;i++){
+                        if(copy[i].Slot!=e.Slot || copy[i].Name==e.Name)continue;
+                        copy[i]=copy[i].Copy();copy[i].Name=e.Name;
+                    }
+                    copy.Add(e);
+                }
+                if(old!=null && old.Kind=="login" && (remove || old.Profile!=input.Profile)){
+                    try{ProfileRun.Mark(old,true);}catch(DirectoryNotFoundException){}catch(FileNotFoundException){}
+                    catch(IOException){if(Directory.Exists(Path.Combine(ProfileRun.Root,old.Profile)))throw;}
+                }
+                Desk.Write(file,Desk.Seal(Prefix+Codec().Serialize(copy)));
+                if(!remove && input.Kind=="login")try{ProfileRun.Mark(input,false);}catch{}
+                foreach(var x in items.Where(v=>!copy.Contains(v))){latest.Remove(x);due.Remove(x);}
+                items=copy;
+                if(!remove && input.Kind=="login" && input.Initial!=null){
+                    var added=Find(input.Slot,input.Provider);
+                    latest[added]=input.Initial.At(DateTime.UtcNow);latest[added].Name=added.Name;added.Initial=null;
+                    due[added]=DateTime.UtcNow.AddSeconds(input.Initial.Quotas.Count>0?300:60);
+                }
+            }
+        }
+        internal void RetryCleanup(){
+            if(Failed)return;
+            foreach(var e in ProfileRun.Abandoned())if(!items.Any(x=>x.Profile==e.Profile))ForgetLogin(e);
+        }
+        internal void ForgetLogin(PersonalEntry old){
+            if(old==null || old.Kind!="login")return;
+            ThreadPool.QueueUserWorkItem(delegate{
+                for(int i=0;i<180;i++){
+                    bool busy;
+                    lock(gate){
+                        if(items.Any(e=>e.Profile==old.Profile))return;
+                        busy=pending.Any(e=>e.Profile==old.Profile);
+                    }
+                    if(!busy && ProfileRun.Remove(old))return;
+                    Thread.Sleep(500);
+                }
+            });
+        }
+        internal List<PersonalReading> View(DateTime now){
+            lock(gate){
+                var result=new List<PersonalReading>();
+                foreach(var e in items){
+                    PersonalReading r;
+                    result.Add(latest.TryGetValue(e,out r)?r.At(now):PersonalReading.Read(e,now,true));
+                }
+                return result;
+            }
+        }
+        // Independent bounded workers. Completion is accepted only for the same
+        // saved entry. Removing or replacing a source invalidates an in-flight read.
+        internal void Poll(bool force,Action changed){
+            lock(gate){
+                var now=DateTime.UtcNow;
+                if(force)due.Clear();
+                foreach(var e in items.OrderBy(x=>due.ContainsKey(x)?due[x]:DateTime.MinValue)){
+                    if(pending.Count>=3)return;
+                    if(e.Kind=="manual" || pending.Contains(e) || (e.Kind=="login" && pending.Any(v=>v.Profile==e.Profile)))continue;
+                    DateTime next;
+                    if(!force && due.TryGetValue(e,out next) && next>now && next<now.AddMinutes(15))continue;
+                    pending.Add(e);
+                    ThreadPool.QueueUserWorkItem(delegate{
+                        var result=PersonalReading.Read(e,DateTime.UtcNow);
+                        lock(gate){
+                            pending.Remove(e);
+                            if(items.Contains(e)){
+                                latest[e]=result;
+                                due[e]=DateTime.UtcNow.AddSeconds(e.Kind=="login"?(result.Quotas.Count>0?300:180):
+                                    e.Kind=="sakana"?(result.Quotas.Count>0?60:180):e.Kind=="json"?10:30);
+                            }
+                        }
+                        if(changed!=null)changed();
+                        Poll(false,changed);
+                    });
+                }
+            }
+        }
+    }
+}

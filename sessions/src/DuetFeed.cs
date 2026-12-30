@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace UsageSessions
+{
+    internal static class DuetOwner
+    {
+        // Only the CLI's non-secret status output is used. No credential is reused for the web login.
+        internal static string Check(int slot,PersonalEntry e,bool linking=true){
+            try{
+                ProfileRun p=null;
+                if(e!=null){
+                    if(e.Provider!="Claude Code" || e.Kind!="login" || e.Slot!=slot)return "";
+                    p=new ProfileRun(e,false);
+                    p.Env["CLAUDE_CONFIG_DIR"]=Path.Combine(p.Home,".claude");
+                    p.Env["DISABLE_AUTOUPDATER"]="1";p.Env["DISABLE_TELEMETRY"]="1";
+                }else if(slot!=1)return "";
+                string owner;
+                var exe=Allowance.Executable(true);
+                if(exe==null || !ClaudeProfile.Command(p,exe,false,true,out owner))return "";
+                // During refresh, return even a changed identity to MayRead.
+                // A profile mismatch must not look like an unavailable CLI.
+                if(p!=null && linking)p.Identify(owner);
+                return owner;
+            }catch{return "";}
+        }
+        internal static string Email(string owner){return (owner??"").Split('\n')[0];}
+        // When the desktop application exits, its CLI may also report signed out.
+        // A known change of CLI identity must never take this fallback.
+        internal static bool MayRead(DuetLink x,string owner,out bool checkWeb){
+            checkWeb=false;
+            if(x.Cli=="")return true;
+            if(!String.IsNullOrEmpty(owner))return x.Cli==DuetStore.Hash(owner);
+            checkWeb=!String.IsNullOrEmpty(x.Principal);
+            return checkWeb;
+        }
+        internal static bool SameWeb(string expected,string email){
+            return !String.IsNullOrEmpty(expected) && !String.IsNullOrEmpty(email) && expected==DuetStore.Hash(email);
+        }
+    }
+    // Run the WebView on the WinForms STA. Load only one web profile at a time
+    // and release it after each read, including failed and cancelled refreshes.
+    internal sealed class DuetFeed : IDisposable
+    {
+        internal readonly DuetStore Store;
+        readonly PersonalBook book;
+        readonly Action refresh;
+        DuetSite active;
+        bool busy,closed;
+        int editing;
+        readonly HashSet<string> blocked=new HashSet<string>();
+        internal DuetFeed(PersonalBook data,Action changed){
+            book=data;refresh=changed;
+            Store=new DuetStore(Path.Combine(Feeds.Root,"DuetProfiles-v1"));
+            Store.CleanStaged();
+            foreach(var x in Store.Rows.Values)if(x.Cli!="")blocked.Add(x.Id);
+        }
+        internal PersonalEntry Claude(int slot){return book.Get(slot,"Claude Code");}
+        internal string Binding(int slot){return book.Failed?"":DuetStore.Bind(slot,Claude(slot));}
+        internal List<DuetCell> View(){
+            var values=Store.View(Binding,DateTime.UtcNow);
+            foreach(var c in values)if(blocked.Contains(Store.Get(c.Slot).Id))c.Value=null;
+            return values;
+        }
+        internal void Editing(int slot){editing=slot;}
+        internal void Request(int slot){
+            var x=Store.Get(slot);if(x!=null)x.Due=DateTime.MinValue;
+            Tick(false);
+        }
+        internal void Tick(bool force){
+            if(closed || Store.Failed || book.Failed)return;
+            if(force)foreach(var x in Store.Rows.Values)x.Due=DateTime.MinValue;
+            if(!busy && Store.Rows.Count>0)Drain();
+        }
+        async void Drain(){
+            busy=true;
+            try{
+                while(!closed){
+                    DateTime now=DateTime.UtcNow;
+                    var x=Store.Rows.Values.Where(v=>v.Slot!=editing && v.Binding==Binding(v.Slot) &&
+                        (v.Due<=now || v.Due>now.AddMinutes(6))).OrderBy(v=>v.Due).ThenBy(v=>v.Slot).FirstOrDefault();
+                    if(x==null)return;
+                    x.Due=now.AddMinutes(5);
+                    try{
+                        var entry=Claude(x.Slot);
+                        bool checkWeb;
+                        string owner=x.Cli==""?"":await Task.Run(()=>DuetOwner.Check(x.Slot,entry,false));
+                        if(closed || Store.Get(x.Slot)!=x)continue;
+                        if(!DuetOwner.MayRead(x,owner,out checkWeb)){
+                            blocked.Add(x.Id);x.Previous=true;
+                            x.State=owner==""?"Claude のログインを確認してください":"Claude が変わりました。再連携してください";
+                            x.Due=DateTime.UtcNow.AddMinutes(2);continue;
+                        }
+                        if(checkWeb)blocked.Add(x.Id);else blocked.Remove(x.Id);
+                        if(closed || x.Retired || x.Binding!=Binding(x.Slot))continue;
+                        using(var site=new DuetSite(null)){
+                            active=site;
+                            var fetch=site.Fetch(Store.Browser(x),checkWeb?x.Principal:"");
+                            if(await Task.WhenAny(fetch,Task.Delay(checkWeb?46000:32000))!=fetch){
+                                Watch(fetch);throw new TimeoutException();
+                            }
+                            var pair=await fetch;
+                            if(closed || x.Retired || Store.Get(x.Slot)!=x || x.Binding!=Binding(x.Slot))continue;
+                            if(DuetHistory.Available(pair,DateTime.UtcNow)){
+                                blocked.Remove(x.Id);Store.Observe(x,pair);
+                            }
+                            else{
+                                x.Previous=true;
+                                x.State=site.LoginNeeded?"再ログインが必要です":site.Blocked?"接続を確認してください":
+                                    site.OwnerUnconfirmed?"Duet のアカウントを確認してください":"Duet の表示を確認してください";
+                                if(checkWeb)x.Due=DateTime.UtcNow.AddMinutes(2);
+                            }
+                        }
+                    }catch{x.State="接続を確認してください";x.Previous=true;}
+                    finally{active=null;if(!closed)refresh();}
+                    if(!closed)await Task.Delay(800);
+                }
+            }catch{}finally{busy=false;}
+        }
+        static async void Watch(Task task){try{await task;}catch{}}
+        public void Dispose(){
+            closed=true;
+            if(active!=null)active.Dispose();
+        }
+    }
+}
