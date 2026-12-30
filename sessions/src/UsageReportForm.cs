@@ -1,0 +1,175 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace UsageSessions
+{
+    internal sealed class UsageReportForm:ShareForm
+    {
+        readonly Func<Snapshot> snapshot;
+        readonly DateTimePicker period;
+        readonly ComboBox scope;
+        readonly CheckBox demo;
+        readonly Button refresh,html,csv;
+        readonly DeskPanel panel;
+        readonly Label status,demoPeriod;
+        UsageReport report;
+        bool busy;
+        public UsageReportForm(Func<Snapshot> get):base("活用レポート",836,542)
+        {
+            snapshot=get;
+            L("AI 活用レポート",20,11,186,38,Heading);
+            L("対象月",218,15,49,30);
+            period=Add(new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="yyyy 年 MM 月",
+                MinDate=new DateTime(1970,1,1),MaxDate=DateTime.Today,Value=DateTime.Today,ShowUpDown=true},
+                268,18,145,30,"対象月");
+            scope=Combo("集計の範囲",424,18,156);
+            scope.Items.AddRange(new object[]{"自分のみ","自分＋共有分"});scope.SelectedIndex=0;
+            demoPeriod=L("2026 年 9 月　　 自分＋共有分",268,15,312,31,Strong);demoPeriod.Visible=false;
+            demo=Add(new CheckBox{Text="見本",Font=Strong,ForeColor=Teal},604,15,86,31);
+            refresh=B("再集計",703,12,112,Reload);
+            status=L("",20,52,797,25,Strong);
+            panel=Add(new DeskPanel{BackColor=Paper,AccessibleRole=AccessibleRole.Chart},18,81,800,322,"月別の推移と AI 別の内訳");
+            panel.Paint+=(s,e)=>Draw(e.Graphics);
+            L("最終更新月ごとに集計します。手入力・取り込みを含み、子タスクを除きます。送信回数や生産性は示しません。",21,412,795,24);
+            L("「—」は記録なし・未確認です。集計元は人数と異なり、月ごとに変わります。Gmail の共有は当月分だけです。",21,436,795,24);
+            L("氏名・会話名・本文を含めずに保存します。",21,481,310,35,Small);
+            html=B("HTML を保存",371,481,155,()=>Save(true),true);
+            csv=B("CSV を保存",536,481,145,()=>Save(false));
+            B("閉じる",692,481,123,()=>Close());
+            Shown+=delegate{Reload();};
+            period.ValueChanged+=delegate{Reload();};
+            scope.SelectedIndexChanged+=delegate{Reload();};
+            demo.CheckedChanged+=delegate{Reload();};
+        }
+        void SetBusy(bool value)
+        {
+            busy=value;
+            period.Visible=scope.Visible=!demo.Checked;demoPeriod.Visible=demo.Checked;
+            period.Enabled=scope.Enabled=!busy;
+            demo.Enabled=refresh.Enabled=!busy;
+            html.Enabled=csv.Enabled=!busy && report!=null;
+        }
+        void Display(UsageReport next)
+        {
+            report=next;
+            status.ForeColor=next.Partial?Color.SaddleBrown:Teal;
+            status.Text=next.Month.ToString("yyyy 年 M 月")+"    "+
+                (next.Sample?"見本  ／  すべて架空のデータです":next.Team?
+                (next.Current.Shared==0?"自分以外の共有記録は確認できません":"自分＋共有分"):"自分のみ")+
+                (next.InProgress?"    月の途中":"")+(next.Partial?"    一部の記録を集計できませんでした":"");
+            panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
+                "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));
+            panel.Invalidate();
+        }
+        async void Reload()
+        {
+            if(busy || IsDisposed)return;
+            report=null;panel.AccessibleDescription="";panel.Invalidate();SetBusy(true);
+            status.Text="記録を集計しています…";
+            try{
+                if(demo.Checked){Display(UsageReport.Demo());return;}
+                var data=snapshot();var month=period.Value;bool team=scope.SelectedIndex==1;
+                if(data==null || (data.Loaded==DateTime.MinValue && data.Rows.Count==0 && data.Errors==0)){status.Text="読み込み中です。少し待って「再集計」を押してください。";return;}
+                var next=await Task.Run(()=>UsageReport.Load(data,month,team));
+                if(!IsDisposed)Display(next);
+            }catch{if(!IsDisposed)status.Text="集計できませんでした。接続や共有の状態を確認し、「再集計」を押してください。";}
+            finally{if(!IsDisposed)SetBusy(false);}
+        }
+        async void Save(bool asHtml)
+        {
+            if(busy || report==null)return;
+            var shown=report;
+            string extension=asHtml?"html":"csv";
+            if(!shown.Sample && !Confirm((shown.Team?"自分と許可された共有分":"自分のみ")+"の集計を暗号化せずに保存します。\n"+
+                "少人数の集計から個人が推測されることがあります。共有を停止しても保存済みのファイルは残ります。\n保存しますか？"))return;
+            using(var picker=new SaveFileDialog{Title="新しいファイル名を指定",DefaultExt=extension,AddExtension=true,
+                FileName=(shown.Sample?"SAMPLE-":"")+ "AI-usage-"+Activity.Period(shown.Month)+(shown.Team?"-team":"-self")+"."+extension,
+                Filter=asHtml?"HTML (*.html)|*.html":"CSV UTF-8 (*.csv)|*.csv",RestoreDirectory=true,OverwritePrompt=false})
+            {
+                if(Inside.Show(picker,this)!=DialogResult.OK || IsDisposed)return;
+                SetBusy(true);
+                try{
+                    if(!String.Equals(Path.GetExtension(picker.FileName),"."+extension,StringComparison.OrdinalIgnoreCase))throw new IOException();
+                    if(shown.Team && !shown.Sample){
+                        var data=snapshot();
+                        var latest=await Task.Run(()=>UsageReport.Load(data,shown.Month,true));
+                        if(IsDisposed)return;
+                        if(latest.Csv()!=shown.Csv()){
+                            Display(latest);Warn("集計が変わったので、保存を止めました。新しい内容を確認してください。");return;
+                        }
+                    }
+                    WriteReport(picker.FileName,shown,asHtml);
+                    Warn("保存しました。\n"+picker.FileName+(asHtml?"\nブラウザーの印刷で PDF にもできます。":""));
+                }catch{if(!IsDisposed)Warn("保存できませんでした。共有の状態を確認し、PC 内の新しいファイル名で保存してください。");}
+                finally{if(!IsDisposed)SetBusy(false);}
+            }
+        }
+        internal static void WriteReport(string path,UsageReport r,bool html)
+        {
+            if(!String.Equals(Path.GetExtension(path),html?".html":".csv",StringComparison.OrdinalIgnoreCase))throw new IOException();
+            var utf8=new UTF8Encoding(true);
+            var bytes=utf8.GetPreamble().Concat(utf8.GetBytes(html?UsageHtml.Render(r):r.Csv())).ToArray();
+            FinanceExport.SaveReport(path,bytes);
+        }
+
+        static string Number(long value){return value<=0?"—":value.ToString("N0",Activity.Iso);}
+        void T(Graphics g,string text,Font font,Color color,int x,int y,int w,int h,TextFormatFlags align=TextFormatFlags.Left)
+        {
+            TextRenderer.DrawText(g,text,font,new Rectangle(D(x),D(y),D(w),D(h)),color,align|TextFormatFlags.NoPrefix|
+                TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding);
+        }
+        void Box(Graphics g,int x,int y,int w,int h,Color color,int radius=5)
+        {
+            PaintKit.Box(g,new RectangleF(D(x),D(y),D(w),D(h)),D(radius),color,Color.Transparent);
+        }
+        void Draw(Graphics g)
+        {
+            var r=report;if(r==null)return;
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            string[] names={"会話・作業の記録","記録のある AI",r.Team?"記録のある集計元":"前月の記録"};
+            long[] numbers={r.Current.Count,r.Current.Tools,r.Team?r.Current.People:r.Trend[4].Count};
+            for(int i=0;i<3;i++){
+                int x=i*269;
+                Box(g,x,0,262,76,i==0?PaintKit.Night:PaintKit.Pale,10);
+                T(g,names[i],Strong,i==0?Paper:Muted,x+15,6,232,25);
+                T(g,Number(numbers[i])+(numbers[i]<=0?"":i==1?"  種類":"  件"),Heading,i==0?Paper:Ink,x+15,30,232,38);
+            }
+            T(g,"6 か月の推移",Strong,Ink,4,88,170,30);
+            T(g,"単位は件",Small,Muted,210,88,94,30,TextFormatFlags.Right);
+            long top=r.Trend.Max(m=>m.Count);
+            Box(g,2,278,306,2,Line);
+            for(int i=0;i<6;i++){
+                var m=r.Trend[i];int x=i*51,h=top<=0 || m.Count==0?0:Math.Max(3,(int)(128.0*m.Count/top));
+                if(h>0)Box(g,x+10,277-h,31,h,i==5?Teal:Color.FromArgb(174,174,237));
+                T(g,Number(m.Count),Small,i==5?Teal:Ink,x,250-h,51,24,TextFormatFlags.HorizontalCenter);
+                T(g,m.Month.ToString("M月"),Small,Muted,x,285,51,23,TextFormatFlags.HorizontalCenter);
+            }
+            Box(g,325,97,1,213,Line);
+            T(g,"AI 別の内訳",Strong,Ink,345,88,181,30);
+            T(g,"件数",Small,Muted,527,88,87,30,TextFormatFlags.Right);
+            T(g,"割合",Small,Muted,616,88,91,30,TextFormatFlags.Right);
+            T(g,r.Team?"集計元":"更新日数",Small,Muted,708,88,88,30,TextFormatFlags.Right);
+            if(r.Providers.Count==0){
+                T(g,"この月の記録を確認できませんでした。",Strong,Ink,346,176,450,26);
+                T(g,"月を変えるか「見本」で見え方を確かめましょう。",Small,Muted,346,204,450,29);
+            }
+            int y=121;
+            foreach(var item in r.Providers){
+                double percent=100.0*item.Count/r.Current.Count;
+                T(g,item.Name,Font,Ink,345,y,102,26);
+                Box(g,452,y+10,94,7,PaintKit.Pale);
+                Box(g,452,y+10,Math.Max(2,(int)Math.Round(percent*.94)),7,Teal);
+                T(g,Number(item.Count),Strong,Ink,548,y,66,26,TextFormatFlags.Right);
+                T(g,percent<0.1?"<0.1%":percent>99.9 && percent<100?">99.9%":percent.ToString("0.0",Activity.Iso)+"%",Small,Teal,616,y,91,26,TextFormatFlags.Right);
+                T(g,r.Team?Number(item.People)+" 件":Number(item.Days)+" 日",Small,Muted,708,y,88,26,TextFormatFlags.Right);
+                y+=28;
+            }
+        }
+    }
+}

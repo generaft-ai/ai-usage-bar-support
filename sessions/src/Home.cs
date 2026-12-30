@@ -15,7 +15,7 @@ namespace UsageSessions {
     readonly string[] states={"","作業中","要確認","待機","完了"};
     readonly Font sectionFace=new Font("Yu Gothic UI",12,FontStyle.Bold),navFace=new Font("Yu Gothic UI",10.3f,FontStyle.Bold),
         brandFace=new Font("Segoe UI",14.2f,FontStyle.Bold),capFace=new Font("Yu Gothic UI",9,FontStyle.Bold);
-    Button more,refine,detail,quickHelp;
+    Button more,refine,detail,quickHelp,usageReport;
     bool filterShown;
     int side,separator1,separator2,listStart;
     string currentSection="home";
@@ -49,6 +49,8 @@ namespace UsageSessions {
         mask.AccessibleDescription="会話名やメンバー情報を隠します。自動共有の停止はメンバー管理で行います。";
         refresh.BackColor=Color.White;refresh.ForeColor=ink;((PaintedButton)refresh).Symbol="refresh";
         ((PaintedButton)memberAdd).Symbol="add";memberAdd.Text="メンバーを招待";memberAdd.AccessibleName=memberAdd.Text;
+        usageReport=Extra("活用レポート","report",()=>GoTo("report"));
+        tips.SetToolTip(usageReport,"6 か月の推移と AI 別の記録数を見ます。見本と保存もここから。");
         quickHelp=Extra("はじめてガイド","help",()=>GoTo("guide"));
         teamTitle.Text="AI の利用状況";teamTitle.Font=sectionFace;
         ((PaintedButton)low).Quiet=false;
@@ -190,6 +192,7 @@ namespace UsageSessions {
               case "connect":Configure();break;
               case "forecast":using(var p=new QuotaReport(()=>data))Inside.Show(p,this);break;
               case "actions":ChooseAction();break;
+              case "report":using(var p=new UsageReportForm(()=>data))Inside.Show(p,this);break;
               case "guide":OpenGuide();break;
               case "feedback":Open(Feedback);break;
               case "manual":Open(Guide);break;
@@ -252,6 +255,8 @@ namespace UsageSessions {
         Place(memberAdd,end-inviteW,top,inviteW,head);end-=inviteW+gap;
         Place(refresh,end-92,top,92,head);end-=92+gap;
         quickHelp.Font=narrow?small:bold;Place(quickHelp,end-147,top,147,head);end-=147+gap;
+        usageReport.Font=narrow?small:bold;usageReport.Enabled=!mask.Checked;
+        Place(usageReport,end-134,top,134,head);end-=134+gap;
         Place(mask,end-112,top,110,head);end-=112;
         Place(subtitle,left+94,top+2,Math.Max(1,end-left-100),head-2);
         int y=TeamLayout(w,h,top+head+(shortView?9:17),left,gap,shortView,narrow);

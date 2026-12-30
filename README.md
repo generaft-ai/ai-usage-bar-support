@@ -8,9 +8,13 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.15
+## AI Usage Bar Sessions 1.0.0 正式版 ・ Windows x64
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.15/AI-Usage-Bar-Sessions-0.2.0-beta.15.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.15) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.0.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Sample.pdf)
+
+ホームの **活用レポート** から会話・作業の最終更新月別の推移と AI 別の内訳を確認できます。本人が許可した共有分も選べます。氏名や本文を含まない HTML と CSV を保存できます。実際の送信回数や従業員の利用率は示しません。
 
 **作業一覧のスクロールと画面読み取りを改善しました。** 自動更新と操作が重なったときは、スクロールが止まってから最新の結果を表示します。[変更内容と使い方](SESSIONS.md) ・ [ソースとテスト](sessions/)
 

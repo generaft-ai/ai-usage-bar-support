@@ -159,7 +159,7 @@ namespace UsageSessions
             try{Sharing.Save(peers.Where(x=>x!=member).ToList());ReadSettings(null);}
             catch{Warn("登録を変更できませんでした。");}
         }
-        static View Read(List<Peer> list)
+        static View Read(List<Peer> list,bool countsOnly=false)
         {
             var next=new View();
             foreach(var p in list)
@@ -172,7 +172,7 @@ namespace UsageSessions
                     var rows=Sharing.ReadPeer(p,out errors);
                     next.Errors+=errors;
                     next.Status[p.Name]=(p.Secret==""?"平文 ":"暗号 ")+rows.Count+" 件"+(errors!=0?" ・ 要確認":rows.Count==0?" ・ 共有待ち":" ・ 読み込み済み");
-                    next.Entries.AddRange(rows.Select(entry=>new Item{Person=p.Name,Entry=entry}));
+                    next.Entries.AddRange(rows.Where(entry=>!countsOnly || entry.Kind=="activity").Select(entry=>new Item{Person=p.Name,Entry=entry}));
                 }
                 catch{next.Errors++;next.Status[p.Name]="受け取り先を確認";}
             }
@@ -184,7 +184,7 @@ namespace UsageSessions
                     next.Mail.Add(label);
                     next.Status[label]=grant.Status;
                     next.Errors+=grant.Errors;
-                    foreach(var item in GrantedItems(grant,DateTime.UtcNow))
+                    foreach(var item in GrantedItems(grant,DateTime.UtcNow).Where(e=>!countsOnly || e.Kind=="activity"))
                         next.Entries.Add(new Item{Person=label,Entry=item});
                 }
             }catch{next.Errors++;}
@@ -202,9 +202,9 @@ namespace UsageSessions
                    item.SharedUtc<=now.AddMinutes(2) && item.Utc<=now.AddMinutes(2) &&
                    Feeds.Sources.Contains(item.Provider) && Sharing.Check(item)=="")yield return item;
         }
-        internal static List<KeyValuePair<string,PromptItem>> ReportRows(out bool problems)
+        internal static List<KeyValuePair<string,PromptItem>> ReportRows(out bool problems,bool countsOnly=false)
         {
-            var v=Read(Sharing.Load());problems=v.Errors>0;
+            var v=Read(Sharing.Load(),countsOnly);problems=v.Errors>0;
             return v.Entries.Where(i=>i.Entry.Kind!="template").Select(i=>new KeyValuePair<string,PromptItem>(i.Person,i.Entry)).ToList();
         }
         async void Reload()

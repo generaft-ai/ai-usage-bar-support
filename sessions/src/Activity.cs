@@ -33,14 +33,14 @@ namespace UsageSessions
             if(month.Year<1970 || month>p.Utc.AddHours(14) || x.Days>x.Count || x.Days>DateTime.DaysInMonth(month.Year,month.Month))throw new FormatException();
             return x;
         }
-        internal static List<Activity> Local(Snapshot data)
+        internal static List<Activity> Local(Snapshot data,Func<string,string> label=null)
         {
             var now=DateTime.UtcNow;
             var stamp=data.Loaded==DateTime.MinValue?now:data.Loaded.ToUniversalTime();
             return data.Rows.Where(r=>!String.IsNullOrEmpty(r.Provider) && !String.IsNullOrEmpty(r.Id) &&
                 r.Utc.Kind==DateTimeKind.Utc && r.Utc.Year>=1970 && r.Utc<=now.AddMinutes(2) && !data.Children.Contains(r.Key))
                 .GroupBy(r=>r.Key).Select(g=>g.OrderByDescending(r=>r.Utc).First())
-                .GroupBy(r=>new{r.Provider,Month=Period(r.Utc.ToLocalTime())})
+                .GroupBy(r=>new{Provider=label==null?r.Provider:label(r.Provider),Month=Period(r.Utc.ToLocalTime())})
                 .Select(g=>new Activity{Provider=g.Key.Provider,Month=g.Key.Month,Utc=stamp,Count=g.Count(),
                     Days=g.Select(r=>r.Utc.ToLocalTime().Date).Distinct().Count()})
                 .OrderByDescending(x=>x.Month).ThenBy(x=>x.Provider).ToList();
