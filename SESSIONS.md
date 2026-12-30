@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.13.6
+# AI Usage Bar Sessions 0.2.0-beta.13.7
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.6/AI-Usage-Bar-Sessions-0.2.0-beta.13.6.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.6) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.7/AI-Usage-Bar-Sessions-0.2.0-beta.13.7.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.7) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -8,7 +8,7 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 ## 起動と終了
 
-1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
+1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を DLL とサブフォルダーも含めて展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
 2. 最初にローカル記録を調べます。件数が多い場合は数十秒お待ちください。以後は10秒ごとに読み直します。F5 でも更新できます。
 3. ホームで右上の × を押すと、画面を閉じてもタスクバーの通知領域で更新が続きます。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックし「全画面」を選びます。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。通知アイコンの右クリックからも「ミニ表示」を選べます。ミニ表示を開くとメイン画面はトレイに隠れます。ミニ表示の「全画面」「作業ツール」はどちらも一覧と作業ツールが並んだ本体を開きます。
 4. 完全に終了するには通知アイコンを右クリックして「終了」。次回起動時にウィンドウサイズ、AI、状態、対象、子タスクと非表示の設定を復元します。検索語は保存しません。Windows の自動起動設定を変更しません。起動時から常駐させるにはショートカットの引数に `--tray` を使用できます。
@@ -31,6 +31,8 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 4. **別の場所も探す**　過去の会話をまとめて探すには「会話を探す」（Ctrl+Shift+F）、保存先を探すには「作ったファイル」を選びます。画面が狭くて列が見えない場合も「詳細を見る」で内容を読めます。
 
 ### 自分のアカウントを 10 件まで並べる
+
+**[Claude Duet](#claude-duet-のクレジットを見る)** は Claude Code の右の「Duet 残り」列から各行に連携します。Claude アプリの使用量画面を開き続ける必要はありません。
 
 ホームの「残量」と「使用率」では、**横が AI、縦がアカウント番号**です。各 AI を 01～10 に 1 件ずつ登録できます。メンバー招待、残量の入力、JSON の設定は不要です。今までのメインの連携と、02～10 に保存した設定は引き継ぎます。
 
@@ -91,7 +93,7 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 | AI | 初めにすること | 更新中に開いておくもの |
 | --- | --- | --- |
 | [Sakana](#sakana-の残量キーを設定する) | 「AI をつなぐ」→「残量キーを設定」で自分の API キーを保存し、Sakana をオンにします。 | Sessions だけで約 1 分ごとに確認します。 |
-| [Claude Duet](#claude-duet-のクレジットを見る) | 「AI をつなぐ」で Claude Code と「Duet クレジット（この PC）」をオンにします。 | Sessions と、日本語版の Claude デスクトップアプリの「設定」→「使用量」。パネルを開いたまま最小化できます。 |
+| [Claude Duet](#claude-duet-のクレジットを見る) | ホームの Duet 列で「＋ 連携」を選び、同じ行の Claude アカウントでログインします。 | WebView2 と Duet の週間額が表示される契約。Claude アプリを閉じても自動確認します。 |
 
 どちらも「保存して再確認」を押すと設定が反映されます。Sessions は通知領域にしまっておけます。
 
@@ -164,16 +166,23 @@ CLI で取得できない場合は、対応する statusLine や直近の Claude
 
 #### Claude Duet のクレジットを見る
 
-1. 「AI をつなぐ」で Claude Code と **「Duet クレジット（この PC）」** をオンにし、「保存して再確認」を押します。「取得できない時は Web で補完」とは別の設定です。
-2. Windows の公式 Claude デスクトップアプリ（ストア版・日本語）のメイン画面で、サイドバーの「使用量」→「すべて表示：設定の使用状況」を選びます。
-3. **「設定」→「使用量」のパネルを開いたまま、Claude を最小化できます。** ブラウザーのタブは不要です。検証した PC では、最小化中も週間と 24 時間の両方の金額を読み取れました。
-4. ホームの表では各ページの 01 のすぐ下に、この PC の Duet が帯で表示されます。「残量」で残り、「使用率」で使用済みのクレジットを確認できます。週間と 24 時間は期間が重なるので合算しません。「内容を隠す」がオンの間は Duet の行も隠れます。01 に別の Claude を登録しても、この帯にはデスクトップアプリなどで確認したアカウントの値が出ます。
+1. ホームで「残量」か「使用率」を選びます。Claude Code の右の **Duet 列** の 01～10 から **「＋ 連携」** を押します。通常の Claude Code のログインとは別の接続です。Duet だけの連携もできます。
+2. アプリ内の Claude 公式サイトに、この行と同じアカウント・組織でログインします。Google 認証が使えない場合はメール認証をお試しください。ログイン後に会話画面に移動したままなら「使用量を開く」を押します。
+3. 残高とアカウントを確認して **「この行に連携する」** を押します。画面と CLI の両方でメールアドレスが分かるときは、違うアドレスを拒否します。確認できない場合や同じメールで複数の組織がある場合は、自分で表示を確認してください。
+4. 連携が完了すると、Claude デスクトップアプリや外部ブラウザーを閉じても、Sessions の起動中は通知領域で約 5 分ごとに 1 件ずつ確認します。マスにカーソルを置くと金額とリセット時刻が分かります。クリックすると再確認、再ログイン、連携解除ができます。
+5. 「残量」で残り、「使用率」で使用済みのドル額を表示します。週間と 24 時間は重なるので合算しません。週間のみを確認できた場合の 24 時間欄は「—」です。請求額や購入した追加利用枠、メンバーへの共有には含めません。「内容を隠す」で非表示にできます。
 
-**更新のしくみ**　Windows のアクセシビリティ機能で、週間と 24 時間の使用量・上限・バー・リセットの表示を定期的に照合します。Claude 側の表示が変わるまで、利用分の反映が遅れることがあります。表示時刻は Sessions が画面を確認した時刻です。
+**対象となる特典**　[Anthropic の 12 月の Duet 特典の条件](https://support.claude.com/en/articles/18709048-claude-duet-promotional-credit-december-offer)では、アカウントが複数あっても対象は 1 人 1 件です。24 時間の上限が設定されない場合があります。連携で特典や契約は増えません。専用の Duet クレジットが表示されない契約、期間終了後、未対応の言語・表示形式では金額を取得できません。
 
-**読み取れないとき**　デスクトップアプリで両方の枠を確認できない場合、Chrome / Edge で開いている日本語の [Claude の「使用量」](https://claude.ai/settings/usage)からも確認します。こちらを使う場合は、対象タブを選び、ブラウザーを最小化せずに表示してください。[24 時間の上限がないアカウント](https://support.claude.com/en/articles/18709048-claude-duet-promotional-credit-december-offer)など、片方の枠しか出ない場合は新しい値を取得できません。
+**仕組みと保存**　[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) が必要です。行ごとに Windows ユーザー専用の保存先を作り、WebView2 がログイン状態を管理します。Sessions は他のブラウザーや CLI の認証情報をコピーしません。公式サイトにログインして表示された設定画面のアカウントを連携時に照合し、更新時は [使用量](https://claude.ai/settings/usage) の Duet 欄を非表示で読み込みます。日本語と英語の表示に対応します。画面構成の変更、追加の本人確認やアクセス制限があると自動更新できないことがあります。
 
-**両方を閉じたとき**　確認時刻を付けた前回値を最長 12 時間表示します。週間または 24 時間のどちらかのリセットが先に来れば、その時点で表示を終えます。有効な記録がない場合は「取得待ち」になります。前回値はこの PC の Windows ユーザーごとに暗号化して保存します。「Duet クレジット（この PC）」をオフにして保存すると削除されます。Duet の数値は請求・支払い集計やメンバー共有に含めません。
+**連携を外すとき**　対応する Duet のマスを選択して「連携を解除」を押します。この PC の専用の保存先と直近の記録を削除します。他サービスや契約、Claude Code のログインは維持します。ファイルが使用中の場合は次回起動時にも削除を再試行します。Claude Code の接続を入れ替えたときは Duet のマスで再連携してください。別の行には自動で移しません。
+
+**前回値**　取得が止まったときは「前回」と表示し、次のリセットまたは最長 12 時間で金額を隠します。記録と接続先の識別情報は Windows ユーザーごとに暗号化して保存します。表示時刻は Sessions が確認した時刻です。
+
+**従来の「PC の Duet」**　「AI をつなぐ」の「Duet クレジット（この PC）」は別の設定です。01 の専用接続がないときは、従来どおり Claude アプリの「設定 → 使用量」または Chrome / Edge の日本語の使用量表示で、週間と 24 時間の両方を確認して帯に表示できます。アカウント別の列には転記しません。設定をオフにするとこの PC 用の前回値を消します。各行の専用接続はホームで個別に解除します。
+
+**検証範囲**　実際の WebView2 と架空の利用状況で 10 件の独立した取得・再起動後の復元、週のみの表示、再取得と解除を確認しました。実サイトでは未ログイン状態からログイン画面への到達を確認しました。実契約 10 件の同時接続と長期のログイン維持は未検証です。
 
 ### 共同依頼と引き継ぎ
 
@@ -304,7 +313,7 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 1. 「AI をつなぐ」を開き、確認したいサービスを選びます。新規の外部連携は初期状態でオフです。サービスによって CLI、アプリ、ブラウザー、API キーなどが必要です。Codex はローカルに記録された枠を自動で表示します。
 2. Claude Code、Grok Build、Kimi Code、Antigravity は各 CLI に普段のアカウントでログインします。初回確認がある場合、連携用の空フォルダーだけを確認してください。各社の認証コードやパスワードを第三者に渡さないでください。
-3. Sakana は[残量キーを設定](#sakana-の残量キーを設定する)します。キーを登録せずに使う場合は「請求画面を開く」から「請求」の概要を表示します。[Claude Duet](#claude-duet-のクレジットを見る) は Claude デスクトップアプリの「使用量」を開いてください。
+3. Sakana は[残量キーを設定](#sakana-の残量キーを設定する)します。キーを登録せずに使う場合は「請求画面を開く」から「請求」の概要を表示します。[Claude Duet](#claude-duet-のクレジットを見る) はホームの Duet 列で各行に連携します。
 4. 「保存して再確認」を押します。会話は 10 秒ごと、CLI の残量は約 10 分ごと、Sakana は API で約 1 分ごと、キー未登録なら Console の画面で約 30 秒ごとに確認します。ログインやフォルダー確認待ちは約 1 分後に再試行します。F5 または「更新」でも再取得できます。CLI への連続照会は通常 25 秒間抑制します。
 5. チェックを外して保存すると自動取得を停止します。実行中の取得は終了まで続く場合があります。各 CLI のログインや信頼の設定は変わりません。
 
@@ -354,7 +363,7 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 | --- | --- | --- |
 | Codex | ローカル履歴の利用率から計算した時間枠ごとの残り％とリセット日時 | 記録がない、または古い場合は未取得です。 |
 | Claude Code | `/usage` のセッション、全モデル、モデル別の各枠。ホームでは Opus と Fable / Mythos を区別します。 | CLI が利用できないときは任意の statusLine または直近 16 分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
-| Claude Duet | Claude デスクトップアプリの「使用量」から週間・24 時間のクレジットを確認します。最小化できます。 | [日本語の「使用量」パネル](#claude-duet-のクレジットを見る)で両方の枠を確認します。Chrome / Edge の表示も使えます。どちらも閉じると期限付きの前回値を表示します。 |
+| [Claude Duet](#claude-duet-のクレジットを見る) | ホームの Duet 列で「＋ 連携」を選び、同じ行の Claude アカウントでログインします。 | WebView2 と Duet の週間額が表示される契約。Claude アプリを閉じても自動確認します。 |
 | Grok | Grok Build の `/usage` に表示された週間・月間などの契約枠。会話ごとの文脈残量は表に別表示します。 | ログインとプランを確認してください。チーム管理の枠や金額だけの表示などは非対応です。 |
 | Kimi | Kimi Code の `/usage` で確認した5時間・週間・月間のうち、表示された枠のみ。 | アプリの会話容量と契約残量は別々に判定します。 |
 | Antigravity | Gemini と Claude/GPT の各グループで取得できた残量とリセット予定。 | 公式 CLI のバージョン、契約、認証を確認してください。 |
@@ -404,7 +413,9 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.6.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
+
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.7.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 

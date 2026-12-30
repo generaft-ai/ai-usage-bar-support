@@ -8,11 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13.6
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13.7
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.6/AI-Usage-Bar-Sessions-0.2.0-beta.13.6.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.6) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.7/AI-Usage-Bar-Sessions-0.2.0-beta.13.7.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.7) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**「＋」からログインして残量を自動更新**　ホームの各 AI の 02〜10 で「＋」を押して公式画面で許可します。01 も「＋ ログイン」から変更できます。[必要な公式ツールと連携の条件](SESSIONS.md#自分のアカウントを-10-件まで並べる)をご覧ください。Duet の週間・24 時間のクレジットは 01 のすぐ下に表示します。
+**「＋」からログインして残量を自動更新**　ホームの各 AI の 02〜10 で「＋」を押して公式画面で許可します。01 も「＋ ログイン」から変更できます。[必要な公式ツールと連携の条件](SESSIONS.md#自分のアカウントを-10-件まで並べる)をご覧ください。[Duet の残高](SESSIONS.md#claude-duet-のクレジットを見る) は Claude Code の右の「＋ 連携」で 01～10 に登録できます。初回は各行で Claude Web にログインします。以後は Claude アプリを閉じても自動で確認します。DLL を含めて ZIP をすべて展開してください。
 
 **ブラウザーを閉じて残量を確認するには**　[Claude Duet](SESSIONS.md#claude-duet-のクレジットを見る) は Windows の Claude アプリで「設定 → 使用量」を開き、そのまま最小化します。[Sakana](SESSIONS.md#sakana-の残量キーを設定する) は本人の API キーを「AI をつなぐ」で登録すると、Console を終了しても約 1 分ごとに照会します。キー自体には有料の実行権限が付く場合があります。残量の確認で AI へ質問は送りません。
 
