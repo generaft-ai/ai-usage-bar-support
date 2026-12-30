@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyInformationalVersion("0.2.0-beta.14.1")]
+[assembly: AssemblyInformationalVersion("0.2.0-beta.15")]
 namespace UsageSessions
 {
     internal static class Program
@@ -185,7 +185,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  0.2.0-beta.14.1  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  0.2.0-beta.15  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -348,8 +348,11 @@ namespace UsageSessions
             Reveal();
             if(pageName=="main")return;
             if(InPage)return;
+            OpenTaskPage(pageName);
+        }
+        void OpenTaskPage(string pageName){
             if(pageName=="board"){if(!mask.Checked)railItems[0].Focus();else mask.Focus();return;}
-            if(mask.Checked){Inside.Say(this,"作業内容の表示には「内容を隠す」を解除してください。","作業ツール");return;}
+            if(mask.Checked && pageName!="notice"){Inside.Say(this,"作業内容の表示には「内容を隠す」を解除してください。","作業ツール");return;}
             try{
                 if((pageName=="handoff" || pageName=="memo") && SelectedTasks().Count!=1){Inside.Say(this,"タスクを1件だけ選択してください。");return;}
                 if(pageName=="memo"){using(var f=new ProgressMemo(SelectedTasks().Single()))Inside.Show(f,this);}

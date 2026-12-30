@@ -1,10 +1,36 @@
-# AI Usage Bar Sessions 0.2.0-beta.14.1
+# AI Usage Bar Sessions 0.2.0-beta.15
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.14.1/AI-Usage-Bar-Sessions-0.2.0-beta.14.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.14.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.15/AI-Usage-Bar-Sessions-0.2.0-beta.15.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.15) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
 ![画面例。名前・残量・作業などはすべて架空のデータです](sessions-example.png)
+
+## はじめてガイドで練習する
+
+1. ホーム右上の **はじめてガイド** を押します。F1 キーでも開けます。
+2. **順番にやってみる** で、使う AI を選ぶところから始めます。青いボタンでその画面を開けます。「戻る」で同じ手順に戻ります。ログインなどでは公式の画面に移る場合があります。
+3. ステップ 3 では、例文を使って質問する練習ができます。「送信内容を確認」を押しても **練習では質問を送信しません**。本当に質問するときは、ホームに戻って左上の「AI に頼む」を使います。各社の利用枠や料金が適用されます。
+4. 確認できたら「できた！ 次へ」を押します。ひとりで使うときは招待を飛ばして構いません。各ステップの印は自分で付けたり外したりできます。選んだ手順と印だけを、この PC の guide-v1.txt に記録します。設定済みかどうかの自動判定ではありません。
+
+### アプリの設定を頼む
+
+ガイドの **AI に頼む** を押します。ホームの「AI に頼む」からは **このアプリの設定を頼む** を選びます。普通の依頼文はそのまま残せます。設定の例を押すか、短いお願いを 1 つ書いて「AI に頼む」を押します。
+
+| お願いの例 | できること |
+| --- | --- |
+| 夜9時から朝7時まで静かにして | お知らせを休む時間を指定する。時刻は 1 時間ごとです |
+| 残り20%で教えて | 残量のお知らせをオンにし、目安を 20% にする。1〜99% を指定できます |
+| 終わったら教えて | 作業が終わったときのお知らせをオンにする |
+| ミニ表示を一番手前にして | 次にミニ表示を開いたとき、他の画面より前に置く |
+| Kimi をつないで | その AI の残量の自動確認だけをオンにする。Claude Code、Grok、Antigravity、Sakana も選べます。Codex は自動です |
+| 作業中だけ見せて | 一覧の絞り込みを変える。「すべて」で戻せます |
+
+- 内容を読んで「この設定にする」を押したときだけ設定が変わります。ガイドを閉じる前なら「直前の設定を元に戻す」で最後の変更を取り消せます。既に行った残量の照会や後から変えた設定は取り消せません。通知全体をオンにすると、選んである他の通知も届きます。
+- 自動確認をオンにしても、各社の契約・ログイン・公式ツールが必要な場合があります。接続できないときは「AI をつなぐ」を開きます。ログイン、同意、メール送信、共有、実際の AI への依頼をガイドが代行することはありません。
+- 定型の言い方と例のボタンは追加の AI なしで使えます。「迷ったら、この PC の AI も使う」がオンの場合、わからない言い方は、お願いの文だけをこの PC の Ollama（127.0.0.1、ポート 11434）で動く qwen3.5:4b に渡します。AI が返せるのは決められた候補 1 つだけです。答えが違うときは実行せずに書き直してください。起動に時間がかかる場合は「やめる」で中止するか、少し待ってから再度押してください。
+- このアプリは設定の相談内容を保存しません。個人情報や秘密は入力しないでください。Ollama 側のログや設定は利用者の管理です。AI の自動導入やクラウドへの切り替えはしません。ローカル AI は任意で、追加の API 契約は不要です。利用時のメモリ、電力、モデルの導入は利用者負担です。
+- **機能を探す** からも、過去の会話、作ったファイル、料金、メンバーの管理など 20 個の機能を開けます。
 
 ## beta.14.1 の変更点
 
@@ -429,7 +455,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.14.1.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v0.2.0-beta.14.1/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.15.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v0.2.0-beta.15/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 

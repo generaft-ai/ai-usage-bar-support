@@ -4,19 +4,14 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 namespace UsageSessions {
- internal sealed class GettingStarted:ShareForm {
-    readonly TextBox filter;
-    readonly Panel results;
-    readonly Label empty;
+ internal sealed partial class GettingStarted:ShareForm {
     readonly List<Button> choices=new List<Button>();
     internal string Destination="";
-    internal GettingStarted():base("はじめてガイド",808,514){
-        L("何をしたいですか？",24,14,520,40,Heading);
-        L("下から選ぶと、その機能が開きます。迷ったら左上の「戻る」で戻れます。",25,55,749,28);
-        L("機能を探す",25,92,107,33,Strong);
-        filter=Add(new TextBox{MaxLength=48},141,96,485,29,"機能や目的を入力");
-        B("全部見る",638,91,143,()=>{filter.Clear();filter.Focus();});
-        results=Add(new Panel{AutoScroll=true,BackColor=Paper},18,142,774,334);
+    void BuildDirectory(){
+        L("言葉で探す",24,76,108,34,Strong);
+        filter=Add(new TextBox{MaxLength=48},143,80,491,29,"機能や目的を入力");
+        B("全部見る",650,74,166,()=>{filter.Clear();filter.Focus();});
+        results=Add(new Panel{AutoScroll=true,BackColor=Paper},20,121,799,360);
         AddOption("connect","最初に AI をつなぐ","使っている AI を選んで「保存して再確認」を押します。","連携 ログイン 残量 接続","link");
         AddOption("new","AI に仕事を頼む","例文から始められます。送る前に内容を確認します。","依頼 共同 タスク 新規 テンプレート","plus");
         AddOption("forecast","あとどのくらい使えるか見る","残りの割合と次の回復予定を AI ごとに確認します。","制限 使用量 予測 Claude Fable","meter");
@@ -40,14 +35,14 @@ namespace UsageSessions {
         empty=new Label{Text="見つかりません。「全部見る」を押してみてください。",ForeColor=Muted,TextAlign=ContentAlignment.MiddleCenter};
         empty.SetBounds(0,D(40),D(740),D(64));results.Controls.Add(empty);
         filter.TextChanged+=delegate{FindItems();};
-        L("AI を使うと、各サービスの利用枠を消費したり、料金がかかったりすることがあります。",25,480,753,26);
+
         FindItems();
     }
     void AddOption(string id,string text,string hint,string tags,string icon){
         var button=new PaintedButton{Text=text,ForeColor=Ink,BackColor=PaintKit.Pale,Symbol=icon,Font=Strong,
             AccessibleName=text,AccessibleDescription=hint,Tag=new[]{id,text,hint,tags}};
         var info=new Label{Text=hint,Font=Small,ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft,Cursor=Cursors.Hand};
-        button.Click+=delegate{Destination=id;DialogResult=DialogResult.OK;};
+        button.Click+=delegate{Launch(id);};
         info.Click+=delegate{button.PerformClick();};
         choices.Add(button);results.Controls.Add(button);results.Controls.Add(info);
     }
@@ -91,18 +86,6 @@ namespace UsageSessions {
     void Pick(string v){Choice=v;DialogResult=DialogResult.OK;}
  }
  internal sealed partial class Window {
-    void OpenGuide(){
-        string target;
-        using(var p=new GettingStarted()){
-            if(Inside.Show(p,this)!=DialogResult.OK)return;
-            target=p.Destination;
-        }
-        if(target=="how"){
-            Inside.Say(this,"1. ホームで作業を選びます。複数選ぶときは Ctrl を押しながらクリックします。\n\n2. 下の「メモする」で続きを書けます。「別の AI に渡す」を押すと、引き継ぎの下書きができます。\n\n3. 整理するには「完了にする」か「ほかの操作」を押します。元の会話は消えません。","作業を整理する");return;
-        }
-        if(target=="alert" && !mask.Checked){ResetFilters();mode.SelectedIndex=1;filterShown=true;LayoutUi();return;}
-        if(target!="")GoTo(target);
-    }
     void ChooseAction(){
         var selected=SelectedTasks();if(selected.Count==0)return;
         using(var p=new MoreTaskActions(selected)){

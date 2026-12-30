@@ -14,7 +14,7 @@ for (const key of ['navTitles','navIcons']) assert.equal(list(key).length,ids.le
 assert.equal(new Set(ids).size,ids.length);
 const guide=[...code.EasyTools.matchAll(/\bAddOption\("([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(guide).size,guide.length);
-const match = code.Home + code.EasyTools + code.Window;
+const match = code.Home + code.EasyTools + code.Window + code.GuideActions;
 for (const id of new Set([...ids,...guide])) {
   assert.match(match,new RegExp('(?:case\\s+|(?:target|id|pageName)\\s*==\\s*)"'+id+'"'),'no destination for '+id);
 }
@@ -24,3 +24,20 @@ assert.match(code.Inside,/new LocalPicker\(picker\)/);
 assert.match(code.Studio,/FormClosing.*draft\.Modified/);
 assert.match(code.Continuity,/box\.Text!=original/);
 console.log('Single-window route checks passed for '+ids.length+' navigation entries and '+guide.length+' guide entries.');
+
+const lessons=[...code.GuideLessons.matchAll(/new GuideLesson\("([^"]+)"/g)].map(m=>m[1]);
+assert.equal(lessons.length,10);
+assert.equal(new Set(lessons).size,lessons.length);
+for (const id of [...guide,...lessons]) {
+  assert.match(code.GuideActions,new RegExp('case "'+id+'"'),'missing guide action '+id);
+}
+const prepare=code.Studio.split('void Prepare(){')[1].split('internal static bool Review(')[0];
+assert.match(prepare,/if\(practice\)\{[^{}]*return;\s*\}/);
+assert.ok(prepare.indexOf('if(practice)')<prepare.indexOf('if(Review('));
+for(const part of [code.Guide,code.GuideActions,code.GuideIntent,code.GuideLocalAI]){
+  assert.doesNotMatch(part,/Dispatch\.Queue|Process\.Start|SendKeys|MailApp\.sendEmail/);
+}
+assert.match(code.GuideLocalAI,/127\.0\.0\.1:11434/);
+assert.match(code.GuideLocalAI,/AllowAutoRedirect=false/);
+assert.match(code.GuideLocalAI,/req\.Proxy=null/);
+console.log('Guided walkthrough, practice and allowed action routes passed.');

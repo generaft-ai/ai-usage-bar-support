@@ -40,7 +40,7 @@ namespace UsageSessions {
             railItems.Add(btn);rail.Controls.Add(btn);tips.SetToolTip(btn,navTitles[i]);
         }
         tips.SetToolTip(railItems.Last(),"ログイン不要の任意フォームを開きます。改善のため非公開で保存されます。");
-        tips.SetToolTip(railItems[0],"AI にお願いする内容と送り先を選びます。Ctrl + N");
+        tips.SetToolTip(railItems[0],"仕事の依頼や、このアプリの設定を頼めます。Ctrl + N");
         rail.Paint+=PaintRail;home.Paint+=PaintHome;
         title.Text="ホーム";title.Font=big;
         title.ForeColor=ink;title.BackColor=subtitle.BackColor=mask.BackColor=pale;
@@ -173,6 +173,9 @@ namespace UsageSessions {
         using(var p=new PromptCenter(()=>data,false,false,person,ai,month))Inside.Show(p,this);
     }
     void GoTo(string id){
+        if(id=="new" && InPage && pages.Peek().Editor is GettingStarted){
+            ((GettingStarted)pages.Peek().Editor).AskHere();return;
+        }
         if(InPage){if(id==currentSection && id!="home")return;ReturnThen(()=>GoTo(id));return;}
         if(id=="home"){filterShown=false;ResetFilters();LayoutUi();return;}
         if(mask.Checked && id!="guide" && id!="feedback" && id!="connect" && id!="forecast" && id!="notice"){
