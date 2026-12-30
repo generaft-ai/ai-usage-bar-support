@@ -1,6 +1,6 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.4/AI-Usage-Bar-Sessions-0.2.0-beta.13.4.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.5/AI-Usage-Bar-Sessions-0.2.0-beta.13.5.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.5) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
@@ -50,6 +50,8 @@
 「メンバーを招待」→「相手を招待する」で相手の名前（ニックネーム可）とメールアドレスを入力し、「招待メールを送る」を押します。送信元と宛先を確認し、確認画面で許可すると **その宛先に 1 通送信します。** 受信箱への到達は保証されません。「送信要確認」の場合は重複送信を避けるため、相手に到着を確認してから再発行してください。
 
 「共有の管理」で状態を確認できます。招待して相手の利用状況を受け取る側には「相手 → 自分」、招待を受けて自分の情報を送る側には「自分 → 相手」と表示されます。許諾後は、受け取る人のホームの「AI の利用状況」に反映されます。メンバーの名前や数値を押すと内訳を確認できます。
+
+**自分の追加アカウント**　ホームの 02～10 に登録した残量、行の表示名、取得先やキーは相手に送りません。残量の共有は、01 のうち本人が許諾した AI の利用枠に限ります。
 
 | 共有項目 | 相手に渡る範囲 |
 | --- | --- |

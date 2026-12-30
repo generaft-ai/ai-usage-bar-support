@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.13.4
+# AI Usage Bar Sessions 0.2.0-beta.13.5
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.4/AI-Usage-Bar-Sessions-0.2.0-beta.13.4.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.5/AI-Usage-Bar-Sessions-0.2.0-beta.13.5.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.5) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -26,9 +26,44 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 ### 自分の残量と作業を見る
 
 1. **残量を調べる**　上の表で AI の名前を押すと、その AI の利用枠と回復予定を確認できます。未取得の場合は左の「AI をつなぐ」で取得先を選びます。サービスによって専用アプリやログインが必要です。
-2. **作業を探す**　自分の残量の数字を押すと、その AI の作業だけが下に並びます。同じ数字をもう一度押すと解除できます。「作業中」「要確認」「待機」「完了」や「この一覧で探す」（Ctrl+F）も使えます。「すべて」で一覧の条件をリセットします。
+2. **作業を探す**　自分の 01 行目で残量の数字を押すと、その AI の作業だけが下に並びます。同じ数字をもう一度押すと解除できます。「作業中」「要確認」「待機」「完了」や「この一覧で探す」（Ctrl+F）も使えます。「すべて」で一覧の条件をリセットします。
 3. **作業を確認する**　行を選んで「詳細を見る」か Enter を押します。下の「メモする」「完了にする」「別の AI に渡す」から次の操作を選べます。「ほかの操作」でプロジェクトを設定できます。このアプリから送った仕事の停止・再開もここから行います。Ctrl または Shift で複数行を選べます。更新で並びが変わっても、表示中の同じ会話を選んだままにします。
 4. **別の場所も探す**　過去の会話をまとめて探すには「会話を探す」（Ctrl+Shift+F）、保存先を探すには「作ったファイル」を選びます。画面が狭くて列が見えない場合も「詳細を見る」で内容を読めます。
+
+### 自分のアカウントを 10 件まで並べる
+
+ホームで「残量」か「使用率」を選びます。**列が AI、行が自分のアカウント番号**です。01 は従来の連携先で、02～10 に各 AI の別アカウントを追加できます。メンバーの招待は不要です。
+
+1. 例として、2 つ目の Codex を追加するには、Codex 列の 02 の空きマスを押します。表の上に「＋ 自分のAI」が表示されているときは、そこからも追加できます。
+2. 「残量の取得方法」を選び、下表の内容を設定します。「行の表示名」は任意で、同じ行の全 AI に共通です。用途などで 14 文字以内の名前を付けられます。
+3. **「保存してホームへ」** を押します。変更するときは同じマスを押します。「この AI の登録を外す」で、そのマスだけを空にできます。元のファイルや契約は残ります。
+
+「全枠」では幅に応じて要点を表示します。マスにマウスを重ねると、取得できた各枠の残量と記録時刻を確認できます。期間を「5時間」「週間」「月間」に絞ると、同じ期間の枠を比べられます。「内容を隠す」で追加分も隠れます。
+
+| 対象 | 残量の取得方法 | 用意するもの |
+| --- | --- | --- |
+| 全 AI | 残りの割合を入力 | 枠の名前と**残り**の割合（0～100%）。「2」にチェックすると 2 枠目を追加できます。 |
+| 全 AI | 自動 ・ JSON ファイル | 別のツールがこの PC で更新するアカウント専用の残量ファイル。下に例があります。 |
+| Codex | 自動 ・ Codex の履歴 | このアカウント専用の Codex ホーム。中に `sessions` があるフォルダーを選びます。新しい記録に含まれる利用枠を読みます。 |
+| Claude Code | 自動 ・ Claude の履歴 | 別の Claude アプリの `plan-usage-history.json` がある専用フォルダー。直近 16 分以内の履歴にある 5 時間・7 日の枠が対象です。 |
+| Sakana | 自動 ・ 残量キー | そのアカウントの API キー。残量の照会だけに使います。キー自体には有料の処理を行う権限がある場合があります。 |
+
+**追加用 JSON の例**　通常の `feeds` フォルダーの外に、AI・アカウントごとに別の UTF-8 の `.json` ファイルを置きます（64 KiB 以内、最大 32 枠）。`provider` は列の AI 名に合わせます。例は架空の値です。`updatedAt` を実際に残量を確認した日時に置き換えてください。認証情報や会話本文は入れません。
+
+```json
+{
+  "provider": "Kimi",
+  "updatedAt": "2026-01-12T09:00:00+09:00",
+  "quotas": [
+    {"label": "5時間", "remaining": 74},
+    {"label": "週間", "remaining": 60, "resetAt": "2026-01-12T18:00:00+09:00"}
+  ]
+}
+```
+
+手入力と JSON は、リセット日時がないと 30 分、指定すると次のリセットまで（最長 24 時間）表示します。手入力では保存時刻、JSON では `updatedAt` が起点です。
+
+**追加分はこの PC のホーム専用です。** 登録内容は Windows ユーザーごとに暗号化して保存します。02～10 の残量は共有、料金集計、AI への依頼には使いません。「今月の会話」「支払済み」「プラン」の自分の欄は従来の 01 の範囲です。アプリはアカウントの発行や切り替えを行いません。取得先が本人のどの契約かは自動判別できないため、別々の記録やキーを選んでください。
 
 ### ブラウザーを閉じて残量を見る
 
@@ -346,7 +381,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.4.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.5.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
