@@ -9,7 +9,7 @@ namespace UsageSessions {
 
         internal static readonly GuideLesson[] All={
             new GuideLesson("connect","使う AI をつなごう",
-                "使っている AI にチェックを入れて「保存して再確認」を押そう。Codex は自動で調べるよ。",
+                "会社の Copilot や Gemini は上のボタンから。ほかの AI はチェックを入れて「保存して再確認」を押そう。",
                 "AI を選ぶ","使いたい AI の名前は見つかった？"),
             new GuideLesson("forecast","あとどれくらい使える？",
                 "AI の名前を探して「残量」を見よう。50% ならあと半分。「連携待ち」なら、まだ残りがわからないよ。",

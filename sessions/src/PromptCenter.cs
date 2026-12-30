@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace UsageSessions
 {
-    internal sealed class PromptCenter : ShareForm
+    internal sealed partial class PromptCenter : ShareForm
     {
         sealed class Item
         {
@@ -45,6 +45,7 @@ namespace UsageSessions
         }
         internal PromptCenter(Func<Snapshot> get,bool hidden=false,bool startAdd=false,string initialMember=null,string targetAI=null,string targetMonth=null):base("共有した記録  |  AI Usage Bar Sessions",1060,684)
         {
+            SuspendLayout();
             getData=get;initialAI=targetAI;
             L("共有した記録",22,13,240,36,Heading);
             L("共有された内容だけを、この PC の現地時刻で表示します。",22,51,500,25);
@@ -67,6 +68,8 @@ namespace UsageSessions
             search=Add(new TextBox{MaxLength=120},705,91,238,27,"本文・表示名を検索");
             refresh=B("更新",952,87,86,Reload);
             table=Table("共有されたプロンプトと観測記録",246,124,792,289,new[]{"送信・観測・登録日時","メンバー","AI","種別","内容"},new[]{175,114,115,80,0});
+            table.VirtualMode=true;
+            table.CellValueNeeded+=HistoryCell;
             count=L("",246,416,770,28);
             detail=L("内容",246,446,784,28,Strong);
             preview=BodyBox("共有された内容の全文",246,478,792,136);
@@ -78,12 +81,18 @@ namespace UsageSessions
             foreach(var b in new[]{provider,kind,period})b.SelectedIndexChanged+=delegate{if(!loading)Filter();};
             table.CurrentCellChanged+=delegate{if(!loading)Preview();};
             search.TextChanged+=delegate{if(!loading)Filter();};
-            mask.CheckedChanged+=delegate{members.Invalidate();search.Clear();search.Enabled=!mask.Checked;Filter();};
+            mask.CheckedChanged+=delegate{
+                members.Invalidate();
+                loading=true;
+                try{search.Clear();search.Enabled=!mask.Checked;}finally{loading=false;}
+                Filter();
+            };
             search.Enabled=!hidden;
             timer.Tick+=delegate{Reload();};
             Shown+=delegate{ReadSettings(initialMember);timer.Start();if(startAdd && !invalid)Setup(null,false);};
             KeyPreview=true;
             KeyDown+=delegate(object o,KeyEventArgs e){if(e.KeyCode==Keys.F5)Reload();if(e.KeyCode==Keys.Escape)Close();};
+            ResumeLayout(true);
         }
         Peer Selected {get{return members.SelectedIndex>0 && members.SelectedIndex<=peers.Count?peers[members.SelectedIndex-1]:null;}}
         void Draw(object sender,DrawItemEventArgs e)
@@ -250,11 +259,32 @@ namespace UsageSessions
                 (view.Errors==0?"   ・   表示名と日時は送信者を証明しません。":"   ・   読み取れない記録や上限超過があります。");
             Filter();
         }
-        Item Current {get{return table.CurrentRow==null || table.CurrentRow.Index>=shown.Count?null:shown[table.CurrentRow.Index];}}
+        Item Current {get{int i=table.CurrentCellAddress.Y;return i<0 || i>=shown.Count?null:shown[i];}}
+        // Only format visible records. Never retain an unmasked copy in a grid cell.
+        void HistoryCell(object sender,DataGridViewCellValueEventArgs e)
+        {
+            if(e.RowIndex<0 || e.RowIndex>=shown.Count)return;
+            var row=shown[e.RowIndex];
+            switch(e.ColumnIndex){
+                case 0:e.Value=Date(row.Entry);break;
+                case 1:e.Value=mask.Checked?"—":row.Person;break;
+                case 2:e.Value=row.Entry.Provider;break;
+                case 3:e.Value=Kind(row.Entry);break;
+                case 4:e.Value=mask.Checked?"非表示":Summary(row.Entry.Text);break;
+            }
+        }
         static bool Same(Item a,Item b)
         {
             return a!=null && b!=null && a.Person==b.Person && a.Entry.Provider==b.Entry.Provider && a.Entry.Kind==b.Entry.Kind &&
                 a.Entry.Utc==b.Entry.Utc && a.Entry.Text==b.Entry.Text;
+        }
+        static bool Matches(Item item,string query,bool phrase)
+        {
+            // Preserve matches across the separator between a person's label and text.
+            if(query.Length==0)return true;
+            if(phrase)return (item.Person+" "+item.Entry.Text).IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0;
+            return item.Person.IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0 ||
+                item.Entry.Text.IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0;
         }
         void Filter()
         {
@@ -270,24 +300,32 @@ namespace UsageSessions
                 !person.Enabled?"停止中です。設定から受け取りを再開できます。":
                 person.Folder==""?"返信で届いたファイルか専用の共有フォルダーを設定してください。":
                 "元の共有ファイルが削除されると、次回確認時に表示から外れます。";
-            var start=period.SelectedIndex==0?DateTime.MinValue:DateTime.Today.AddDays(period.SelectedIndex==1?0:period.SelectedIndex==2?-6:-29);
+            int range=period.SelectedIndex;
+            var start=range==0?DateTime.MinValue:DateTime.Today.AddDays(range==1?0:range==2?-6:-29);
+            string month=range==4?period.Text:null;
+            string ai=provider.SelectedIndex<=0?null:provider.Text;
+            string type=kind.SelectedIndex==0?null:kind.Text;
             string q=search.Text.Trim();
+            bool phrase=q.Contains(" ");
             string selectedName=PersonName;
-            shown=view.Entries.Where(m=>(selectedName==null || m.Person==selectedName) && (provider.SelectedIndex<=0 || m.Entry.Provider==provider.Text)
-                && (kind.SelectedIndex==0 || Kind(m.Entry)==kind.Text) &&
-                (period.SelectedIndex==4?TargetMonth(m.Entry)==period.Text:m.Entry.Utc.ToLocalTime()>=start) &&
-                (q=="" || (m.Person+" "+m.Entry.Text).IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)).ToList();
+            shown=view.Entries.Where(m=>(selectedName==null || m.Person==selectedName) && (ai==null || m.Entry.Provider==ai)
+                && (type==null || Kind(m.Entry)==type) &&
+                (range==0 || (month!=null?TargetMonth(m.Entry)==month:m.Entry.Utc.ToLocalTime()>=start)) &&
+                Matches(m,q,phrase)).ToList();
             int top=table.FirstDisplayedScrollingRowIndex;
             table.SuspendLayout();
-            table.Rows.Clear();
-            foreach(var m in shown)table.Rows.Add(Date(m.Entry),mask.Checked?"—":m.Person,m.Entry.Provider,Kind(m.Entry),mask.Checked?"非表示":Summary(m.Entry.Text));
-            if(shown.Count!=0)
-            {
-                int index=shown.FindIndex(i=>Same(i,old));
-                table.CurrentCell=table[0,Math.Max(0,index)];
-                if(index>=0 && top>0 && top<shown.Count)table.FirstDisplayedScrollingRowIndex=top;
-            }
-            table.ResumeLayout();
+            try{
+                if(table.RowCount-shown.Count>128)table.Rows.Clear();
+                if(table.RowCount!=shown.Count)table.RowCount=shown.Count;
+                if(shown.Count!=0){
+                    int index=old==null?-1:shown.FindIndex(i=>Same(i,old));
+                    int target=Math.Max(0,index);
+                    if(table.CurrentCellAddress.Y!=target)table.CurrentCell=table[0,target];
+                    if(index<0)top=0;
+                    if(top>=0 && top<shown.Count && top!=table.FirstDisplayedScrollingRowIndex)table.FirstDisplayedScrollingRowIndex=top;
+                }
+                table.Invalidate();
+            }finally{table.ResumeLayout();}
             count.Text="表示 "+shown.Count.ToString("N0")+" / "+view.Entries.Count.ToString("N0")+" 件     ・     新しい順     ・     送信文は送信日時、会話数・料金は集計・登録日時";
             loading=false;Preview();
         }

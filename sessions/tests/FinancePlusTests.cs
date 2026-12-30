@@ -82,6 +82,19 @@ namespace UsageSessions
             Func<SpendLine> line=()=>report().Single(x=>x.Entry.Mine && x.Entry.Provider=="Codex");
             var item=line();
             Test(item.Done==1 && item.Entry.Activity.Count==2 && item.Low && !item.Duplicate);
+            var history=new Snapshot();
+            // First item wins ties. A later update moves a record to a new month.
+            history.Rows.Add(new Row{Provider="Codex",Id="one",Utc=stamp,State="完了"});
+            history.Rows.Add(new Row{Provider="Codex",Id="one",Utc=stamp,State="待機"});
+            history.Rows.Add(new Row{Provider="Codex",Id="two",Utc=stamp,State="完了"});
+            history.Rows.Add(new Row{Provider="Codex",Id="two",Utc=stamp.AddMonths(1),State="待機"});
+            history.Rows.Add(new Row{Provider="Codex",Id="three",Utc=stamp.AddDays(-1),State="完了",Detail="本人指定で中止"});
+            var totals=Activity.Local(history);
+            Test(totals.Count==2 && totals[0].Month=="2025-03" && totals[0].Completed==0 && totals[0].Count==1);
+            Test(totals[1].Count==2 && totals[1].Completed==1 && totals[1].Days==2);
+            Test(Activity.Parse(totals[1].Item()).Completed==0);
+            var march=SpendReport.Build(history,feb.AddMonths(1),feb.AddMonths(1),bills,peers,receipts,data);
+            Test(march.Single(x=>x.Entry.Provider=="Codex").Done==0 && march.Single(x=>x.Entry.Provider=="Kimi").Done==null);
             Test(item.NextDollar==20 && item.PreviousDollar==20 && item.RenewalDay==new DateTime(2025,3,31));
             Test(item.Equivalent(rate)=="約 ¥3,000");
             Test(SpendLine.SumYen(new List<SpendLine>{item,new SpendLine{Yen=200}},false,rate)=="約 ¥3,200");

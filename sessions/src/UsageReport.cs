@@ -28,7 +28,7 @@ namespace UsageSessions
         internal readonly List<UsageMonth> Trend=new List<UsageMonth>();
         internal UsageMonth Current {get{return Trend.Last();}}
         internal List<UsageSlice> Providers {get{return Current.Slices;}}
-        internal static string Category(string name){return Feeds.Sources.Contains(name)?name:"その他";}
+        internal static string Category(string name){return (Feeds.Sources.Contains(name) || WorkAi.Known(name))?name:"その他";}
 
         internal static UsageReport Load(Snapshot data,DateTime selected,bool team)
         {

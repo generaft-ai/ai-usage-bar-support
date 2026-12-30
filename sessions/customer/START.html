@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>AI Usage Bar Sessions 1.0.0 ｜ AI 活用レポートの始め方</title>
+<title>AI Usage Bar Sessions 1.1.0 ｜ AI 活用レポートの始め方</title>
 <style>
 @page { size: A4 portrait; margin: 0 }
 * { box-sizing: border-box }
@@ -29,7 +29,7 @@ a { color:var(--violet); font-weight:700; text-decoration:underline; text-underl
 #package { font:600 10pt "Segoe UI",sans-serif; white-space:nowrap }
 .small { font-size:9.3pt; color:var(--sub); line-height:1.55 }
 .start .small { margin-top:1.4mm }
-.step { align-items:flex-start; padding:3.5mm 0; gap:4mm; break-inside:avoid }
+.step { align-items:flex-start; padding:2.8mm 0; gap:4mm; break-inside:avoid }
 .step+.step { border-top:.25mm solid var(--line) }
 .step .num { flex:none; display:grid; place-items:center; width:9mm; height:9mm; border:.35mm solid #cccbff; border-radius:50%; font:700 11pt "Segoe UI",sans-serif; color:var(--violet); background:#f3f2ff }
 .step>div { flex:1; min-width:0 }
@@ -75,16 +75,16 @@ footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; 
     </svg>
     AI Usage Bar Sessions
   </div>
-  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.0.0 &nbsp; &nbsp; QUICK START</div>
+  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.1.0 &nbsp; &nbsp; QUICK START</div>
 </header>
 <section class="hero">
   <h1>AI 活用レポートの始め方</h1>
-  <p>どの AI で、何件の会話を更新したか。まずは自分の PC だけで、今月の様子を見てみましょう。</p>
+  <p>会社の Copilot や Gemini で質問して、仕事に使った記録を月ごとに振り返りましょう。</p>
 </section>
 <section class="start" aria-label="動作環境と配布先">
   <p class="conditions">Windows 10（1809 以降）または 11 の 64 ビット版（x64） · .NET Framework 4.8</p>
   <div class="links">
-    <a id="package" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.0.0">AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip</a>
+    <a id="package" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.1.0">AI-Usage-Bar-Sessions-1.1.0-Windows-x64.zip</a>
     <a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（ログイン不要・任意）</a>
   </div>
   <p class="small">未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。個人情報や秘密は書かないでください。</p>
@@ -100,36 +100,37 @@ footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; 
 <section class="step">
   <span class="num" aria-hidden="true">2</span>
   <div>
-    <h2>使っている AI と作業の記録を確かめる</h2>
-    <p>ホーム右上の<strong>「はじめてガイド」</strong>を押し、「使う AI をつなごう」から進めます。ホームの「作業一覧」に、この PC で読み取れた作業が表示されます。メンバーの招待は不要です。</p>
-    <p class="small">一部の連携には公式ツールや WebView2 が必要です。記録が少ないときは、次の画面で「見本」をお試しください。</p>
+    <h2>会社のアカウントを確認する</h2>
+    <p>ホームの<strong>「AI をつなぐ」</strong>か<strong>「AI に頼む」</strong>から、Microsoft 365 Copilot または Gemini を選びます。<strong>「公式サイトを開く」</strong>を押し、ブラウザーで会社のアカウントを確認します。</p>
+    <p class="small">ログインは公式サイトで行います。対応する環境では会社のシングルサインオンも使えます。ほかの AI は「はじめてガイド」へ。</p>
   </div>
 </section>
 <section class="step">
   <span class="num" aria-hidden="true">3</span>
   <div>
-    <h2>対象月を選び、会話数を比べる</h2>
-    <p>ホームの<strong>「活用レポート」</strong>を開き、対象月を選びます。最初は<span class="label">「自分のみ」</span>です。AI ごとの会話数と更新日数を見て、よく使った AI でどんな仕事をしたか振り返りましょう。</p>
+    <h2>質問を送り、自分の記録を残す</h2>
+    <p>アプリに戻って質問を書き、<strong>「質問をコピーして公式サイトを開く」</strong>を押します。公式サイトで <kbd>Ctrl + V</kbd> で貼り付け、内容を確かめて送信します。記録したいときだけ、アプリに戻って<strong>「送信したので記録する」</strong>を押します。</p>
+    <p class="small">コピーした質問は履歴や同期先に残る場合があります。個人情報や社内の秘密は書かないでください。</p>
   </div>
 </section>
 <section class="step">
   <span class="num" aria-hidden="true">4</span>
   <div>
-    <h2>レポートを手元に保存する</h2>
-    <p>グラフを見せるときは<strong>「HTML を保存」</strong>、表計算ソフトで集計するときは<strong>「CSV を保存」</strong>を押します。PDF にするには、保存した HTML をブラウザーで開き、<kbd>Ctrl + P</kbd> で「PDF に保存」を選びます。保存場所が印刷されないよう「ヘッダーとフッター」をオフにします。</p>
+    <h2>記録を月ごとに比べて保存する</h2>
+    <p>ホームの<strong>「活用レポート」</strong>で月を選びます。最初は<span class="label">「自分のみ」</span>です。グラフは「HTML を保存」、表計算には「CSV を保存」を押します。PDF にするには HTML を開き、<kbd>Ctrl + P</kbd> で「PDF に保存」を選びます。</p>
   </div>
 </section>
 <aside class="note">
   <h2>数字の読み方</h2>
-  <p>会話は子タスクを除き、<strong>最後に更新した月に 1 件</strong>と数えます。4 月の会話を 5 月に続けると、その 1 件は 5 月に移ります。AI ごとの更新日数は自分の会話だけが対象です。最終更新日が同じなら 1 日と数えます。</p>
-  <p>会話数から正確な質問回数や利用人数はわかりません。記録が表示されない場合も、未使用とは限りません。</p>
+  <p>会話や作業は子タスクを除き、<strong>最後に更新した月に 1 件</strong>と数えます。上の手順で記録した送信も 1 件です。ブラウザーの全履歴や Copilot・Gemini の契約残量、料金は自動取得しません。</p>
+  <p>説明に使うときは「見本」で架空の例を表示できます。実際の集計は、少人数だと個人が推測できる場合があります。</p>
 </aside>
 <section class="privacy">
-  <h2>チームの数値も見る場合だけ</h2>
-  <p>招待者が Gmail 連携を設定し、相手が「会話数」を選んで同意すると、今月分の会話数と更新日数が届きます。質問文は不要です。受信後に「自分＋共有分」を選びます。保存したレポートに氏名や質問文は入りませんが、少人数では個人を推測できるため、渡す前に内容と宛先を確かめてください。</p>
+  <h2>組織の数字を見るときだけ（許可を受けた担当者向け）</h2>
+  <p>「活用レポート」か「AI をつなぐ」から<strong>「組織の使用量」</strong>を開き、管理画面のユーザー別 CSV を「CSV を選んで集計」で読み込みます。PC 内のファイル（UTF-8、1 MiB 以内、日本語・英語の対応列）が対象です。連携すると、画面を開くたびに同じファイルを読み直します。個人の記録とは別に集計します。</p>
 </section>
 <footer>
-  <div>アプリは無料です（MIT ライセンス）。レポートを見るための新しい AI 契約は不要です。<br>実際に AI へ依頼すると、利用中のサービスの契約に応じて API 料金などがかかる場合があります。</div>
+  <div>アプリは無料です（MIT ライセンス）。各 AI の契約や利用上限はご確認ください。<br>任意の Gemini API は会社が許可したキーが必要です。Google Workspace とは別に料金がかかる場合があります。</div>
   <span class="end">01 / 01</span>
 </footer>
 </main>

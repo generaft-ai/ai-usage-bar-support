@@ -20,6 +20,11 @@ namespace UsageSessions
         {
             var rows=new[]{R("Claude Code","a","Report title"),R("Codex","b","Another title"),
                 R("Claude Code","c","ClaudeMonitor Report"),R("Kimi","desktop:key","Report Kimi"),R("Grok","feed:key","Feed")};
+            var custom=R("Custom","c","Report");
+            var privateRow=R("Hidden","x","Report");privateRow.Detail="folder / kIMimONitor";
+            var choices=FindPrompts.Choices(new Snapshot(),rows.Concat(new[]{custom,privateRow,custom}));
+            Check(choices.SequenceEqual(Feeds.Sources.Concat(new[]{"Custom","その他"})),"provider order, no monitor-only labels");
+            Check(!FindPrompts.Eligible(privateRow) && FindPrompts.Eligible(R("Codex","a","Monitor description")),"monitor exclusions");
             int read=0;
             Func<Row,Action<int>,IEnumerable<PromptItem>> reader=(r,check)=>{
                 check(20);read++;

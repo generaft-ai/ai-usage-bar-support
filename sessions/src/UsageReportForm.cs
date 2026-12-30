@@ -15,7 +15,7 @@ namespace UsageSessions
         readonly DateTimePicker period;
         readonly ComboBox scope;
         readonly CheckBox demo;
-        readonly Button refresh,html,csv;
+        readonly Button refresh,html,csv,discuss;
         readonly DeskPanel panel;
         readonly Label status,demoPeriod;
         UsageReport report;
@@ -38,7 +38,8 @@ namespace UsageSessions
             panel.Paint+=(s,e)=>Draw(e.Graphics);
             L("最終更新月ごとに集計します。手入力・取り込みを含み、子タスクを除きます。送信回数や生産性は示しません。",21,412,795,24);
             L("「—」は記録なし・未確認です。集計元は人数と異なり、月ごとに変わります。Gmail の共有は当月分だけです。",21,436,795,24);
-            L("氏名・会話名・本文を含めずに保存します。",21,481,310,35,Small);
+            B("組織の使用量",21,481,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
+            discuss=B("AI に相談",191,481,151,Consult);
             html=B("HTML を保存",371,481,155,()=>Save(true),true);
             csv=B("CSV を保存",536,481,145,()=>Save(false));
             B("閉じる",692,481,123,()=>Close());
@@ -53,7 +54,7 @@ namespace UsageSessions
             period.Visible=scope.Visible=!demo.Checked;demoPeriod.Visible=demo.Checked;
             period.Enabled=scope.Enabled=!busy;
             demo.Enabled=refresh.Enabled=!busy;
-            html.Enabled=csv.Enabled=!busy && report!=null;
+            discuss.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
         }
         void Display(UsageReport next)
         {
@@ -80,6 +81,24 @@ namespace UsageSessions
                 if(!IsDisposed)Display(next);
             }catch{if(!IsDisposed)status.Text="集計できませんでした。接続や共有の状態を確認し、「再集計」を押してください。";}
             finally{if(!IsDisposed)SetBusy(false);}
+        }
+        async void Consult()
+        {
+            if(busy || report==null)return;
+            var shown=report;
+            if(shown.Team && !shown.Sample){
+                SetBusy(true);
+                try{
+                    var data=snapshot();
+                    var latest=await Task.Run(()=>UsageReport.Load(data,shown.Month,true));
+                    if(IsDisposed)return;
+                    if(latest.Csv()!=shown.Csv()){
+                        Display(latest);Warn("集計が変わりました。新しい内容を確認してください。");return;
+                    }
+                }catch{if(!IsDisposed)Warn("共有状況を確認できません。再集計してください。");return;}
+                finally{if(!IsDisposed)SetBusy(false);}
+            }
+            WorkConsult.ShowFor(this,WorkConsult.Summary(shown),WorkAi.Current.Default!=WorkAi.Gemini);
         }
         async void Save(bool asHtml)
         {
@@ -159,16 +178,16 @@ namespace UsageSessions
                 T(g,"この月の記録を確認できませんでした。",Strong,Ink,346,176,450,26);
                 T(g,"月を変えるか「見本」で見え方を確かめましょう。",Small,Muted,346,204,450,29);
             }
-            int y=121;
+            int y=119,step=r.Providers.Count<=7?28:r.Providers.Count==8?25:22;
             foreach(var item in r.Providers){
                 double percent=100.0*item.Count/r.Current.Count;
-                T(g,item.Name,Font,Ink,345,y,102,26);
+                T(g,item.Name==WorkAi.Copilot?"M365 Copilot":item.Name,Font,Ink,345,y,102,26);
                 Box(g,452,y+10,94,7,PaintKit.Pale);
                 Box(g,452,y+10,Math.Max(2,(int)Math.Round(percent*.94)),7,Teal);
                 T(g,Number(item.Count),Strong,Ink,548,y,66,26,TextFormatFlags.Right);
                 T(g,percent<0.1?"<0.1%":percent>99.9 && percent<100?">99.9%":percent.ToString("0.0",Activity.Iso)+"%",Small,Teal,616,y,91,26,TextFormatFlags.Right);
                 T(g,r.Team?Number(item.People)+" 件":Number(item.Days)+" 日",Small,Muted,708,y,88,26,TextFormatFlags.Right);
-                y+=28;
+                y+=step;
             }
         }
     }

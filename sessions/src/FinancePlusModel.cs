@@ -288,11 +288,6 @@ namespace UsageSessions
                 if(!active.Any(y=>p.Person==y.Person && p.Provider==y.Provider))active.Add(new MonthlyRow{Person=p.Person,Provider=p.Provider});
             foreach(var ai in Feeds.Sources.Concat(options.Dates.Select(r=>r.AI)).Distinct())
                 if(!active.Any(y=>y.Mine && y.Provider==ai))active.Add(new MonthlyRow{Provider=ai});
-            var completed=snap.Rows.Where(x=>x.Utc.Kind==DateTimeKind.Utc && x.Utc.Year>=1970 && x.Utc<=DateTime.UtcNow.AddMinutes(2) && !String.IsNullOrEmpty(x.Id) &&
-                    !String.IsNullOrEmpty(x.Provider) && !snap.Children.Contains(x.Key))
-                .GroupBy(x=>x.Key).Select(g=>g.OrderByDescending(x=>x.Utc).First())
-                .Where(x=>Activity.Period(x.Utc.ToLocalTime())==period)
-                .GroupBy(x=>x.Provider).ToDictionary(g=>g.Key,g=>g.Count(x=>x.State=="完了" && !(x.Detail??"").Contains("中止")));
             var list=new List<SpendLine>();
             foreach(var r in active.OrderBy(x=>x.Mine?0:1).ThenBy(x=>x.Person).ThenBy(x=>x.Provider)){
                 var x=new SpendLine{Entry=r,Issue=r.AccountConflict || r.ActivityConflict || r.Conflict};
@@ -305,8 +300,7 @@ namespace UsageSessions
                 if(previous.TryGetValue(Tuple.Create(r.Person,r.Provider),out last) && last.Account!=null){
                     x.PreviousYen=last.Account.Jpy;x.PreviousDollar=last.Account.Usd;
                 }
-                int done;
-                if(r.Mine && completed.TryGetValue(r.Provider,out done))x.Done=done;
+                if(r.Mine && r.Activity!=null)x.Done=r.Activity.Completed;
                 bool paid=(x.Yen>0 || x.Dollar>0 || (r.Bill!=null && r.Bill.Fee>0));
                 x.Low=paid && !x.Issue && (today.Date-month).Days>=19 && r.Activity!=null && r.Activity.Days<=2 && (!r.Mine || snap.Errors==0);
                 x.Unknown=paid && r.Activity==null;

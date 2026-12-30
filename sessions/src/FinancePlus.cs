@@ -58,6 +58,7 @@ namespace UsageSessions
         DateTime Target {get{return new DateTime(month.Value.Year,month.Value.Month,1);}}
         internal FinanceDashboard(Snapshot data):base("費用と契約  |  AI Usage Bar Sessions",1104,689)
         {
+            SuspendLayout();
             snap=data;
             L("費用と契約",22,13,170,35,Heading);
             status=L("",193,14,281,35);
@@ -91,6 +92,7 @@ namespace UsageSessions
                 if(followPeers)ReadPeers(false);else Render();
             };
             FormClosed+=delegate{sync.Stop();sync.Dispose();};
+            ResumeLayout(true);
         }
         Label Tile(int x,int w)
         {
