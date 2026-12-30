@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyInformationalVersion("0.2.0-beta.14")]
+[assembly: AssemblyInformationalVersion("0.2.0-beta.14.1")]
 namespace UsageSessions
 {
     internal static class Program
@@ -38,6 +38,65 @@ namespace UsageSessions
     }
     internal sealed class Sheet:DataGridView {
         internal Sheet(){DoubleBuffered=true;}
+        // VirtualMode does not virtualize the legacy accessibility tree. Reading
+        // that tree can otherwise create a COM proxy for every off-screen cell.
+        // Keep the framework's full tree for screen readers and small lists.
+        [DllImport("user32.dll",EntryPoint="SystemParametersInfoW")]
+        static extern bool ScreenReaderStatus(uint action,uint unused,out int enabled,uint flags);
+        static bool ScreenReader(){
+            const uint SPI_GETSCREENREADER=0x0046;
+            int enabled;
+            return !ScreenReaderStatus(SPI_GETSCREENREADER,0,out enabled,0) || enabled!=0;
+        }
+        internal bool FullRowTree=ScreenReader();
+        bool queried,viewportChanged;
+        internal void Moved(){
+            if(queried && !FullRowTree && RowCount>250)viewportChanged=true;
+        }
+        internal bool PendingViewport {get{return viewportChanged;}}
+        internal void AnnounceViewport(){
+            if(!viewportChanged)return;
+            viewportChanged=false;
+            if(IsHandleCreated && Visible)AccessibilityNotifyClients(AccessibleEvents.Reorder,-1);
+        }
+        internal void UseFullTree(bool full){
+            FullRowTree=full;
+            viewportChanged=true;
+            AnnounceViewport();
+        }
+        protected override AccessibleObject CreateAccessibilityInstance(){
+            queried=true;
+            return new VisibleRows(this);
+        }
+        sealed class VisibleRows:DataGridViewAccessibleObject {
+            readonly Sheet sheet;
+            internal VisibleRows(Sheet owner):base(owner){sheet=owner;}
+            bool Viewport(out int top,out int length){
+                top=0;length=0;
+                if(sheet.FullRowTree || sheet.RowCount<=250 || !sheet.IsHandleCreated || sheet.IsDisposed)return false;
+                top=sheet.FirstDisplayedScrollingRowIndex;
+                if(top<0)return false;
+                length=Math.Min(sheet.RowCount-top,sheet.DisplayedRowCount(true));
+                return length>0;
+            }
+            public override int GetChildCount(){
+                int top,length;
+                int count=base.GetChildCount();
+                return Viewport(out top,out length)?count-sheet.RowCount+length:count;
+            }
+            public override AccessibleObject GetChild(int index){
+                if(index<0)return null;
+                int top,length;
+                if(!Viewport(out top,out length))return base.GetChild(index);
+                // SetupGrid uses uniform, unfrozen rows with no hidden rows.
+                // Keep column headers and both native scroll bars in the tree.
+                int header=sheet.ColumnHeadersVisible?1:0;
+                if(index<header)return base.GetChild(index);
+                if(index-header<length)return base.GetChild(index+top);
+                if(index>=base.GetChildCount()-sheet.RowCount+length)return null;
+                return base.GetChild(index+sheet.RowCount-length);
+            }
+        }
         internal bool Tracking {
             get {return IsHandleCreated && (VerticalScrollBar.Capture || HorizontalScrollBar.Capture || Capture);}
         }
@@ -126,7 +185,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  0.2.0-beta.14  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  0.2.0-beta.14.1  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -168,7 +227,11 @@ namespace UsageSessions
                 else searchDelay.Start();
             };
             searchDelay.Tick+=delegate{searchDelay.Stop();Filter();};
-            grid.Scroll+=delegate{if(!updating)scrollQuiet.Restart();};
+            grid.Scroll+=delegate{
+                if(!updating)scrollQuiet.Restart();
+                grid.Moved();
+                if(grid.PendingViewport && !resumeList.Enabled)resumeList.Start();
+            };
             resumeList.Tick+=delegate{TryPresent();};
             summary.Font=bold;summary.TextAlign=ContentAlignment.MiddleLeft;
             note.Font=small;note.ForeColor=muted;note.TextAlign=ContentAlignment.MiddleLeft;note.AutoEllipsis=true;
@@ -329,6 +392,11 @@ namespace UsageSessions
                     grid.ClearSelection();grid.CurrentCell=grid[0,e.RowIndex];grid.Rows[e.RowIndex].Selected=true;
                 }
             };
+            commands.Items.Add(new ToolStripSeparator());
+            var readAll=new ToolStripMenuItem("読み上げの対象に画面外の行も含める"){
+                CheckOnClick=true,Checked=grid.FullRowTree};
+            readAll.CheckedChanged+=delegate{grid.UseFullTree(readAll.Checked);};
+            commands.Items.Add(readAll);
             grid.ContextMenuStrip=commands;
             grid.BorderStyle=BorderStyle.None;grid.BackgroundColor=Color.White;grid.GridColor=line;grid.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal;
             grid.EnableHeadersVisualStyles=false;grid.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
