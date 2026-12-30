@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>AI Usage Bar Sessions｜組織の AI 利用状況</title>
+  <meta name="description" content="AI Usage Bar Sessions は、組織の管理者が Microsoft 365 Copilot と Google Workspace の Gemini の利用状況を Windows で確認するためのアプリです。データの範囲、接続方法、利用条件をご案内します。">
+  <style>
+    :root {
+      --ink:#172342; --body:#394969; --muted:#536481; --accent:#473ccd; --link:#3932b1;
+      --teal:#056d65; --rule:#d9e0ef; --wash:#f5f7fc;
+      font:100%/1.85 "Segoe UI","Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+      color:var(--body); background:white; font-variant-numeric:tabular-nums;
+    }
+    * { box-sizing:border-box }
+    body,h1,h2,h3,p,figure,dl,dd,ol,ul { margin:0 }
+    h1,h2,h3,strong,dt { color:var(--ink) }
+    h1,h2,h3 { line-height:1.45; text-wrap:balance }
+    h1 { margin:.8rem 0 1rem; font-size:clamp(1.85rem,4vw,3.05rem) }
+    h2 { font-size:clamp(1.4rem,2.7vw,1.9rem); margin-bottom:1rem }
+    h3 { font-size:1.16rem; margin:1.4rem 0 .6rem }
+    p+p, dd+dt, p+ol, p+ul { margin-top:.85rem }
+    ul,ol { padding-left:1.4rem }
+    li+li { margin-top:.62rem }
+    dt { font-weight:700 }
+    code { overflow-wrap:anywhere; font:600 .92em/1.6 Consolas,monospace; color:var(--ink) }
+    a { color:var(--link); text-underline-offset:.22em; text-decoration-thickness:1px }
+    a:hover { color:#261b94; text-decoration-thickness:2px }
+    :focus-visible { outline:3px solid var(--teal); outline-offset:4px }
+    .skip { position:absolute; left:1rem; top:-8rem; background:white; padding:.5rem }
+    .skip:focus { top:1rem }
+    .wrap { width:90%; max-width:68rem; margin:auto }
+    .row,.links { display:flex; align-items:center; gap:.6rem 1.5rem; flex-wrap:wrap }
+    .row { justify-content:space-between }
+    .brand { color:var(--ink); font-size:1.15rem; line-height:1.3; display:flex; gap:.65rem; align-items:center; font-weight:700; text-decoration:none }
+    .brand svg { width:2.1rem; height:2.1rem; flex:none }
+    .brand span { color:var(--muted); font-weight:500 }
+    header { border-bottom:1px solid var(--rule) }
+    header .wrap,footer .wrap { padding:1.2rem 0 }
+    nav a { font-size:.94rem; font-weight:600 }
+    .intro { background:linear-gradient(115deg,#fafaff,#eef1ff 70%,#e5f7f4); border-bottom:1px solid var(--rule) }
+    .hero { padding:clamp(2.25rem,5vw,4.75rem) 0 }
+    .kicker { font-weight:bold; color:var(--teal); display:flex; align-items:center; gap:.75rem; font-size:.94rem }
+    .kicker:before { content:""; width:2rem; border-top:3px solid currentColor }
+    .lead { font-size:1.08rem; max-width:44em }
+    .fine { color:var(--muted); font-size:.92rem; line-height:1.8 }
+    .note { margin-top:1.45rem; background:#eaf8f6; border-left:3px solid var(--teal); border-radius:0 .5rem .5rem 0; padding:1rem 1.25rem }
+    .note strong { color:var(--teal) }
+    section { padding:clamp(2rem,4vw,3.1rem) 0 }
+    section+section { border-top:1px solid var(--rule) }
+    footer { background:var(--wash); border-top:1px solid var(--rule) }
+    @media (max-width:39rem) {
+      .brand { font-size:1.04rem }
+      .links { gap:.5rem 1rem }
+      .lead { font-size:1rem }
+      .note { padding:.8rem 1rem }
+    }
+    @media print {
+      :root { font-size:10pt }
+      .wrap { width:100% }
+      .skip,header nav { display:none }
+      section,.hero { padding:1.25rem 0 }
+      h2,h3,dt { break-after:avoid }
+      li,figure,p { break-inside:avoid }
+    }
+    .hero { display:grid; align-items:center; grid-template-columns:1.16fr 1fr; gap:clamp(1.6rem,5vw,4.1rem) }
+    h1 span { color:var(--accent) }
+    .actions { margin:1.5rem 0 1rem }
+    .action { padding:.78rem 1.23rem; border-radius:.6rem; color:white; background:var(--accent); font-weight:700; text-decoration:none; box-shadow:0 5px 14px #37299024 }
+    .action:hover { color:white; background:#3026ac }
+    figure { background:white; border:1px solid #d2d9ef; padding:clamp(1.15rem,2.8vw,1.9rem); border-radius:1rem; box-shadow:0 20px 60px -20px #36489038 }
+    figcaption { color:var(--ink); font-size:1.07rem; font-weight:700 }
+    .mark { color:#744915; background:#fff3d3; font-size:.86rem; border-radius:.35rem; padding:.12rem .6rem }
+    .period { font-weight:600; padding:.95rem 0 .3rem }
+    .rate { font-size:1.08rem; font-weight:700; color:var(--ink) }
+    .rate b { line-height:1.32; font-size:clamp(2.1rem,4vw,3.25rem); color:var(--accent) }
+    .meter { margin:.65rem 0 1.1rem; display:grid; gap:.3rem; grid-template-columns:repeat(4,1fr) }
+    .meter i { background:var(--accent); height:.95rem; border-radius:.24rem }
+    .meter i:last-child { background:#e2e6f1 }
+    figure dl { border-top:1px solid var(--rule); padding:1rem 0 .65rem; display:flex; justify-content:space-between; align-items:center; gap:.3rem; flex-wrap:wrap }
+    figure dd { font-size:1.3rem; font-weight:700; color:var(--ink) }
+    .columns,.steps { display:grid; gap:2.25rem; grid-template-columns:1fr 1fr }
+    .columns p:last-child { margin-top:.7rem }
+    .steps { grid-template-columns:repeat(3,1fr); padding:0; list-style:none; counter-reset:step }
+    .steps li { margin-top:.7rem; border-top:2px solid var(--rule); counter-increment:step }
+    .steps strong { display:flex; align-items:center; gap:.7rem; margin:.8rem 0 .5rem; font-size:1.1rem }
+    .steps strong:before { content:counter(step,decimal-leading-zero); font-size:.9rem; font-weight:bold; color:var(--accent); background:#eeefff; border-radius:.28rem; padding:.1rem .45rem }
+    @media (max-width:54rem) {
+      .hero,.columns,.steps { grid-template-columns:1fr; gap:1.25rem }
+      .wrap { max-width:42rem }
+      .columns { gap:.4rem }
+      .steps { gap:.6rem }
+    }
+    @media (forced-colors:active) { .meter i { border:2px solid CanvasText } .action { border:1px solid LinkText } }
+    @media print { .meter { print-color-adjust:exact } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="../organization/">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#493fcd"/>
+          <path fill="white" d="M6 17h5v9H6zM13.5 11h5v15h-5z"/>
+          <path fill="#78ebd0" d="M21 5h5v21h-5z"/>
+        </svg>
+        <div>AI Usage Bar <span>Sessions</span></div>
+      </a>
+      <nav aria-label="製品情報" class="links">
+        <a href="../">ダウンロード</a>
+        <a href="../privacy/">プライバシーポリシー</a>
+        <a href="#contact">お問い合わせ</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <div class="wrap hero">
+        <div>
+          <p class="kicker">組織の管理者向け　Windows 版</p>
+          <h1>会社の AI 利用を<br><span>直近 28 日で確認</span></h1>
+          <p class="lead">AI Usage Bar Sessions は、Microsoft 365 Copilot や Google Workspace の Gemini を使ったアカウント数と割合を表示します。研修や社内サポートの計画にお役立てください。</p>
+          <div class="links actions">
+            <a class="action" href="../">Windows 版の入手と導入</a>
+            <a href="#start">接続の手順</a>
+          </div>
+          <p class="fine"><a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（実名・ログイン不要・任意）</a><br>未使用の方の疑問も歓迎します。回答は改善のため非公開で保存します。個人情報や秘密は書かないでください。</p>
+        </div>
+        <figure>
+          <figcaption class="row">Microsoft 365 Copilot<span class="mark">見本・架空データ</span></figcaption>
+          <p class="period fine">直近 28 日間の利用割合</p>
+          <div class="row rate"><b>75%</b><span>4 アカウント中 3 件</span></div>
+          <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <dl><dt>プロンプト数</dt><dd>42 件</dd></dl>
+          <p class="fine">「メンバーを見る」で各アカウントの利用状況と最終利用日を確認できます。</p>
+        </figure>
+      </div>
+    </div>
+    <div class="wrap">
+      <section>
+        <h2>どの記録を集計するか</h2>
+        <div class="columns">
+          <div>
+            <h3>Microsoft 365 Copilot</h3>
+            <p>ライセンスを持つアカウントの<a href="https://learn.microsoft.com/en-gb/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusageuserdetail?pivots=graph-v1">公式レポート</a>を読み込みます。利用日数やプロンプト数がある場合は、利用の有無を判定します。ライセンスのない Copilot Chat は含まれません。</p>
+          </div>
+          <div>
+            <h3>Google Workspace の Gemini</h3>
+            <p>管理者に見える<a href="https://developers.google.com/workspace/admin/directory/reference/rest/v1/users/list">アカウントの名簿</a>と<a href="https://developers.google.com/workspace/admin/reports/v1/appendix/activity/gemini-in-workspace-apps">機能の利用記録</a>を照合します。名簿には停止中のアカウントも含みます。機能の利用回数と質問数は異なることがあります。</p>
+          </div>
+        </div>
+        <p class="note"><strong>数字の読み方</strong>　割合の分母は各レポートの対象アカウント数です。反映が遅れる場合があります。個人の生産性や業務の成果は、この数字だけでは判断できません。</p>
+      </section>
+      <section id="start">
+        <h2>管理者として接続する</h2>
+        <ol class="steps">
+          <li><strong>見本を開く</strong>Windows アプリで「AI をつなぐ」→「組織の使用量」を開きます。「見本」では会社のデータを使わずに表示を試せます。</li>
+          <li><strong>読み取りを許可する</strong>見本を外し、対象の AI を選びます。接続設定が用意されていれば「管理者で接続」から会社のアカウントでログインし、アプリ名と権限を確認します。</li>
+          <li><strong>結果を確認する</strong>接続後は起動時と起動中の 6 時間ごとに更新します。「今すぐ更新」で再取得できます。初回は公式レポートと対象期間や件数を照合してください。</li>
+        </ol>
+        <p class="note">利用できる接続方法は配布版や会社の設定によって異なります。登録画面が表示された場合や権限が不足する場合は、<a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/README.md">管理者向けのガイド</a>を社内の IT 担当者とご確認ください。</p>
+      </section>
+      <section>
+        <h2>接続前にご確認ください</h2>
+        <p>組織の管理者接続には、レポートや名簿を読み取るための権限が必要です。これらの権限で閲覧できる情報には AI 以外の記録も含まれます。利用目的と対象者への説明を社内で確認し、許可された端末とアカウントで接続してください。</p>
+        <p>この接続で質問や回答の本文は取得しません。メンバーごとの明細は PC のメモリ内で扱います。<a href="../privacy/">プライバシーポリシー</a>に、取得する項目、保存期間、<a href="../privacy/#remove">自動更新の停止と権限の取り消し方</a>をまとめています。</p>
+      </section>
+      <section id="terms">
+        <h2>利用条件</h2>
+        <p>AI Usage Bar Sessions は <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/LICENSE">MIT ライセンス</a>で配布している無料の Windows アプリです。同梱の WebView2 には別途その利用条件が適用されます。各社の契約、権限、利用上限や料金は組織の管理者にご確認ください。組織の利用状況の集計に生成 AI の API キーは不要です。</p>
+      </section>
+      <section id="contact">
+        <h2>お問い合わせ</h2>
+        <p>開発・配布元の <a href="https://github.com/generaft-ai">generaft-ai</a> が、<a href="https://github.com/generaft-ai/ai-usage-bar-support/issues">GitHub の公開窓口</a>で使い方やデータの取り扱いに関する一般的な質問を受け付けます。投稿には GitHub アカウントが必要で、投稿内容とプロフィールが公開されます。</p>
+        <p><a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（実名・ログイン不要・任意）</a>から、短い感想や未使用の方のご質問も送れます。回答と送信日時は製品改善のために非公開で保存します。</p>
+        <p class="fine">氏名、連絡先、会社名、個人の利用状況、質問文、設定ファイル、認証情報、生ログは送らないでください。脆弱性は <a href="https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new">非公開の報告窓口</a>へお知らせください。こちらは GitHub へのログインが必要です。</p>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap row fine">
+      <strong>AI Usage Bar Sessions</strong>
+      <div class="links">
+        <a href="../organization/">組織での使い方</a>
+        <a href="../organization/#terms">利用条件</a>
+        <a href="../privacy/">プライバシーポリシー</a>
+        <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions">ソースコード</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
