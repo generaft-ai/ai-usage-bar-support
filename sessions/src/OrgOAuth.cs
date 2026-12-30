@@ -230,6 +230,8 @@ namespace UsageSessions
                     case "invalid_grant":case "interaction_required":case "login_required":
                     case "consent_required":case "access_denied":
                         throw new OrgSignInRequiredException();
+                    case "invalid_request":
+                        throw new FormatException("認証リクエストが受理されませんでした。接続設定をアプリの提供者または社内の IT 担当者にご確認ください。");
                     case "invalid_scope":case "invalid_client":case "unauthorized_client":
                         throw new FormatException("認証アプリの登録、権限と管理者の同意をご確認ください。");
                     default:throw new FormatException(Failed);

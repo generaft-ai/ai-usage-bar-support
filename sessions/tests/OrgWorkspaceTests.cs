@@ -42,7 +42,23 @@ namespace UsageSessions
             }
             throw new Exception("Expected rejection: "+why);
         }
+        static bool Quota(string json,string service=Directory){
+            using(var data=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))){
+                bool retry=OrgBackend.DirectoryQuota(service+"?customer=my_customer",data);
+                Check(data.Position<=16385,"size bound on error bodies");
+                return retry;
+            }
+        }
         static void Main(){
+            foreach(string reason in new[]{"quotaExceeded","userRateLimitExceeded"}){
+                string limited=Json(new{error=new{code=403,errors=new[]{new{reason=reason}}}});
+                Check(Quota(limited),"retry directory "+reason);
+                Check(!Quota(limited,Audit),"other 403 remains denied");
+                Check(!Quota(limited+new string(' ',17000)),"oversize error remains denied");
+            }
+            Check(!Quota(Json(new{error=new{code=403,message="quotaExceeded",errors=new[]{new{reason="forbidden"}}}})),"ignore error message");
+            Check(!Quota(Json(new{error=new{code=403,errors=new[]{new{reason="quotaExceeded"},new{reason="forbidden"}}}})),"mixed errors remain denied");
+            Check(!Quota(Json(new{error=new{code=403,errors=new object[0]}})) && !Quota("{") && !Quota("{}"),"missing quota reason remains denied");
             int calls=0;
             var result=OrgWorkspace.Read(url=>{
                 var u=new Uri(url);var p=HttpUtility.ParseQueryString(u.Query);

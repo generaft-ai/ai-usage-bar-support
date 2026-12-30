@@ -15,7 +15,7 @@ namespace UsageSessions
             return (ms?"ライセンス保有者の利用レポートを読み取ります。":"名簿と Gemini の利用イベントを読み取ります。")+
                 "\n自動更新用の認証情報はこの Windows ユーザー用に暗号化して保存し、明細はメモリ内だけで扱います。";
         }
-        internal OrgSetup(bool ms):base("初回のアプリ登録",782,510){
+        internal OrgSetup(bool ms):base("自社の設定を使う",782,510){
             microsoft=ms;
             SuspendLayout();
             L(ms?"Microsoft 365 Copilot をつなぐ":"Google Workspace の Gemini をつなぐ",22,12,716,41,Heading);
@@ -40,13 +40,13 @@ namespace UsageSessions
             L(Notice(ms),23,351,727,69);
             B("登録手順を読む",23,443,184,Manual);
             B("戻る",380,443,127,Close);
-            B("ログインして接続",519,443,236,Connect,true);
+            B("この設定を使う",519,443,236,Connect,true);
             ResumeLayout(true);
         }
         void Open(){
             Launch(microsoft?"https://entra.microsoft.com/":"https://console.cloud.google.com/auth/clients");
         }
-        void Manual(){Launch("https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.2.0/sessions/README.md#管理者接続の初期設定");}
+        void Manual(){Launch("https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.3.0/sessions/README.md#管理者接続の初期設定");}
         void Launch(string url){
             try{using(Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}}
             catch{Warn("会社のブラウザーで次のページを開いてください。\n"+url);}

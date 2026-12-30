@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Cache;
 using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 
 namespace UsageSessions
 {
@@ -83,8 +84,8 @@ namespace UsageSessions
                         if(res!=null){
                             int code=(int)res.StatusCode;
                             if(code==401)throw new OrgSignInRequiredException();
-                            if(code==403)throw new OrgDenied(ms);
-                            if(code==429 || code==503){
+                            if(code==403 && (ms || !DirectoryQuota(url,res.GetResponseStream())))throw new OrgDenied(ms);
+                            if(code==403 || code==429 || code==503){
                                 int seconds;
                                 if(!Int32.TryParse(res.Headers["Retry-After"],out seconds))seconds=1800;
                                 throw new OrgRetry(TimeSpan.FromSeconds(Math.Max(900,Math.Min(86400,seconds))));
@@ -95,6 +96,32 @@ namespace UsageSessions
                 }
             }
         }
+        // Directory users.list uses HTTP 403 both for denied access and for
+        // temporary quotas. Retry only an unambiguous quota response.
+        // https://developers.google.com/workspace/admin/directory/v1/limits
+        internal static bool DirectoryQuota(string url,Stream input){
+            if(input==null || !url.StartsWith(DirectoryUrl+"?",StringComparison.Ordinal))return false;
+            const int limit=16384;
+            var bytes=new byte[limit+1];
+            try{
+                int used=0,n;
+                while((n=input.Read(bytes,used,bytes.Length-used))>0){
+                    used+=n;
+                    if(used>limit)return false;
+                }
+                var codec=new JavaScriptSerializer{MaxJsonLength=limit,RecursionLimit=8};
+                var root=codec.Deserialize<QuotaResponse>(new UTF8Encoding(false,true).GetString(bytes,0,used));
+                if(root==null || root.error==null || root.error.code!=403 ||
+                    root.error.errors==null || root.error.errors.Length==0)return false;
+                foreach(var item in root.error.errors)
+                    if(item==null || (item.reason!="userRateLimitExceeded" && item.reason!="quotaExceeded"))return false;
+                return true;
+            }catch(Exception){return false;}
+            finally{Array.Clear(bytes,0,bytes.Length);}
+        }
+        sealed class QuotaResponse { public QuotaError error {get;set;} }
+        sealed class QuotaError { public int code {get;set;} public QuotaReason[] errors {get;set;} }
+        sealed class QuotaReason { public string reason {get;set;} }
         static FormatException TooLarge(){return new FormatException("データが 1 回の取得上限（32 MiB）を超えました。");}
         internal static string Decode(Stream input,CancellationToken token){
             var block=new byte[32768];

@@ -13,10 +13,10 @@ namespace UsageSessions
     // Never deserialize configured auth URLs or accept a service account key.
     internal sealed class OrgCredential
     {
-        public bool Microsoft;
+        public bool Microsoft,Pilot;
         public string Client,Secret,Refresh;
         internal OrgCredential WithToken(string refresh){
-            return new OrgCredential{Microsoft=Microsoft,Client=Client,Secret=Secret,Refresh=refresh};
+            return new OrgCredential{Microsoft=Microsoft,Client=Client,Secret=Secret,Refresh=refresh,Pilot=Pilot};
         }
         internal static OrgCredential FromGoogle(string path){
             if(String.IsNullOrEmpty(path) || !path.EndsWith(".json",StringComparison.OrdinalIgnoreCase))

@@ -54,7 +54,7 @@ namespace UsageSessions
                 }
             }
         }
-        static void Browser(bool ms,bool decline){
+        static void Browser(bool ms,bool decline,bool publicGoogle=false){
             Task browser=null;
             var id=ms?Tenant+"/"+App:Client;
             NameValueCollection args=null;
@@ -77,12 +77,12 @@ namespace UsageSessions
                         Redirect(redirect,"state="+args["state"]+(decline?"&error=access_denied":"&code="+Uri.EscapeDataString(Code)),true);
                     });
                 };
-                Func<OrgGrant> run=()=>OrgOAuth.Authorize(ms,id,ms?null:Secret,timeout.Token,start,
+                Func<OrgGrant> run=()=>OrgOAuth.Authorize(ms,id,ms || publicGoogle?null:Secret,timeout.Token,start,
                     (service,client,body,previous,ct)=>{
                         Check(!decline && service==ms && client==id && previous==null,"exchange");
                         var form=HttpUtility.ParseQueryString(body);
                         Check(form["grant_type"]=="authorization_code" && form["code"]==Code,"code");
-                        Check(form["client_id"]==(ms?App:Client) && form["client_secret"]==(ms?null:Secret),"client");
+                        Check(form["client_id"]==(ms?App:Client) && form["client_secret"]==(ms || publicGoogle?null:Secret),"client");
                         Check(form["redirect_uri"]==args["redirect_uri"],"same redirect");
                         Check(form["code_verifier"].Length==43 && OrgOAuth.Challenge(form["code_verifier"])==args["code_challenge"],"verifier");
                         return new OrgGrant{AccessToken="example",RefreshToken="example-refresh"};
@@ -119,6 +119,7 @@ namespace UsageSessions
             Check(OrgOAuth.Callback(good.Replace("Host:","Host: bad\r\nHost:"),host,state)==null,"duplicate host");
             Check(OrgOAuth.Callback(good.Replace("code=ok","error=denied"),host,state)=="","denied");
 
+            Browser(false,false,true);
             foreach(bool ms in new[]{true,false}){
                 var req=OrgOAuth.Request(ms,ms?App:Client);
                 Check(req.Address.AbsoluteUri==(ms?"https://login.microsoftonline.com/organizations/oauth2/v2.0/token":"https://oauth2.googleapis.com/token"),"token endpoint");
@@ -136,6 +137,13 @@ namespace UsageSessions
                 Fail(()=>OrgOAuth.Parse(ms,200,Json(new{token_type="Bearer",access_token="bad\r\n",refresh_token="b"}),null));
                 Fail(()=>OrgOAuth.Parse(ms,400,Json(new{error="invalid_grant",error_description=Secret}),null),true);
                 Fail(()=>OrgOAuth.Parse(ms,401,Json(new{error="invalid_client",error_description=Code}),null));
+                try{
+                    OrgOAuth.Parse(ms,400,Json(new{error="invalid_request",error_description=Secret}),null);
+                    throw new Exception("expected invalid_request rejection");
+                }catch(FormatException e){
+                    Check(!(e is OrgSignInRequiredException) && e.Message.Contains("接続設定") &&
+                          !e.Message.Contains(Secret) && e.InnerException==null,"configuration error without response details");
+                }
                 Fail(()=>OrgOAuth.Parse(ms,500,Json(new{error="temporarily_unavailable",error_description=Secret}),null));
                 Fail(()=>OrgOAuth.Parse(ms,200,"{"+Secret,null));
             }

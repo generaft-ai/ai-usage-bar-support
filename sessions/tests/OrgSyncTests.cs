@@ -119,7 +119,7 @@ namespace UsageSessions
                 dashboard.Close();
             }
             using(var setup=new OrgSetup(ms)){
-                Check(setup.Controls.OfType<Button>().Any(b=>b.Text=="ログインして接続"),"login page");
+                Check(setup.Controls.OfType<Button>().Any(b=>b.Text=="この設定を使う"),"private app configuration");
             }
         }
         [STAThread]
