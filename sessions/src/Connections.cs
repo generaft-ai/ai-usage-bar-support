@@ -39,7 +39,7 @@ namespace UsageSessions
             AutoScroll=true;
 
             LabelText(this,Text,heading,Ink,18,8,544,33);
-            LabelText(this,"会社の AI はここから。公式サイトでの依頼と、管理用 CSV の集計ができます。",small,Muted,18,39,544,25);
+            LabelText(this,"会社の AI への依頼はこちら。管理者の自動連携は「組織の使用量」から。",small,Muted,18,39,544,25);
             var ms=ButtonFor(this,"Microsoft 365 Copilot",18,68,188,false);
             var gem=ButtonFor(this,"Gemini",214,68,130,false);
             var admin=ButtonFor(this,"組織の使用量",352,68,210,false);

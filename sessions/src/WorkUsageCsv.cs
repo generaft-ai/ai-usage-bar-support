@@ -55,7 +55,7 @@ namespace UsageSessions
 
         // Single pass, strict quoting. Retain only the current row and the set of
         // IDs needed to reject a duplicated or accidentally concatenated export.
-        static IEnumerable<string[]> Records(string text)
+        internal static IEnumerable<string[]> Records(string text)
         {
             int i=text[0]=='\uFEFF'?1:0;
             var row=new List<string>();

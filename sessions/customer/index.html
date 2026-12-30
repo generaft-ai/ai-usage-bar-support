@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>AI Usage Bar Sessions｜AI 活用レポート・Windows 版</title>
-  <meta name="description" content="AI の会話や作業を月別・AI 別に振り返れる無料の Windows アプリです。会社の Microsoft 365 Copilot や Gemini で質問し、管理者向け CSV から組織の利用状況も確認できます。">
+  <meta name="description" content="AI の会話や作業を月別・AI 別に振り返れる無料の Windows アプリです。管理者接続で Microsoft 365 Copilot や Google Workspace の Gemini の利用状況を自動更新します。">
   <style>
     :root {
       --ink:#172342; --body:#394969; --muted:#536481; --accent:#473ccd; --link:#3932b1;
@@ -160,21 +160,21 @@
       <div class="wrap">
         <div class="hero">
           <div>
-            <p class="version">Windows 版 1.1.0　無料</p>
+            <p class="version">Windows 版 1.2.0　無料</p>
             <h1 id="title">AI との仕事を、<br><span>月ごとに振り返る。</span></h1>
-            <p class="lead">この PC の記録を、6 か月のグラフと AI 別の表にまとめます。会社の Microsoft 365 Copilot や Gemini で送った質問も、自分で 1 件ずつ記録できます。</p>
+            <p class="lead">この PC の記録を、6 か月のグラフと AI 別の表にまとめます。管理者が接続すると、会社の Microsoft 365 Copilot や Gemini の利用状況も自動で更新します。</p>
             <div class="links actions">
-              <a class="button download" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Windows-x64.zip">
+              <a class="button download" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Windows-x64.zip">
                 <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
                 Windows 版を入手（ZIP）
               </a>
-              <a class="button" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Start.pdf">導入ガイド（PDF）</a>
+              <a class="button" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Start.pdf">導入ガイド（PDF）</a>
             </div>
             <p class="fine">Windows 10（1809 以降）または 11 の x64 版、.NET Framework 4.8 が必要です。一部のログインには WebView2 を使います。</p>
             <p class="fine">初回は自分の履歴が画面に出ます。電子署名はありません。警告が出たら実行を止め、社内の管理者に確認してください。</p>
             <div class="links verify">
-              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.1.0">配布元と更新内容</a>
-              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/SHA256SUMS.txt">ファイルの照合用 SHA-256</a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.2.0">配布元と更新内容</a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/SHA256SUMS.txt">ファイルの照合用 SHA-256</a>
               <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions#readme">使い方とサポート</a>
             </div>
           </div>
@@ -195,7 +195,7 @@
               <li style="--n:248"><b>248</b><span>9月</span></li>
             </ol>
             <p class="fine">最後に更新した月に 1 件と数えます。集計元には自分と共有元が含まれ、同じ人が重複する場合があります。</p>
-            <a class="sample" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Sample.pdf">
+            <a class="sample" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.2.0/AI-Usage-Bar-Sessions-1.2.0-Sample.pdf">
               レポートの見本を読む（PDF）
               <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
@@ -239,16 +239,25 @@
             <p>記録は任意です。アプリで「送信したので記録する」を押すと、質問文や回答を保存せずに、日時と AI 名を記録します。よく使う AI は「次から『AI に頼む』で最初に開く」にチェックを入れておくと便利です。</p>
           </details>
           <details>
-            <summary>組織の利用状況はどうやって確認しますか？</summary>
-            <p>許可を受けた担当者が、ホームの「活用レポート」か「AI をつなぐ」から<strong>「組織の使用量」</strong>を開きます。使っている AI を選び、「管理画面を開く」を押します。管理画面の閲覧には各社のレポート権限が必要です。</p>
+            <summary>管理者が CSV を出さずに組織の利用状況を見るには？</summary>
+            <p>「AI をつなぐ」か「活用レポート」から<strong>「組織の使用量」</strong>を開き、会社で使う AI を選びます。「見本」で架空の数字を試せます。</p>
+            <p>社内 IT が設定済みなら<strong>「管理者で接続」</strong>を押し、公式サイトで管理者としてログインします。組織とアクセス範囲を確かめ、承認された範囲で許可してください。設定がない場合は、社内 IT に <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.2.0/sessions/README.md#管理者接続の初期設定">初期設定の手順</a>をお渡しください。Microsoft はアプリ登録の ID、Google はデスクトップ用の設定ファイルが必要です。</p>
+            <p>過去 28 日分を取得し、次回起動時と起動中は約 6 時間ごとに更新します。「今すぐ更新」も使えます。各社の集計には遅れがあり、確認できない値は「—」です。実際の企業アカウントでの接続と更新は未検証です。</p>
+            <p><strong>Microsoft 365 Copilot</strong> はライセンスのある対象者の利用を集計します。ライセンスのない Copilot Chat は含まれません。<strong>Google Workspace</strong> は閲覧できる名簿（停止中を含む）と Gemini の機能利用記録を照合します。操作の件数は質問数とは異なります。</p>
+            <p>「メンバーを見る」ではアカウントが見えるため、画面共有は切ってください。管理者接続で取得した一覧はメモリ上だけで扱い、質問本文は取得しません。「集計 CSV を保存」「AI に相談」に使うのは集計値です。社内ルールと宛先を確認してください。</p>
+            <p>自動更新用の設定と更新トークンは Windows ユーザーごとに暗号化します。「連携を解除」でこの PC の更新を止められます。不要な許可は <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.2.0/sessions/README.md#保管と接続の解除">各社の管理画面でも取り消せます</a>。</p>
+          </details>
+          <details>
+            <summary>管理者接続を使わず、手元の CSV で集計するには？</summary>
+            <p>許可された担当者が「組織の使用量」で<strong>「CSV で集計」</strong>を選びます。個人の記録とは別に集計します。</p>
             <p><strong>Microsoft 365</strong> の管理センターでは「レポート」→「使用状況」→「Microsoft Copilot」から <a href="https://learn.microsoft.com/ja-jp/microsoft-365/admin/activity-reports/microsoft-365-copilot-usage">Copilot</a> または <a href="https://learn.microsoft.com/ja-jp/microsoft-365/admin/activity-reports/microsoft-copilot-usage">Copilot Chat</a> を開きます。ユーザー別の表を CSV でエクスポートします。</p>
             <p><strong>Google Workspace</strong> の管理コンソールでは「AI とエージェント」→「AI 使用状況レポート」→「<a href="https://knowledge.workspace.google.com/admin/generative-ai/review-gemini-usage-in-your-organization?hl=ja">ユーザーレベルの AI 使用状況</a>」で概要テーブルをエクスポートします。スプレッドシートが開いた場合は、CSV でダウンロードします。</p>
             <p>PC 内に保存した CSV を<strong>「CSV を選んで集計」</strong>から読み込みます。UTF-8、カンマ区切り、1 MiB 以内、1 アカウント 1 行で、日本語・英語の対応する列が必要です。例として Copilot はユーザー名と送信されたプロンプト数、Gemini はメールアドレスと全体的な使用状況を使います。形式や列名によっては読み込めません。</p>
-            <p>同じファイルを使い続ける場合は、選ぶ前に再集計のチェックを入れます。新しい CSV を同じ場所に同じ名前で保存すると、次にこの画面を開いたときに読み直します。アプリが管理画面から直接データを取得することはありません。アプリに残すのは集計結果と、連携を選んだ場合の保存場所です。個別の明細を含む元の CSV は社内ルールに従って管理してください。</p>
+            <p>同じファイルを使い続ける場合は、選ぶ前に再集計のチェックを入れます。新しい CSV を同じ場所に同じ名前で保存すると、次にこの画面を開いたときに読み直します。CSV からアプリに残すのは集計結果と、連携を選んだ場合の保存場所です。個別の明細を含む元の CSV は社内ルールに従って管理してください。</p>
             <p>対象と利用のアカウント数、利用割合などを確認できます。列がない場合や確認できない項目は「—」です。最終利用日は集計期間の外も含みます。組織の集計と個人の記録には重複があり得るため、合算しないでください。</p>
           </details>
           <details>
-            <summary>件数から何がわかりますか？</summary>
+            <summary>個人の記録の件数から何がわかりますか？</summary>
             <p>確認できた会話や作業の数と、その増減がわかります。子タスクは除き、手入力や取り込み分を含みます。前月の会話を今月再開すると、その 1 件は今月に移ります。自分の AI 別の更新日数は、最終更新日が同じ記録を 1 日と数えます。未取得の記録もあり、質問の回数、利用人数、生産性はわかりません。</p>
           </details>
           <details>
@@ -265,7 +274,7 @@
           </details>
           <details>
             <summary>利用料金や新しい契約は必要ですか？</summary>
-            <p>アプリは無料です。レポートを見るための新しい AI 契約は不要です。実際に AI に依頼する場合、各サービスの利用枠が消費され、契約によっては API 料金などがかかります。Gmail 招待などの連携にも、ご自身の契約や利用上限が適用されます。</p>
+            <p>アプリは無料です。個人の記録や見本の確認に新しい AI 契約は不要です。管理者接続では、ご利用の組織の契約・権限・API 利用枠や費用をご確認ください。実際に AI に依頼する場合、各サービスの利用枠が消費され、契約によっては API 料金などがかかります。Gmail 招待などの連携にも、ご自身の契約や利用上限が適用されます。</p>
             <p>ブラウザーでの質問には API キーは不要です。任意の「Gemini API で直接頼む」は会社が許可した API キーを使います。Google Workspace とは別に API 料金がかかる場合があります。送信前に社内のルールと契約を確認してください。</p>
           </details>
         </div>
@@ -274,7 +283,7 @@
   </main>
   <footer>
     <div class="wrap row fine">
-      <strong>AI Usage Bar Sessions　1.1.0</strong>
+      <strong>AI Usage Bar Sessions　1.2.0</strong>
       <div class="links">
         <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions">ソースコード</a>
         <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/LICENSE">MIT ライセンス</a>

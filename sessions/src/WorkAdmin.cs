@@ -18,9 +18,9 @@ namespace UsageSessions
         bool busy,sync;
         bool Microsoft{get{return service.SelectedIndex==0;}}
         internal static void ShowFor(IWin32Window owner,bool ms=true,bool example=false){
-            using(var f=new WorkAdmin(ms,example))Inside.Show(f,owner);
+            using(var f=new OrgDashboard(ms,example))Inside.Show(f,owner);
         }
-        internal WorkAdmin(bool ms,bool example=false):base("組織の使用量",790,515)
+        internal WorkAdmin(bool ms,bool example=false):base("CSV で集計",790,515)
         {
             SuspendLayout();
             L("組織の使用量",22,13,149,39,Heading);

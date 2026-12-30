@@ -12,9 +12,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
-[assembly: AssemblyInformationalVersion("1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2.0")]
 namespace UsageSessions
 {
     internal static class Program
@@ -186,7 +186,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.1.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.2.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -290,7 +290,7 @@ namespace UsageSessions
                 TryPresent();
                 if(again){again=false; Scan();}
             };
-            periodic.Tick+=(s,e)=>{duetFeed.Tick(false);links.Poll(false,OnQuota);accounts.Poll(false,OnPersonal);if(!reader.IsBusy)Scan();};
+            periodic.Tick+=(s,e)=>{OrgSync.Tick();duetFeed.Tick(false);links.Poll(false,OnQuota);accounts.Poll(false,OnPersonal);if(!reader.IsBusy)Scan();};
             pulse.Tick+=(s,e)=>{
                 if(ev.WaitOne(0) && Enabled){Reveal();nextInvite=DateTime.MinValue;}
                 if(!Enabled || loading || !Visible || quit || DateTime.UtcNow<nextInvite)return;
@@ -298,7 +298,7 @@ namespace UsageSessions
                 CheckInvitation(false);
             };
             Shown+=(s,e)=>{
-                tray.Visible=true; pulse.Start(); periodic.Start();
+                tray.Visible=true; pulse.Start(); periodic.Start();OrgSync.Tick();
                 if(startHidden) Conceal();else if(restoreMax)WindowState=FormWindowState.Maximized;
                 RefreshAll();
             };
@@ -641,6 +641,7 @@ namespace UsageSessions
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if(!quit && e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Conceal();return;}
+            OrgSync.Stop();
             if(mini!=null&&!mini.IsDisposed)mini.Close();Remember();tray.Visible=false;base.OnFormClosing(e);
         }
         protected override void Dispose(bool disposing)
