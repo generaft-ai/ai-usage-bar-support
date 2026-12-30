@@ -89,7 +89,8 @@ namespace UsageSessions {
         Append(text);
         draft.Focus();draft.SelectionStart=draft.TextLength;draft.ScrollToCaret();
     }
-    internal Studio(Func<Snapshot> data,Action refresh,Row source,string initial,bool practice=false):base(practice?"質問の練習  ・  送信なし":"AI への依頼と引き継ぎ",850,500){
+    internal Studio(Func<Snapshot> data,Action refresh,Row source,string initial,bool practice=false):base(practice?"質問の練習  ・  送信なし":"AI への依頼と引き継ぎ",850,practice?500:553){
+        SuspendLayout();
         this.practice=practice;
         get=data;changed=refresh;origin=source;BackColor=StudioGuide.Paper;
         L(practice?"質問の練習":source==null?"新規・共同依頼":"作業を引き継ぐ",15,6,190,40,Heading);
@@ -192,6 +193,14 @@ namespace UsageSessions {
         }
         Set(seed.Length<=8000?seed:seed.Substring(0,7930)+"\r\n【長文のため省略。内容を確認してください】");
         ValidateText();Recommend();ActiveControl=draft;
+        if(!practice){
+            foreach(Control c in Controls)if(c.Top>=D(50))c.Top+=D(53);
+            L("会社の AI に頼む",17,58,178,33,Strong);
+            Mini("Microsoft 365 Copilot",199,60,192,()=>WorkChat.ShowFor(this,true,draft.Text,changed),true);
+            Mini("Gemini",401,60,120,()=>WorkChat.ShowFor(this,false,draft.Text,changed),true);
+            L("左下の依頼文を引き継ぎます。自動送信なし。",535,57,301,36);
+        }
+        ResumeLayout(true);
         FormClosing+=(o,e)=>{if(!sent && draft.Modified && !Confirm("編集した依頼文を閉じますか？ 未保存の下書きは残りません。"))e.Cancel=true;};
     }
     protected override void Dispose(bool disposing){if(disposing)help.Dispose();base.Dispose(disposing);}

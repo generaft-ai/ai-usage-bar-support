@@ -20,7 +20,7 @@ namespace UsageSessions
         readonly ToolTip tips=new ToolTip { AutoPopDelay=15000 };
         internal bool[] Selected { get { return boxes.Select(b=>b.Checked).Concat(new[]{web.Checked && boxes[0].Checked,duet.Checked && boxes[0].Checked}).ToArray(); } }
 
-        internal Connections(string[] names,bool[] enabled,string[] statuses)
+        internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh=null,bool masked=false)
         {
             SuspendLayout();
             AutoScaleMode=AutoScaleMode.Dpi;
@@ -30,7 +30,7 @@ namespace UsageSessions
             small=new Font(Font.FontFamily,9.5f);
             heading=new Font(Font.FontFamily,14,FontStyle.Bold);
             Text="AI をつなぐ";
-            ClientSize=new Size(580,590);
+            ClientSize=new Size(580,650);
             StartPosition=FormStartPosition.CenterParent;
             FormBorderStyle=FormBorderStyle.FixedDialog;
             MaximizeBox=MinimizeBox=ShowInTaskbar=false;
@@ -39,13 +39,21 @@ namespace UsageSessions
             AutoScroll=true;
 
             LabelText(this,Text,heading,Ink,18,8,544,33);
-            LabelText(this,"残量を知りたい AI にチェックを入れ、下の「保存して再確認」を押します。",Font,Muted,18,41,544,24);
+            LabelText(this,"会社の AI はここから。公式サイトでの依頼と、管理用 CSV の集計ができます。",small,Muted,18,39,544,25);
+            var ms=ButtonFor(this,"Microsoft 365 Copilot",18,68,188,false);
+            var gem=ButtonFor(this,"Gemini",214,68,130,false);
+            var admin=ButtonFor(this,"組織の使用量",352,68,210,false);
+            ms.Click+=delegate{WorkChat.ShowFor(this,true,"",refresh);};
+            gem.Click+=delegate{WorkChat.ShowFor(this,false,"",refresh);};
+            admin.Click+=delegate{WorkAdmin.ShowFor(this);};
+            ms.Enabled=gem.Enabled=admin.Enabled=!masked;
+            LabelText(this,masked?"会社の AI を開くにはホームで「内容を隠す」を外してください。":"残量の自動確認は以下の AI を選んで「保存して再確認」を押します。",small,Muted,18,107,544,24);
             for(int i=0;i<boxes.Length;i++)
-                boxes[i]=Section(i,names[i],enabled[i],statuses[i],74+85*i);
-            LabelText(this,"Codex は自動で確認します。ここで AI に質問を送ることはありません。",small,Muted,18,500,544,24);
-            Place(this,new Panel { BackColor=Line },18,531,544,1);
-            var cancel=ButtonFor(this,"キャンセル",282,542,113,false);
-            var save=ButtonFor(this,"保存して再確認",405,542,157,true);
+                boxes[i]=Section(i,names[i],enabled[i],statuses[i],135+85*i);
+            LabelText(this,"Codex は自動で確認します。ここで AI に質問を送ることはありません。",small,Muted,18,559,544,24);
+            Place(this,new Panel { BackColor=Line },18,589,544,1);
+            var cancel=ButtonFor(this,"キャンセル",282,601,113,false);
+            var save=ButtonFor(this,"保存して再確認",405,601,157,true);
             cancel.DialogResult=DialogResult.Cancel;
             save.DialogResult=DialogResult.OK;
             CancelButton=cancel;

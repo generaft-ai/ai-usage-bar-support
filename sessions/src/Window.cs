@@ -12,9 +12,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 namespace UsageSessions
 {
     internal static class Program
@@ -186,7 +186,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.0.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.1.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -274,6 +274,7 @@ namespace UsageSessions
             tray.BalloonTipClicked+=(s,e)=>Navigate("board");
             reader.DoWork+=(s,e)=>{
                 var snap=Snapshot.Load();links.Merge(snap);
+                WorkAi.Current.Merge(snap);
                 Dispatch.Merge(snap);
                 Desk.Observe(snap);
                 snap.PrepareList();
@@ -358,7 +359,12 @@ namespace UsageSessions
                 if((pageName=="handoff" || pageName=="memo") && SelectedTasks().Count!=1){Inside.Say(this,"タスクを1件だけ選択してください。");return;}
                 if(pageName=="memo"){using(var f=new ProgressMemo(SelectedTasks().Single()))Inside.Show(f,this);}
                 else if(pageName=="new" || pageName=="handoff"){
-                    using(var panel=new Studio(()=>data,OnQuota,pageName=="handoff"?SelectedTasks().FirstOrDefault():null,""))Inside.Show(panel,this);
+                    string first=WorkAi.Current.Default;
+                    bool studio=true;
+                    if(pageName=="new" && WorkAi.Known(first)){
+                        using(var w=new WorkChat(first==WorkAi.Copilot,"",OnQuota))studio=Inside.Show(w,this)==DialogResult.Retry;
+                    }
+                    if(studio)using(var panel=new Studio(()=>data,OnQuota,pageName=="handoff"?SelectedTasks().FirstOrDefault():null,""))Inside.Show(panel,this);
                 }
                 else if(pageName=="money")FinancePlus.Open(this,data);
                 else if(pageName=="results"){using(var panel=new Outbox(()=>data,OnQuota))Inside.Show(panel,this);}
@@ -491,7 +497,7 @@ namespace UsageSessions
         void RefreshAll(){duetFeed.Tick(true);if(!loading)MailRelay.Local.Tick(data,true);RefreshMembers();links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal);Scan();}
         void Configure()
         {
-            using(var f=new Connections(links.All.Select(x=>x.Name).ToArray(),links.All.Select(x=>x.Enabled).ToArray(),links.All.Select(x=>x.Status).ToArray()))
+            using(var f=new Connections(links.All.Select(x=>x.Name).ToArray(),links.All.Select(x=>x.Enabled).ToArray(),links.All.Select(x=>x.Status).ToArray(),OnQuota,mask.Checked))
             {
                 if(Inside.Show(f,this)!=DialogResult.OK)return;
                 try{links.Set(f.Selected);RefreshAll();}

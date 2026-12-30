@@ -1,14 +1,43 @@
-# AI Usage Bar Sessions 1.0.0
+# AI Usage Bar Sessions 1.1.0
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.0.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.1.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、元のフォルダーをバックアップしてから同じ場所に新版をすべて展開してください。招待リンクの登録先を維持できます。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
 ![画面例。名前・残量・作業などはすべて架空のデータです](sessions-example.png)
 
+## Microsoft 365 Copilot と Gemini を使う
+
+### 会社のアカウントで依頼する
+
+1. ホームの **AI をつなぐ** または **AI に頼む** で **Microsoft 365 Copilot** か **Gemini** を押します。「次から『AI に頼む』で最初に開く」を選ぶと、次回の新規依頼でこの画面から始められます。「ほかの AI を選ぶ」で通常の依頼画面に戻れます。
+2. **公式サイトを開く** で [Microsoft 365 Copilot Chat](https://m365.cloud.microsoft/chat) または [Gemini](https://gemini.google.com/app) を既定のブラウザーで開きます。使用する会社のアカウントをサイト上で確認してください。会社の管理者が許可したサービス・端末・ブラウザーを使ってください。個人用 Copilot や GitHub Copilot は対象外です。
+3. 質問を書き、**質問をコピーして公式サイトを開く** を押します。公式サイトで Ctrl + V を押し、宛先と内容を確認してから自分で送信します。自動送信はしません。本文は URL に入りません。コピー内容はクリップボードの履歴や同期先にも残る場合があります。簡易チェックではすべての秘密情報を判定できません。
+4. 送信後、記録を残したい場合だけ **送信したので記録する** を押します。日時・AI 名・記録方式・管理用 ID を保存し、作業一覧と活用レポートに 1 件加えます。公式サイトの回答状態は「不明」です。質問や回答はこの操作で Sessions に保存しません。間違えた場合は「直近の記録を消す」で 1 件ずつ取り消せます。公式サイトを開いたりコピーしただけでは件数は増えません。
+
+公式サイトへのログインとブラウザーの認証は各社が管理します。アプリはブラウザーのパスワード、Cookie、他のタブ、外部での送信履歴を読みません。ログインだけで組織の集計や契約残量・請求額を自動取得する機能はありません。Web 版は両社の既存契約・利用上限に従います。通常の利用には追加の API キーは不要です。
+
+### 組織全体の使われ方を見る
+
+**AI をつなぐ** または **活用レポート** から **組織の使用量** を開きます。まず「見本」で架空の集計を試せます。本人の利用記録とは別に集計します。管理者 CSV は使用を許可された担当者だけが扱ってください。
+
+- [Microsoft 365 管理センター](https://admin.microsoft.com/) のレポートから [Microsoft Copilot](https://learn.microsoft.com/ja-jp/microsoft-365/admin/activity-reports/microsoft-365-copilot-usage) または [Copilot Chat](https://learn.microsoft.com/ja-jp/microsoft-365/admin/activity-reports/microsoft-copilot-usage) のユーザー別の表をエクスポートします。
+- [Google 管理コンソール](https://admin.google.com/) の「AI とエージェント」から [AI 使用状況レポート](https://knowledge.workspace.google.com/admin/generative-ai/review-gemini-usage-in-your-organization?hl=ja) を開き、ユーザーレベルの概要テーブルを出力します。スプレッドシートが開いたら CSV でダウンロードします。
+- 「CSV を選んで集計」で PC 内のファイルを選びます。UTF-8・カンマ区切り・1 MiB 以内で、対応する日本語または英語の列が必要です。1 アカウント 1 行、期間の混在や重複 ID は不可。例として Microsoft は User name と Prompts submitted (any app)、Google は Email と Overall usage に対応します。Google などで列名が変わった場合や非対応の形式では読み込めません。
+- 次回も使う場合は、先に「集計画面を開くたびに同じ CSV を読み込む」をオンにしてから CSV を選びます。管理者が同じ場所に新しい CSV を置くと次回の表示時に読み直します。チェックを外すと連携を止められます。各社からの自動ダウンロードは行いません。
+- 対象は選んだ表に含まれるアカウントです。利用状況や活動日数などから判定できる場合だけ、利用アカウント数と割合を表示します。最終利用日だけで期間内の活動を推測せず、アプリ別の数を合算しません。空欄や「—」は未確認です。合計は対応する列が全員分ある場合だけ表示します。
+- 「集計 CSV を保存」は氏名やメールアドレスを除いた集計だけを出力します。元の明細は取り込み時にこの PC で読み、アプリには集計結果と任意で指定したファイルの場所を Windows ユーザー単位で暗号化して保存します。「この集計と連携を消す」は原本や出力済みのファイルを消しません。
+- **AI に相談** は個人の活用レポートと組織の使用量の両方で使えます。集計から次の面談で聞く質問を考える下書きです。少人数では個人が推測される場合があります。外部に提供できる内容だけを残し、社内のルールに従ってください。ここでは送信しません。
+
+### 許可された Gemini API キーがある場合だけ
+
+Gemini 画面の「Gemini API で直接頼む」から、組織が利用を認めた [Gemini API キー](https://ai.google.dev/gemini-api/docs/api-key) を入力してモデル一覧を取得します。Google から取得した対応モデルを選び、送信前に質問と料金条件を確認します。通常の Workspace アカウントとは別の [API 料金・利用制限](https://ai.google.dev/gemini-api/docs/pricing) が適用される場合があります。キーはこの画面でだけ使用し、アプリ内に保存しません。
+
+回答は画面上で確認します。成功すると 1 件の依頼記録と、応答に含まれる場合は合計トークン数を保存します。質問・回答の本文はこの連携でアプリに保存しません。Google での取り扱いは利用するプロジェクトと契約に従います。送信後は中止しても料金が発生する場合があります。
+
 ## AI の活用状況を一緒に振り返る
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Sample.pdf)
 
 1. Windows x64 版の ZIP をすべて展開し、`00-START.pdf` を開きます。初回は画面共有を切ってから `AIUsageBarSessions.exe` を起動してください。この Windows ユーザーの読み取れる履歴がホームに出ます。初回起動時に招待用リンク（aiusagebar）の処理先をユーザー単位で登録します。既存の別の登録先は変更しません。
 2. ホーム右上の **活用レポート** を開きます。**見本** は架空の記録です。外すと自分の集計に戻ります。対象月を選ぶと、そこまでの 6 か月の推移と、選んだ月の AI 別の件数・割合がわかります。**再集計** で最新の読み込み結果を反映します。
@@ -465,11 +494,11 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 領収書キャッシュ、自動共有の設定、鍵を含む受け取り設定は Windows ユーザー単位で保護します。手入力の料金や一部の設定、連携ファイルは `%LOCALAPPDATA%\AIUsageBar\Sessions` に平文で保存します。共有しないでください。削除時はトレイから終了して展開先を削除し、不要であればこの Sessions フォルダーだけを確認して削除してください。元の AI 履歴や AI Usage Bar 本体のフォルダーは残してください。
 
-無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版 ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
+無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版 ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.1.0/AI-Usage-Bar-Sessions-1.1.0-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.0.0/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.1.0-Windows-x64.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.1.0/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 

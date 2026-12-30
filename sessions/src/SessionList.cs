@@ -26,19 +26,10 @@ namespace UsageSessions
             PrepareMonth(DateTime.Now);
         }
         void PrepareMonth(DateTime local){
-            // Same inclusion rules as Activity.Local. For this one total we only
-            // need the latest top-level activity per key, not every month/day.
-            var latest=new Dictionary<string,Row>();
-            var ceiling=DateTime.UtcNow.AddMinutes(2);
-            foreach(var r in Rows){
-                if(String.IsNullOrEmpty(r.Provider) || String.IsNullOrEmpty(r.Id) ||
-                   r.Utc.Kind!=DateTimeKind.Utc || r.Utc.Year<1970 || r.Utc>ceiling || Children.Contains(r.Key))continue;
-                Row old;
-                if(!latest.TryGetValue(r.Key,out old) || r.Utc>old.Utc)latest[r.Key]=r;
-            }
+            // Use the same inclusion rules as the activity and expense reports.
             month=Activity.Period(local);
             monthly=new Dictionary<string,int>();
-            foreach(var r in latest.Values){
+            foreach(var r in Activity.Latest(this,DateTime.UtcNow)){
                 var t=r.Utc.ToLocalTime();
                 if(t.Month!=local.Month || t.Year!=local.Year)continue;
                 int count;monthly.TryGetValue(r.Provider,out count);

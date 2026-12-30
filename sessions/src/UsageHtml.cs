@@ -14,7 +14,7 @@ namespace UsageSessions
         static string Label(string provider){
             switch(provider){
                 case "Codex":case "Claude Code":case "Grok":case "Kimi":
-                case "Antigravity":case "Sakana":return provider;
+                case "Antigravity":case "Sakana":case WorkAi.Copilot:case WorkAi.Gemini:return provider;
                 default:return "その他";
             }
         }
@@ -105,11 +105,11 @@ namespace UsageSessions
             else if(r.Team)b.Append("繰り返し使っている仕事は何ですか。チームで共有できる手順を一つ選びましょう。");
             else b.Append("どの仕事で AI が役に立ちましたか。次に試したい作業を一つ選びましょう。");
             b.Append("</p></aside><footer><h2>数字の読み方</h2>");
-            b.Append("<p>最終更新月で集計。子タスクを除き、手入力・取り込み分を含みます。送信回数や生産性は示しません。</p>");
+            b.Append("<p>最終更新月で集計。子タスクを除き、手入力・取り込み・依頼記録を含みます。送信回数や生産性は示しません。</p>");
             b.Append(r.Team?"<p>集計元は自分と共有元を含み、利用人数とは異なります。月によって集計範囲が変わります。Gmail 経由の共有は当月分のみです。</p>":
                 "<p>更新日数は、各 AI の記録の最終更新日を重複なく数えた日数です。実際に使った日数と異なることがあります。</p>");
             b.Append("<p>「—」は記録なし、または未確認です。割合は四捨五入しています。再開した会話や作業は集計月が変わります。</p>");
-            b.Append("<div class='foot'><span>AI Usage Bar Sessions　/　1.0.0</span><span>氏名・会話名・本文は含みません</span></div></footer>");
+            b.Append("<div class='foot'><span>AI Usage Bar Sessions　/　1.1.0</span><span>氏名・会話名・本文は含みません</span></div></footer>");
             return b.Append("</main></body></html>").ToString();
         }
 

@@ -11,6 +11,8 @@ namespace UsageSessions
     {
         internal string Provider,Month;
         internal int Count,Days;
+        // Local expense view only. The shared message below contains counts and days.
+        internal int Completed;
         internal DateTime Utc;
         internal static readonly CultureInfo Iso=CultureInfo.InvariantCulture;
         internal static string Period(DateTime local){return local.ToString("yyyy-MM",Iso);}
@@ -33,17 +35,49 @@ namespace UsageSessions
             if(month.Year<1970 || month>p.Utc.AddHours(14) || x.Days>x.Count || x.Days>DateTime.DaysInMonth(month.Year,month.Month))throw new FormatException();
             return x;
         }
+        internal static IEnumerable<Row> Latest(Snapshot data,DateTime now)
+        {
+            var latest=new Dictionary<string,Row>(data.Rows.Count);
+            var ceiling=now.AddMinutes(2);
+            foreach(var row in data.Rows){
+                if(String.IsNullOrEmpty(row.Provider) || String.IsNullOrEmpty(row.Id) ||
+                   row.Utc.Kind!=DateTimeKind.Utc || row.Utc.Year<1970 || row.Utc>ceiling ||
+                   data.Children.Contains(row.Key))continue;
+                Row old;
+                // Equal timestamps retain the first occurrence, like a stable descending sort.
+                if(!latest.TryGetValue(row.Key,out old) || row.Utc>old.Utc)latest[row.Key]=row;
+            }
+            return latest.Values;
+        }
+        sealed class Bucket
+        {
+            internal Activity Result;
+            internal readonly HashSet<int> Dates=new HashSet<int>();
+        }
         internal static List<Activity> Local(Snapshot data,Func<string,string> label=null)
         {
             var now=DateTime.UtcNow;
             var stamp=data.Loaded==DateTime.MinValue?now:data.Loaded.ToUniversalTime();
-            return data.Rows.Where(r=>!String.IsNullOrEmpty(r.Provider) && !String.IsNullOrEmpty(r.Id) &&
-                r.Utc.Kind==DateTimeKind.Utc && r.Utc.Year>=1970 && r.Utc<=now.AddMinutes(2) && !data.Children.Contains(r.Key))
-                .GroupBy(r=>r.Key).Select(g=>g.OrderByDescending(r=>r.Utc).First())
-                .GroupBy(r=>new{Provider=label==null?r.Provider:label(r.Provider),Month=Period(r.Utc.ToLocalTime())})
-                .Select(g=>new Activity{Provider=g.Key.Provider,Month=g.Key.Month,Utc=stamp,Count=g.Count(),
-                    Days=g.Select(r=>r.Utc.ToLocalTime().Date).Distinct().Count()})
-                .OrderByDescending(x=>x.Month).ThenBy(x=>x.Provider).ToList();
+            var providers=new Dictionary<string,Dictionary<int,Bucket>>();
+            var results=new List<Activity>();
+            foreach(var row in Latest(data,now)){
+                var provider=label==null?row.Provider:label(row.Provider);
+                var local=row.Utc.ToLocalTime();
+                int key=local.Year*100+local.Month;
+                Dictionary<int,Bucket> months;
+                if(!providers.TryGetValue(provider,out months))providers.Add(provider,months=new Dictionary<int,Bucket>());
+                Bucket bucket;
+                if(!months.TryGetValue(key,out bucket)){
+                    var entry=new Activity{Provider=provider,Month=Period(local),Utc=stamp};
+                    months.Add(key,bucket=new Bucket{Result=entry});
+                    results.Add(entry);
+                }
+                var item=bucket.Result;
+                item.Count++;
+                if(bucket.Dates.Add(local.Day))item.Days++;
+                if(row.State=="完了" && !(row.Detail??"").Contains("中止"))item.Completed++;
+            }
+            return results.OrderByDescending(x=>x.Month).ThenBy(x=>x.Provider).ToList();
         }
     }
 

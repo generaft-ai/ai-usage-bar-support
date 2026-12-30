@@ -76,6 +76,8 @@ namespace UsageSessions
             if(f is DuetPage)return "同じ行の Claude と同じアカウント・組織を選んでください。";
             if(f is Question)return "内容を読んでから選んでください。";
             if(f is MailHub)return "共有は相手が許可してから始まります。";
+            if(f is WorkChat)return "ブラウザーでアカウントを確認します。";
+            if(f is WorkAdmin)return "会社の集計と個人の記録は別々です。";
             if(f is Connections)return "使いたい AI を選んで保存します。";
             if(f is ProfilePage)return "ログイン先のアカウントを確認して、公式画面で許可してください。";
             if(f is PersonalEditor)return "01 は今の接続です。02 から 10 に自分の別の AI を追加できます。";

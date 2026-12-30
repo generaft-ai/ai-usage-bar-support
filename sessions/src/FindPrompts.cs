@@ -44,10 +44,14 @@ namespace UsageSessions
         {
             return (s??"").IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0;
         }
+        static bool IsMonitor(string text)
+        {
+            return Includes(text,"Monitor") && Monitors.Any(name=>Includes(text,name));
+        }
         internal static bool Eligible(Row r)
         {
             return r!=null && !String.IsNullOrWhiteSpace(r.Id) && !String.IsNullOrWhiteSpace(r.Provider) &&
-                !Monitors.Any(x=>Includes(r.Title,x) || Includes(r.Detail,x));
+                !IsMonitor(r.Title) && !IsMonitor(r.Detail);
         }
         static bool IsRun(Row r){return r.Id.StartsWith("run:",StringComparison.Ordinal);}
         static bool HasReader(Row r)
@@ -98,8 +102,8 @@ namespace UsageSessions
             if(page==null)page=new Page();
             var next=new Page{Titles=page.Titles,Files=page.Files,Row=page.Row,Within=page.Within,AnswersDone=true};
             bool more=false;
-            var rows=snapshot.Where(r=>Eligible(r) && (provider=="" || r.Provider==provider) &&
-                (after==DateTime.MinValue || r.Utc==DateTime.MinValue || r.Utc>=after))
+            var rows=snapshot.Where(r=>r!=null && (provider=="" || r.Provider==provider) &&
+                (after==DateTime.MinValue || r.Utc==DateTime.MinValue || r.Utc>=after) && Eligible(r))
                 .OrderByDescending(r=>r.Utc).ToList();
             foreach(var row in rows.Skip(page.Titles))
             {
@@ -233,9 +237,24 @@ namespace UsageSessions
             if(item!=null && item.CanDraft && use!=null)use(item.Session,item.Text);
         }
 
+        // Do not inspect every title on the UI thread just to populate the filter.
+        // A new provider still needs one eligible parent before it can be listed.
+        internal static string[] Choices(Snapshot snap,IEnumerable<Row> parents)
+        {
+            var choices=Feeds.Sources.Concat(snap.Providers).Distinct().ToList();
+            var known=new HashSet<string>(choices);
+            foreach(var row in parents){
+                if(known.Contains(row.Provider) || !Eligible(row))continue;
+                known.Add(row.Provider);choices.Add(row.Provider);
+            }
+            if(!known.Contains("その他"))choices.Add("その他");
+            return choices.ToArray();
+        }
         internal FindPrompts(Snapshot snap,string term):base("会話・依頼・回答・成果物の横断検索",950,665)
         {
-            rows=snap.Rows.Where(x=>Eligible(x) && !snap.Children.Contains(x.Key)).ToArray();
+            SuspendLayout();
+            // The worker in Search applies Eligible to every parent before any read.
+            rows=snap.Rows.Where(x=>x!=null && !snap.Children.Contains(x.Key)).ToArray();
             L("会話・依頼・回答・成果物の横断検索",22,10,444,36,Heading);
             L("この PC 内で検索します。検索語や結果は保存・送信しません。",470,14,458,28);
             L("キーワード",22,55,311,23);L("AI",344,55,163,23);L("期間",520,55,151,23);
@@ -243,7 +262,7 @@ namespace UsageSessions
             query.Text=(term??"").Length>160?term.Substring(0,160):term??"";
             provider=Combo("検索対象の AI",344,82,163);
             provider.Items.Add("すべての AI");
-            provider.Items.AddRange(Feeds.Sources.Concat(snap.Providers).Concat(rows.Select(r=>r.Provider)).Concat(new[]{"その他"}).Distinct().ToArray());
+            provider.Items.AddRange(Choices(snap,rows));
             provider.SelectedIndex=0;
             period=Combo("送信・更新期間",520,82,151);
             period.Items.AddRange(new[]{"全期間","今日","過去7日","過去30日","過去90日"});
@@ -282,6 +301,7 @@ namespace UsageSessions
                 if(e.KeyCode==Keys.Escape){if(running!=null)CancelScan();else Close();e.SuppressKeyPress=true;}
             };
             Shown+=delegate{query.Focus();if(query.Text.Trim()!="")Start();};
+            ResumeLayout(true);
         }
         void CancelScan()
         {

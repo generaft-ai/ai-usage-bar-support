@@ -29,6 +29,50 @@ namespace UsageSessions {
             }catch(Exception e){Console.Error.WriteLine(e);return 1;}
         }
     }
+    internal sealed partial class PromptCenter {
+        static void HistoryExpect(bool ok,string label){if(!ok)throw new InvalidOperationException("History: "+label);}
+        internal void ExerciseHistory(int size,Action<string,int,Action<int>> measure){
+            // Never show this page. Shown would read real sharing settings.
+            var handles=new[]{Handle,table.Handle};
+            var now=DateTime.UtcNow;
+            for(int i=0;i<size;i++){
+                var entry=new PromptItem{Provider=Feeds.Sources[i%6],Utc=now.AddMinutes(-i),Text="fixture "+i.ToString("D5")+" "+new string('x',120)};
+                view.Entries.Add(new Item{Person="Person "+(i%64),Entry=entry});
+            }
+            measure("history-initial-"+size,1,i=>Filter());
+            HistoryExpect(table.RowCount==size,"row count");
+            table.CurrentCell=table[0,size-30];
+            table.FirstDisplayedScrollingRowIndex=size-33;
+            measure("history-refresh-"+size,5,i=>Filter());
+            using(var image=new Bitmap(table.Width,table.Height)){
+                table.DrawToBitmap(image,table.ClientRectangle);
+                measure("history-refresh-paint-"+size,8,i=>{
+                    Filter();
+                    table.DrawToBitmap(image,table.ClientRectangle);
+                });
+            }
+            HistoryExpect(table.CurrentCellAddress.Y==size-30 && (string)table[1,size-30].Value=="Person "+((size-30)%64),"selection");
+            HistoryExpect(table.FirstDisplayedScrollingRowIndex==size-33,"scroll");
+            var keep=Current;
+            view.Entries.RemoveAt(0);
+            Filter();
+            HistoryExpect(Current==keep && table.CurrentCellAddress.Y==size-31 && preview.Text==keep.Entry.Text && saveTemplate.Enabled,"follow selected entry");
+            mask.Checked=true;
+            HistoryExpect((string)table[1,0].Value=="—" && (string)table[4,0].Value=="非表示" && preview.Text=="" && !saveTemplate.Enabled,"mask");
+            mask.Checked=false;
+            HistoryExpect(((string)table[4,0].Value).StartsWith("fixture 00001"),"unmask");
+            search.Text="fixture 00042";
+            HistoryExpect(table.RowCount==1 && ((string)table[4,0].Value).StartsWith("fixture 00042"),"search");
+            search.Text="43 FIXTURE 00043";
+            HistoryExpect(table.RowCount==1 && preview.Text.StartsWith("fixture 00043"),"same count with different content");
+            search.Text="person";
+            HistoryExpect(table.RowCount==size-1,"single word across member labels");
+            search.Clear();
+            view.Entries.Clear();Filter();
+            HistoryExpect(table.RowCount==0 && !preview.Text.Contains("fixture") && !saveTemplate.Enabled,"clear after removal");
+            HistoryExpect(!Visible && !timer.Enabled,"no live polling");
+        }
+    }
     internal sealed partial class Window {
         static Snapshot TestRows(int count) {
             var s=new Snapshot{Loaded=DateTime.Now};
@@ -112,6 +156,7 @@ namespace UsageSessions {
             GridExpect(count>=1000,"at least 1000 rows");
 #if !BASELINE
             CheckMonthAndOrder();
+            using(var f=new PromptCenter(()=>new Snapshot()))f.ExerciseHistory(Math.Min(count,5000),TimeGrid);
 #endif
             ClientSize=new Size(1250,1100);
             var handles=new[]{Handle,home.Handle,grid.Handle};
