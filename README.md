@@ -2,19 +2,21 @@
 
 This is the maintainer-operated support repository for **AI Usage Bar**. It provides a public place for ordinary bug reports and a separate private channel for suspected security vulnerabilities.
 
-This repository provides support documents, Windows candidate releases, the standalone Windows Sessions companion, and manual downloads of the Python companion for macOS. The maintainer develops the application in a private repository. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives contain this support repository's documents and verification kits.
+This repository provides support documents, Windows candidate releases, the standalone Windows Sessions companion, and manual downloads of the Python companion for macOS. The Windows [Sessions sources and tests](sessions/) are available under the MIT license. The main application's development repository remains private. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives include Sessions source, documentation and verification kits. For the Windows executable and WebView2 dependencies, use the named Sessions ZIP below.
 
 **[全バージョンの配布先 / All downloads](DOWNLOADS.md)**　·　[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.13.9
+## Windows でセッションと利用枠を一覧表示 ・ Sessions 0.2.0-beta.14
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.9/AI-Usage-Bar-Sessions-0.2.0-beta.13.9.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.9) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.14/AI-Usage-Bar-Sessions-0.2.0-beta.14.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.14) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+
+**作業一覧のスクロールを改善しました。** 自動更新と操作が重なったときは、スクロールが止まってから最新の結果を表示します。[変更内容と使い方](SESSIONS.md) ・ [ソースとテスト](sessions/)
 
 **「＋」からログインして残量を自動更新**　ホームの各 AI の 02〜10 で「＋」を押して公式画面で許可します。01 も「＋ ログイン」から変更できます。[必要な公式ツールと連携の条件](SESSIONS.md#自分のアカウントを-10-件まで並べる)をご覧ください。[Duet の残高](SESSIONS.md#claude-duet-のクレジットを見る) は Claude Code の右の「＋ 連携」で 01～10 に登録できます。初回は各行で Claude Web にログインします。以後は Claude アプリを閉じても自動で確認します。DLL を含めて ZIP をすべて展開してください。
 
-**ブラウザーを閉じて残量を確認するには**　[Claude Duet](SESSIONS.md#claude-duet-のクレジットを見る) は Windows の Claude アプリで「設定 → 使用量」を開き、そのまま最小化します。[Sakana](SESSIONS.md#sakana-の残量キーを設定する) は本人の API キーを「AI をつなぐ」で登録すると、Console を終了しても約 1 分ごとに照会します。キー自体には有料の実行権限が付く場合があります。残量の確認で AI へ質問は送りません。
+**ブラウザーを閉じて残量を確認するには**　[Claude Duet](SESSIONS.md#claude-duet-のクレジットを見る) は各アカウントの「＋ 連携」から設定します。連携後は Claude アプリを閉じても確認できます。[Sakana](SESSIONS.md#sakana-の残量キーを設定する) は本人の API キーを「AI をつなぐ」で登録すると、Console を終了しても約 1 分ごとに照会します。キー自体には有料の実行権限が付く場合があります。残量の確認で AI へ質問は送りません。
 
 **初めての方は、右上の「はじめてガイド」から、やりたいことを選んでください。** 文字でも探せます。たとえば「領収書」と入力して候補を押すと、その設定を開けます。前の画面には「戻る」、最初の画面には「ホーム」で戻れます。
 

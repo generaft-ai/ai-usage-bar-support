@@ -1,0 +1,50 @@
+using System;
+using System.Linq;
+namespace UsageSessions
+{
+    internal static class AntigravityTests
+    {
+        static void Check(bool yes,string label){ if(!yes) throw new Exception(label); Console.WriteLine("PASS "+label); }
+        static int Main(string[] args)
+        {
+            try
+            {
+                DateTime now=new DateTime(2026,1,1,12,0,0,DateTimeKind.Utc);
+                string sample=@"{'status':'success','num_turns':0,'command':{'name':'usage','data':{'groups':[
+                    {'name':'Gemini models','buckets':[
+                        {'window':'5h','remaining_fraction':0.45,'reset_time':'2026-01-01T12:15:00.123456789Z'},
+                        {'window':'weekly','remaining_fraction':1},
+                        {'window':'weekly','remaining_fraction':0.3}]},
+                    {'name':'Claude and GPT models','buckets':[
+                        {'window':'weekly','remaining_fraction':0},
+                        {'window':'5h','remaining_fraction':2},
+                        {'window':'daily','remaining_fraction':1,'reset_time':'2026-01-01T04:00:00Z'},
+                        {'window':'monthly','remaining_count':10}]}]}}}".Replace('\'','"');
+                var values=Antigravity.Parse(sample,now);
+                Check(values.Count==3 && values[0].Remaining==45 && values[1].Remaining==100 && values[2].Remaining==0,"remaining fractions, duplicates, no assumptions for counts");
+                Check(values[0].ResetUtc>now && values[0].ResetUtc.Minute==15 && values[1].ResetUtc==DateTime.MinValue,"reset timestamps");
+                Check(values[0].Label=="Gemini 5時間" && values[2].Label=="Claude/GPT 週間","group labels");
+                Check(Antigravity.Parse(sample.Replace("success","error"),now).Count==0 &&
+                      Antigravity.Parse(sample.Replace("usage","chat"),now).Count==0 &&
+                      Antigravity.Parse(sample.Replace("turns\":0","turns\":1"),now).Count==0,"reject failed or unrelated command");
+                Check(Antigravity.State("CASCADE_RUN_STATUS_RUNNING",false,true,now,now)=="作業中" &&
+                      Antigravity.State("CASCADE_RUN_STATUS_RUNNING",false,true,now.AddHours(-1),now)=="不明" &&
+                      Antigravity.State("CASCADE_RUN_STATUS_IDLE",false,false,now,now)=="待機" &&
+                      Antigravity.State("CASCADE_RUN_STATUS_IDLE",true,false,now,now)=="中断","state and stale handling");
+                if(args.Contains("--live"))
+                {
+                    var rows=Antigravity.Scan();
+                    Console.WriteLine("sessions="+rows.Count+" unique="+rows.Select(x=>x.Id).Distinct().Count()+" idle="+rows.Count(x=>x.State=="待機"));
+                    Check(rows.Count>0 && rows.All(x=>x.Provider=="Antigravity" && x.Title.Length>0 && x.Utc.Year>=2000),"local summary index");
+                    string status;
+                    var live=Antigravity.Probe(out status);
+                    Console.WriteLine("allowances="+live.Count+" reset_known="+live.Count(x=>x.ResetUtc!=DateTime.MinValue)+" status="+status);
+                    Check(live.Count>0 && live.All(x=>x.Provider=="Antigravity" && x.Remaining>=0 && x.Remaining<=100 && x.Fresh(DateTime.UtcNow)),"official usage");
+                    Check(rows.Count==Antigravity.Scan().Count,"session count stable");
+                }
+                return 0;
+            }
+            catch (Exception e) {Console.WriteLine("FAIL "+e.GetType().Name+" "+e.Message);return 1;}
+        }
+    }
+}

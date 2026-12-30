@@ -1,0 +1,224 @@
+using System;
+using System.Drawing;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+
+namespace UsageSessions
+{
+    internal sealed partial class Window
+    {
+        TeamGrid team;
+        readonly PersonalBook accounts=new PersonalBook();
+        DuetFeed duetFeed;
+        Button personalAdd;
+
+        volatile List<AccountData> teamAccounts=new List<AccountData>();
+        readonly Label teamTitle=new Label{Text="チームの利用状況",TextAlign=ContentAlignment.MiddleLeft};
+        readonly Label teamStamp=new Label{TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
+        Button[] metrics;
+        Button memberAdd,low;
+        readonly Timer memberTimer=new Timer{Interval=15000};
+        int generation;
+        bool checking,checkAgain;
+        static List<AccountData> LocalAccounts(){
+            var result=new List<AccountData>();
+            var cache=ReceiptCache.Load();string period=Activity.Period(DateTime.Now);
+            if(cache.Updated<DateTime.UtcNow.AddHours(-48))cache=new ReceiptCache();
+            foreach(string ai in Feeds.Sources){
+                try{result.Add(AccountData.Local(ai,period,cache));}catch{}
+            }
+            return result;
+        }
+        void InitMembers(){
+            accounts.RetryCleanup();
+            team=new TeamGrid(scale);Controls.Add(team);
+            duetFeed=new DuetFeed(accounts,OnPersonal);
+            team.EditDuet=EditDuet;
+            team.EditPersonal=EditPersonal;
+            personalAdd=ToolButton("＋ ログイン",()=>EditPersonal(Math.Max(1,team.NextSlot()),""));
+            tips.SetToolTip(personalAdd,"自分の別のアカウントを登録します。表の空いたマスでも追加できます。");
+            tips.SetToolTip(team.period,"5時間・週間（7日）・月間の明示がある利用枠だけで比較できます。枠名が不明な場合は「全枠」で確認してください。");
+            teamTitle.Font=bold;teamStamp.Font=small;teamStamp.ForeColor=muted;
+            Controls.AddRange(new Control[]{teamTitle,teamStamp});
+            memberAdd=ToolButton("＋ メンバー追加",StartMember,true);
+            low=ToolButton("残り15%以下",()=>{
+                team.LowOnly=!team.LowOnly;team.Metric=0;team.Rebuild();
+            });
+            tips.SetToolTip(low,"残量 15% 以下の共有枠があるメンバーを絞り込みます。自分は常に先頭です。");
+            string[] names={"残量","使用率","今月の会話","支払済み","プラン"};
+            metrics=names.Select((name,i)=>ToolButton(name,()=>{
+                team.Metric=i;if(i>=2){team.LowOnly=false;team.period.SelectedIndex=0;}team.Rebuild();
+            })).ToArray();
+            prev=ToolButton("‹",()=>{team.Page--;team.Rebuild();});
+            next=ToolButton("›",()=>{team.Page++;team.Rebuild();});
+            prev.AccessibleName="前の AI";next.AccessibleName="次の AI";
+            team.AddMember=StartMember;
+            team.Details=(name,ai)=>{
+                if(name=="")GoTo("forecast");
+                else MemberDialogFlow("settings",name,ai);
+            };
+            team.FilterLocal=ai=>{
+                int index=data.Providers.IndexOf(ai);
+                provider.SelectedIndex=index<0 || SelectedProvider==ai?0:index+1;
+            };
+            team.Masked=mask.Checked;
+            team.Changed=TeamChanged;
+            memberTimer.Tick+=delegate{RefreshMembers();};
+            VisibleChanged+=delegate{
+                if(!Visible){memberTimer.Stop();ClearMembers();}
+                else {memberTimer.Start();RefreshMembers();}
+            };
+            mask.CheckedChanged+=delegate{
+                generation++;team.HideMembers(mask.Checked);
+                SetPersonal();
+                if(!mask.Checked){team.Rebuild();RefreshMembers();}
+            };
+        }
+        void SetPersonal(){
+            team.Credits=mask.Checked?new List<DuetCell>():duetFeed.View();
+            team.SetPersonal(mask.Checked?new List<PersonalReading>():accounts.View(DateTime.UtcNow),accounts.Failed);
+        }
+        void EditDuet(int slot){
+            if(mask.Checked || slot<1 || slot>10 || InPage || quit)return;
+            if(duetFeed.Store.Failed || accounts.Failed){
+                Inside.Say(this,"連携設定を読み取れません。元の Windows ユーザーと保存先を確認してください。","Claude Duet");return;
+            }
+            duetFeed.Editing(slot);
+            bool update=false;
+            try{
+                using(var page=new DuetPage(duetFeed,slot)){
+                    Inside.Show(page,this);update=page.RefreshRequested;
+                }
+            }catch{Inside.Say(this,"配布 ZIP を全て展開して、WebView2 Runtime を確認してください。","Claude Duet");}
+            finally{duetFeed.Editing(0);}
+            if(quit || IsDisposed)return;
+            if(update)duetFeed.Request(slot);
+            SetPersonal();team.Rebuild();
+        }
+        void OnPersonal(){
+            try{if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)delegate{
+                if(!IsDisposed && !quit)AutomaticTeamUpdate(()=>{SetPersonal();team.Rebuild();});
+            });}catch(InvalidOperationException){}
+        }
+        void EditPersonal(int slot,string ai){
+            if(mask.Checked || slot<1 || slot>PersonalBook.Max || InPage)return;
+            if(accounts.Failed){Inside.Say(this,"追加アカウントの設定を読み取れません。保存先と Windows のユーザーを確認してください。","自分のアカウント");return;}
+            var providers=team.Sources.Where(x=>data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
+            if(ai!="" && !providers.Contains(ai))return;
+            if(providers.Count==0)return;
+            using(var form=new ProfilePage(slot,ai,providers,accounts)){
+                if(Inside.Show(form,this)!=DialogResult.OK || form.Result==null)return;
+                SetPersonal();
+                team.Page=Math.Max(0,team.Sources.IndexOf(form.Result.Provider)/6);
+                team.period.SelectedIndex=0;
+                team.Rebuild();accounts.Poll(false,OnPersonal);
+            }
+        }
+        void ClearMembers(){
+            generation++;checkAgain=false;
+            team.SetPeople(new List<MemberUsage>(),DateTime.MinValue,false);
+        }
+        async void RefreshMembers(){
+            if(quit || !ready || !Visible || !Enabled || mask.Checked || IsDisposed || Disposing)return;
+            if(checking){checkAgain=true;return;}
+            int request=generation;checking=true;checkAgain=false;
+            try{
+                var list=await Task.Run(()=>MemberUsage.Load(DateTime.UtcNow));
+                if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked && Visible)
+                    AutomaticTeamUpdate(()=>team.SetPeople(list,DateTime.UtcNow,false));
+            }catch{
+                if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked)
+                    AutomaticTeamUpdate(()=>team.SetPeople(new List<MemberUsage>(),DateTime.UtcNow,true));
+            }finally{
+                checking=false;
+                if(checkAgain && !IsDisposed && !Disposing)RefreshMembers();
+            }
+        }
+        internal void StartMember(){
+            if(mask.Checked || !Enabled)return;
+            string choice;
+            ClearMembers();
+            try{
+                using(var hub=new MailHub(()=>data)){Inside.Show(hub,this);choice=hub.Choice;}
+            }finally{RefreshMembers();}
+            if(choice=="send"){MemberDialogFlow(choice,"","");return;}
+            if(choice!="legacy")return;
+            using(var guide=new MemberStart()){
+                if(Inside.Show(guide,this)==DialogResult.OK)MemberDialogFlow(guide.Choice,"","");
+            }
+        }
+        void MemberDialogFlow(string choice,string name,string ai){
+            if(mask.Checked || !Enabled)return;
+            ClearMembers();
+            try{
+                if(choice=="add"){
+                    using(var f=new MemberDialog(Sharing.Load(),null,false))Inside.Show(f,this);
+                }else if(choice=="settings"){
+                    using(var f=new TeamBoard(()=>data,name,ai))Inside.Show(f,this);
+                }else if(choice=="send"){
+                    using(var f=new AutoShareForm(()=>data))Inside.Show(f,this);
+                }else if(choice=="once"){
+                    using(var f=new PromptCenter(()=>data))Inside.Show(f,this);
+                }
+            }catch{Inside.Say(this,"メンバーの登録や共有設定を確認してください。","チームの利用状況");}
+            finally{RefreshMembers();}
+        }
+        void SyncTeam(){
+            var status=links.All.ToDictionary(l=>l.Name,l=>l.Enabled?l.Status:"「AI をつなぐ」から設定できます");
+            SetPersonal();
+            team.SetLocal(data,teamAccounts,status,SelectedProvider);
+        }
+        void ActiveButton(Button b,bool selected){
+            b.BackColor=selected?teal:Color.White;
+            b.FlatAppearance.BorderColor=selected?teal:line;
+            b.ForeColor=selected?Color.White:muted;
+            b.AccessibleDescription=selected?"選択中":"未選択";
+        }
+        int TeamLayout(int w,int h,int y,int left,int gap,bool compact,bool narrow){
+            int width=w-2*left;
+            int bar=compact?29:34,heading=narrow?125:145;
+            var font=narrow?small:Font;
+            teamTitle.Text=team.Matrix?"自分   "+team.PersonalCount+" / 10":"AI の利用状況";
+            teamTitle.Font=narrow?navFace:sectionFace;Place(teamTitle,left,y,heading,bar);
+            int x=left+heading;
+            int metricsWidth=narrow?345:405;
+            PlaceButtons(metrics,new[]{60,72,105,88,78},x,x+metricsWidth,y,bar,3,font);
+            for(int i=0;i<metrics.Length;i++){
+                metrics[i].Enabled=!mask.Checked || i<2;
+                ActiveButton(metrics[i],team.Metric==i);
+            }
+            x+=metricsWidth+gap;
+            low.Enabled=!mask.Checked && (team.People.Count>0 || team.LowOnly);
+            low.Font=font;
+            low.Text=team.LowOnly?"全員を表示":"残り15%以下 "+team.LowCount+"人";
+            ActiveButton(low,team.LowOnly);
+            int edge=w-left;
+            prev.Visible=next.Visible=team.Pages>1;
+            if(team.Pages>1){
+                Place(prev,edge-61,y,30,bar);Place(next,edge-30,y,30,bar);edge-=65;
+                prev.Enabled=team.Page>0;next.Enabled=team.Page+1<team.Pages;
+            }
+            low.Visible=team.LowOnly||team.People.Count>0;
+            if(low.Visible){int lw=narrow?122:146;edge-=lw;Place(low,edge,y,lw,bar);edge-=gap;}
+            bool roomForAdd=team.Matrix && edge-x>=95;
+            personalAdd.Visible=roomForAdd;
+            if(roomForAdd){
+                int widthAdd=Math.Min(narrow?105:123,edge-x);
+                personalAdd.Font=narrow?small:bold;
+                Place(personalAdd,x,y,widthAdd,bar);x+=widthAdd+gap;
+            }
+            teamStamp.Text=team.Masked?"非表示":team.Failed?"読取エラー":team.ReadAt==DateTime.MinValue?"確認中":
+                "登録 "+team.People.Count+" 人"+(edge-x>167?"  ・  "+team.ReadAt.ToLocalTime().ToString("HH:mm:ss")+" 確認":"");
+            tips.SetToolTip(teamStamp,"登録したメンバーの共有先を15秒ごとに確認します。記録時刻と確認時刻は異なります。");
+            teamStamp.TextAlign=ContentAlignment.MiddleRight;teamStamp.Visible=edge-x>49 && (team.People.Count!=0 || team.Failed || team.Masked);Place(teamStamp,x,y,Math.Max(1,edge-x),bar);
+            y+=bar+(compact?5:8);
+            int maxHeight=compact?Math.Max(160,Math.Min(224,h-399)):Math.Min(420,Math.Max(240,h-445));
+            if(team.Matrix)maxHeight=Math.Max(255,Math.Min(550,h-(compact?213:273)-(filterShown?(compact?35:41):0)-(compact?72:112)));
+            int actual=team.MeasureHeight(width,maxHeight,compact);
+            Place(team,left,y,width,actual);
+            return y+actual+(compact?7:12);
+        }
+    }
+}

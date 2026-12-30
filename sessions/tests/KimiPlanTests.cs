@@ -1,0 +1,67 @@
+using System;
+using System.Globalization;
+using System.Threading;
+
+namespace UsageSessions
+{
+    internal static class KimiPlanTests
+    {
+        static int count;
+        static void Check(bool pass,string message)
+        {
+            if (!pass) throw new Exception("Kimi plan: "+message);
+            count++;
+        }
+        public static void Main()
+        {
+            var current=Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture=new CultureInfo("fr-FR");
+                Run();
+                Console.WriteLine("Kimi plan: "+count+" checks passed");
+            }
+            finally { Thread.CurrentThread.CurrentCulture=current; }
+        }
+        static void Run()
+        {
+            const string menu="│ > /status   │\n→ /status   Show current session and runtime status";
+            Check(Kimi.StatusMenu(menu),"guarded status command");
+            Check(Kimi.StatusMenu(menu.Replace("→ /status","│   → status").Replace("Show current session and runtime status","查看当前会话和运行状态")),"Chinese command");
+            foreach (var bad in new[]{menu.Replace("> /status","> /status extra"),menu.Replace("runtime status","runtime"),
+                menu.Replace("→ /status","  /status"),menu+"\nNot logged in",menu+"\nTrust and continue",
+                menu.Replace("→ /status","→ /account"),menu.Replace("/status","/usage")})
+                Check(!Kimi.StatusMenu(bad),"no submission");
+
+            const string status="│ Model        K3.1 Pro │\n│ Workspace    example │\n│ Plan         Kimi pLuS │\n"+
+                "│ Permissions  Ask │\n│ Plan mode    off │\n│ Session      sample │";
+            Check(KimiPlan.Parse(status)=="Plus","English membership");
+            const string chinese="工作空间      example\n套餐          Andante\n权限          ask\n计划模式      关闭";
+            Check(KimiPlan.Parse(chinese)=="Andante","Chinese membership");
+            foreach (var label in new[]{"Go","Plus","Pro","Max","Ultra","Allegretto","Allegro","Moderato"})
+                Check(KimiPlan.Parse(status.Replace("Kimi pLuS",label))==label,"current and legacy labels");
+            foreach (var bad in new[]{null,"",status.Replace("Kimi pLuS","Unknown"),status.Replace("Kimi pLuS","K3.1 Pro"),
+                status.Replace("Kimi pLuS","Pro $45"),status.Replace("Kimi pLuS","Pro sample@example.test"),
+                status.Replace("Workspace","Team"),status.Replace("Permissions","Other"),status.Replace("Plan mode","Mode"),
+                status.Replace("Plan         Kimi pLuS","Plan mode    Pro"),"Model  K3.1 Pro\nPlan mode  on",
+                status+"\n"+chinese,"Plan usage\n5h limit  █░░░░  25% used","Plan  Ultra",new string('a',17000)+status})
+                Check(KimiPlan.Parse(bad)=="","never infer membership");
+            const string usage="Plan usage\n5h limit  █░░░░  25% used\n│ Extra Usage   │\n│   ████░░░░░   │\n"+
+                "│   Used this month  $   3.50 │\n│   Monthly limit    $  12.00 │\n│   Balance          $  45.67 │";
+            Check(KimiPlan.ExtraUsd(usage)==3.50m,"USD monthly usage alone");
+            Check(KimiPlan.ExtraUsd(usage.Replace("3.50","0.00"))==0m,"explicit zero");
+            Check(KimiPlan.ExtraUsd("加油包\n本月已用    $1.25\n每月上限    不限\n余额        $7.20")==1.25m,"Chinese unlimited");
+            foreach (string bad in new[]{null,"",usage.Replace("Extra Usage","Plan usage"),usage.Replace("$","¥"),
+                usage.Replace("$  45.67","¥  45.67"),usage.Replace("$  12.00","£ 12.00"),usage.Replace("3.50","3.5"),
+                usage.Replace("3.50","3,50"),usage.Replace("3.50","-3.50"),usage.Replace("3.50","3.50 USD"),
+                usage.Replace("3.50","3.50%"),usage.Replace("3.50","10000000000.00"),usage.Replace("3.50","Unknown"),
+                usage.Replace("Used this month","Monthly limit"),usage.Replace("Balance","Monthly limit"),
+                usage+"\n"+usage,usage+"\nUsed this month  $1.00","Monthly limit   $3.35\nBalance   $3.35"})
+                Check(!KimiPlan.ExtraUsd(bad).HasValue,"no estimate from price, balance or limit");
+            var screen=new QuotaScreen();
+            screen.Feed("\x1b[1m"+status.Replace("\n","\r\n")+"\x1b[0m\r\n"+usage.Replace("\n","\r\n"));
+            Check(KimiPlan.Parse(screen.Text)=="Plus" && KimiPlan.ExtraUsd(screen.Text)==3.50m &&
+                Kimi.Parse(screen.Text).Count==1,"terminal fixture");
+        }
+    }
+}

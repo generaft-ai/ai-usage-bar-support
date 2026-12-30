@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Reflection;
+using System.Windows.Forms;
+
+namespace UsageSessions
+{
+    // Synthetic balances and off-screen controls only. No browser or saved profiles.
+    internal static class DuetGridTests
+    {
+        const BindingFlags Private=BindingFlags.NonPublic|BindingFlags.Instance;
+        static int checks;
+        static void Check(bool ok,string label){
+            if(!ok)throw new Exception("Duet grid: "+label);
+            checks++;
+        }
+        static object Field(TeamGrid t,string name){
+            var f=typeof(TeamGrid).GetField(name,Private);
+            return f==null?typeof(TeamGrid).GetProperty(name,Private).GetValue(t,null):f.GetValue(t);
+        }
+        static object Run(TeamGrid t,string name,params object[] args){
+            return typeof(TeamGrid).GetMethod(name,Private).Invoke(t,args);
+        }
+        static DuetCredits Sample(int slot){
+            var now=DateTime.UtcNow;
+            string tomorrow="日月火水木金土"[(int)now.ToLocalTime().AddDays(1).DayOfWeek]+"曜 ";
+            return new DuetCredits{Used=slot+73.27m,Limit=350,DayUsed=slot+4.38m,DayLimit=60,
+                Reset=tomorrow+"11:30",DayReset=tomorrow+"9:30",Seen=now,Desktop=slot==0,WebProfile=slot>0};
+        }
+        static void Test(int width,int budget,bool tight,float scale,int links,bool pc){
+            using(var t=new TeamGrid(scale)){
+                int opened=-1;
+                t.EditDuet=slot=>opened=slot;
+                for(int i=1;i<=links;i++){
+                    int slot=links==1?2:i;
+                    t.Credits.Add(new DuetCell{Slot=slot,Value=Sample(slot),Linked=true});
+                }
+                t.SetLocal(new Snapshot{ShowDuet=pc,Duet=Sample(0),Loaded=DateTime.Now},
+                    new List<AccountData>(),new Dictionary<string,string>(),"");
+                Func<int,int> px=v=>(int)Math.Round(v*scale);
+                int height=t.MeasureHeight(width,budget,tight);
+                Check(height<=budget,"height");
+                t.Size=new Size(px(width),px(height));
+                t.CreateControl();
+                int first=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight"),step=(int)Field(t,"accountRow");
+                int band=(int)Field(t,"duetHeight"),left=(int)Field(t,"CreditLeft"),w=(int)Field(t,"CreditWidth");
+                Check((band>0)==(pc && links<10),"PC band");
+                Check(t.PersonalCount==Math.Min(10,links+1) && t.NextSlot()==(links==10?0:links+2),"Duet-only occupied rows");
+                Check(t.Sources.Count==6 && w>=104,"separate column");
+                int x=px(left+w/2);
+                var hover=(ToolTip)Field(t,"hover");
+                for(int i=1;i<=10;i++){
+                    int y=px(first+(i==1?main/2:main+band+(i-2)*step+step/2));
+                    string ai;
+                    Check(t.AccountHit(new Point(x,y),out ai)==i && ai==TeamGrid.DuetColumn,"row "+i);
+                    Check(t.AccountHit(new Point(px(left-4),y),out ai)==i && ai=="Claude Code","left");
+                    Check(t.AccountHit(new Point(px(left+w+4),y),out ai)==i && ai=="Grok","right");
+                    Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,y,0));
+                    string text=hover.GetToolTip(t);
+                    var sample=Sample(i);
+                    Check((links==10 || links==1 && i==2)?text.Contains(DuetCredits.Amount(sample.Limit-sample.Used)) &&
+                        text.Contains(DuetCredits.Amount(sample.DayLimit-sample.DayUsed)) && text.Contains(sample.DayReset) &&
+                        text.Contains(sample.Reset):text.Contains("連携") && !text.Contains("$"),"own hint "+i);
+                    Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                    Check(opened==i,"click "+i);
+                }
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Home));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Space));
+                Check(opened==1,"keyboard first");
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Left));
+                Check((string)Field(t,"focusAI")=="Claude Code","left key");
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Right));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Enter));
+                Check(opened==2,"keyboard second");
+                if(links>0){
+                    var weekly=t.Credits[0];
+                    weekly.Value.DayLimit=weekly.Value.DayUsed=0;
+                    weekly.Value.DayReset="";
+                    string note=(string)Run(t,"CreditHint",weekly.Slot,DateTime.UtcNow);
+                    Check(note.Contains("24時間枠の表示なし") && !note.Contains("$0") &&
+                        note.Contains(DuetCredits.Amount(weekly.Value.Limit-weekly.Value.Used)),"weekly only");
+                    weekly.Value.DayUsed=1;
+                    Check(!((string)Run(t,"CreditHint",weekly.Slot,DateTime.UtcNow)).Contains("$"),"invalid day usage");
+                    weekly.Value.DayUsed=0;
+                }
+                foreach(int metric in new[]{0,1}){
+                    t.Metric=metric;t.Rebuild();t.MeasureHeight(width,budget,tight);
+                    using(var b=new Bitmap(t.Width,t.Height)){
+                        t.DrawToBitmap(b,t.ClientRectangle);
+                    }
+                }
+                if(links>0){
+                    var d=t.Credits[0];
+                    d.Value.Seen=DateTime.UtcNow.AddMinutes(-11);
+                    Check(!((string)Run(t,"CreditHint",d.Slot,DateTime.UtcNow)).Contains("$"),"stale");
+                    d.Value=d.Value.LastSeen();d.Status="接続を確認してください";
+                    string hint=(string)Run(t,"CreditHint",d.Slot,DateTime.UtcNow);
+                    Check(hint.Contains("前回の記録") && hint.Contains(d.Status) && hint.Contains("$"),"labelled history");
+                    d.Value=null;d.Status="再ログイン";
+                    Check(((string)Run(t,"CreditHint",d.Slot,DateTime.UtcNow)).Contains("再ログイン"),"status");
+                }
+                t.SetPeople(new List<MemberUsage>{new MemberUsage{Name="Demo"}},DateTime.UtcNow,false);
+                t.MeasureHeight(width,budget,tight);
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.End));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
+                Check((string)Field(t,"focusAI")=="Claude Code" && (string)Field(t,"focusName")=="Demo" &&
+                    !(t.AccessibleDescription??"").Contains("$"),"no personal credits on shared rows");
+                opened=-1;
+                Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,px((int)Field(t,"SelfBottom")+10),0));
+                Check(opened==-1,"no personal action on shared rows");
+                t.SetPersonal(new List<PersonalReading>{new PersonalReading{Provider="Claude Code",Slot=1}},false);
+                t.MeasureHeight(width,budget,tight);
+                Check((int)Field(t,"duetHeight")==0,"PC account is separate");
+                t.Metric=3;t.Rebuild();t.MeasureHeight(width,budget,tight);
+                Check((int)Field(t,"CreditWidth")==0,"other metrics");
+                t.Metric=0;t.Rebuild();t.MeasureHeight(width,budget,tight);
+                Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,px(first+5),0));
+                t.HideMembers(true);
+                Check(hover.GetToolTip(t)=="" && t.Credits.Count==0 && (int)Field(t,"CreditWidth")==0 &&
+                    (string)Run(t,"CreditHint",1,DateTime.UtcNow)=="","hidden");
+            }
+        }
+        [STAThread]
+        static int Main(){
+            try{
+                Test(1011,399,false,1,0,true);
+                Test(1011,399,false,1.25f,1,false);
+                Test(1011,399,false,1,10,true);
+                Test(804,329,true,1,10,false);
+                Test(1400,482,false,1.5f,10,true);
+                Console.WriteLine("Duet grid: "+checks+" passed");
+                return 0;
+            }catch(Exception e){Console.Error.WriteLine(e);return 1;}
+        }
+    }
+}
