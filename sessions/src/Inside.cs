@@ -78,6 +78,9 @@ namespace UsageSessions
             if(f is MailHub)return "共有は相手が許可してから始まります。";
             if(f is WorkChat)return "ブラウザーでアカウントを確認します。";
             if(f is WorkAdmin)return "会社の集計と個人の記録は別々です。";
+            if(f is OrgDashboard)return "管理者が許可した組織の直近 28 日を確認できます。";
+            if(f is OrgSetup)return "管理者が許可したアプリを使ってください。";
+            if(f is OrgMembers)return "メンバーの明細は保存や共有の対象外です。";
             if(f is Connections)return "使いたい AI を選んで保存します。";
             if(f is ProfilePage)return "ログイン先のアカウントを確認して、公式画面で許可してください。";
             if(f is PersonalEditor)return "01 は今の接続です。02 から 10 に自分の別の AI を追加できます。";
