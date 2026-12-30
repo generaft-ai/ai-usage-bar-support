@@ -146,14 +146,18 @@ namespace UsageSessions
         internal readonly Source[] All;
         readonly ClaudeWeb web=new ClaudeWeb();
         readonly DuetMonitor duet=new DuetMonitor();
+        bool allowBrowser,allowDesktop;
         internal Source Claude {get{return All[0];}}
         internal AutoQuota()
         {
             var opt=Options.Read();
-            web.Set(opt.Claude && opt.ClaudeWeb);
-            duet.Set(opt.Claude && opt.ClaudeDuet);
+            web.Set(allowBrowser=opt.Claude && opt.ClaudeWeb);
+            duet.Set(allowDesktop=opt.Claude && opt.ClaudeDuet);
             All=new[]{new Source("Claude Code",opt.Claude),new Source("Grok",opt.Grok),
                 new Source("Kimi",opt.Kimi),new Source("Antigravity",opt.Antigravity),new Source("Sakana",opt.Sakana)};
+        }
+        internal bool[] Flags(){
+            return All.Select(s=>s.Enabled).Concat(new[]{allowBrowser,allowDesktop}).ToArray();
         }
         internal void Set(bool[] active)
         {
@@ -161,8 +165,8 @@ namespace UsageSessions
             bool allowWeb=active[0] && active.Length>=All.Length+1 && active[All.Length];
             bool allowDuet=active[0] && active.Length==All.Length+2 && active[All.Length+1];
             new Options{Claude=active[0],ClaudeWeb=allowWeb,ClaudeDuet=allowDuet,Grok=active[1],Kimi=active[2],Antigravity=active[3],Sakana=active[4]}.Save();
-            web.Set(allowWeb);
-            duet.Set(allowDuet);
+            web.Set(allowBrowser=allowWeb);
+            duet.Set(allowDesktop=allowDuet);
             for(int i=0;i<All.Length;i++)All[i].Set(active[i]);
         }
         internal void Poll(bool force,Action changed)

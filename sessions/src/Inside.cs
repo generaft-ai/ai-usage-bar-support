@@ -82,6 +82,7 @@ namespace UsageSessions
             if(f is QuotaReport)return "次に使えるようになる時刻も確認できます。";
             if(f is Editor)return "自動で見つからない AI も追加できます。";
             if(f is NoticePrefs)return "通知を受け取る時間と種類を選べます。";
+            if(f is GettingStarted)return "わからないときは「AI に頼む」を押してみよう。";
             if(f is Studio)return "確認するまで依頼は送られません。";
             return "前の画面に戻るには「戻る」を押します。";
         }

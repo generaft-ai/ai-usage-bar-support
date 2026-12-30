@@ -44,6 +44,7 @@ namespace UsageSessions {
     readonly string[] installed=new string[6];
     readonly ToolTip help=new ToolTip{InitialDelay=300,AutoPopDelay=13000};
     bool sent;
+    readonly bool practice;
     Button Mini(string text,int x,int y,int width,Action action,bool soft=false){
         return StudioGuide.SmallButton(B(text,x,y,width,action),Small,D(29),soft);
     }
@@ -51,9 +52,9 @@ namespace UsageSessions {
         var p=Feeds.Sources[i];var left=Route.Left(get(),p);
         linkLabel[i].Text=left.HasValue?left.Value.ToString("0.#")+"%":"—";
         linkLabel[i].ForeColor=left.HasValue && left.Value<=15?Color.FromArgb(165,61,29):Muted;
-        kind[i].Text=installed[i]==null?"手動":"連携済";
+        kind[i].Text=practice?"練習":installed[i]==null?"手動":"連携済";
         kind[i].ForeColor=installed[i]==null?Muted:StudioGuide.Accent;
-        string explanation=p+"　"+(left.HasValue?"残り "+linkLabel[i].Text:"残量不明")+"　"+
+        string explanation=practice?p+"　練習では送りません。":p+"　"+(left.HasValue?"残り "+linkLabel[i].Text:"残量不明")+"　"+
             (installed[i]==null?"直接送信せず、この PC で手動引き継ぎ用に保存します。":Route.Explain(p));
         chosen[i].AccessibleDescription=explanation;
         help.SetToolTip(chosen[i],explanation);
@@ -67,6 +68,11 @@ namespace UsageSessions {
             chosen[i].ForeColor=marked?StudioGuide.Accent:StudioGuide.Ink;
             roles[i].BackColor=marked?Color.FromArgb(247,246,255):Color.White;
             if(marked){n++;if(installed[i]!=null)ready++;}
+        }
+        if(practice){
+            total.Text=n==0?"AI をひとつ選んでね":"練習中  ・  "+n+" 件を選択  ・  送信なし";
+            tip.Text="好きな AI を選んでみよう。実際には送りません。";
+            return;
         }
         total.Text=n==0?"担当する AI を選んでください":
             "直接送信 "+ready+" 件　　手動用に保存 "+(n-ready)+" 件"+(backup.SelectedIndex>0?"　　引き継ぎ先あり":"");
@@ -83,10 +89,17 @@ namespace UsageSessions {
         Append(text);
         draft.Focus();draft.SelectionStart=draft.TextLength;draft.ScrollToCaret();
     }
-    internal Studio(Func<Snapshot> data,Action refresh,Row source,string initial):base("AI への依頼と引き継ぎ",850,500){
+    internal Studio(Func<Snapshot> data,Action refresh,Row source,string initial,bool practice=false):base(practice?"質問の練習  ・  送信なし":"AI への依頼と引き継ぎ",850,500){
+        this.practice=practice;
         get=data;changed=refresh;origin=source;BackColor=StudioGuide.Paper;
-        L(source==null?"新規・共同依頼":"作業を引き継ぐ",15,6,190,40,Heading);
-        var sourceInfo=L("例文を選ぶか、依頼を直接入力してください。",205,10,302,32);
+        L(practice?"質問の練習":source==null?"新規・共同依頼":"作業を引き継ぐ",15,6,190,40,Heading);
+        var sourceInfo=L(practice?"練習中です。ここで質問を送ることはありません。":"",205,10,302,32);
+        if(source==null && !practice){
+            sourceInfo.Visible=false;
+            Mini("このアプリの設定を頼む",209,12,264,delegate{
+                if(Inside.Shell!=null)Inside.Shell.OpenGuide(true,GuideIntent.Resolve(draft.Text)!="" || GuideChange.Custom(draft.Text)!=null?draft.Text:"");
+            },true);
+        }
         if(source!=null){
             string name=source.Provider+"  ／  "+Feeds.Clean(source.Title,72);
             help.SetToolTip(sourceInfo,name);
@@ -137,9 +150,9 @@ namespace UsageSessions {
         L("残量",700,94,58,24).BackColor=Color.White;
         L("送信方法",761,94,65,24).BackColor=Color.White;
         for(int i=0;i<6;i++){
-            int y=120+31*i;string p=Feeds.Sources[i];installed[i]=Dispatch.Tool(p);
+            int y=120+31*i;string p=Feeds.Sources[i];installed[i]=practice?null:Dispatch.Tool(p);
             chosen[i]=Add(new CheckBox{Text=p,Font=Strong,BackColor=Color.White},432,y,122,27,p+" に依頼");
-            roles[i]=Add(new TextBox{Text=Route.Roles[i],MaxLength=56,Font=Small},556,y+1,137,26,p+" の役割");
+            roles[i]=Add(new TextBox{Text=practice?"やさしく説明する先生":Route.Roles[i],MaxLength=56,Font=Small},556,y+1,137,26,p+" の役割");
             linkLabel[i]=L("",700,y,58,26);
             kind[i]=L("",761,y,62,26);
             linkLabel[i].BackColor=kind[i].BackColor=Color.White;
@@ -161,11 +174,15 @@ namespace UsageSessions {
         Step("3","内容を確認",26,417,98);
         total=L("",160,413,375,32,Strong);total.BackColor=Color.White;
         total.ForeColor=StudioGuide.Accent;
-        L("各社の利用枠・料金が適用されます。次の画面で送信先と全文を確認します。",26,448,518,29).BackColor=Color.White;
+        L(practice?"練習では確認だけできます。質問は送られず、料金もかかりません。":"各社の利用枠・料金が適用されます。次の画面で送信先と全文を確認します。",26,448,518,29).BackColor=Color.White;
         B("閉じる",548,428,99,Close);
         StudioGuide.Primary(B("送信内容を確認",655,428,167,Prepare,true));
         foreach(var item in chosen)item.CheckedChanged+=delegate{Counts();};
         backup.SelectedIndexChanged+=delegate{early.Enabled=backup.SelectedIndex>0;if(!early.Enabled)early.Checked=false;Counts();};
+        if(practice){
+            backup.Enabled=false;saved.Enabled=false;
+            foreach(var b in Controls.OfType<Button>().Where(b=>new[]{"追加","保存","管理・共有","Sakana 連携"}.Contains(b.Text)))b.Enabled=false;
+        }
         Templates();
         draft.TextChanged+=delegate{ValidateText();};
         string seed=initial??"";
@@ -220,6 +237,7 @@ namespace UsageSessions {
             .Where(x=>x.score> -1000).OrderByDescending(x=>installed[x.i]!=null).ThenBy(x=>x.risk).ThenByDescending(x=>x.score).FirstOrDefault();
         for(int i=0;i<6;i++) chosen[i].Checked=preferred!=null&&preferred.i==i;
         Counts();
+        if(practice)return;
         tip.Text=preferred==null?"残量を確認して、担当を選んでください。":Feeds.Sources[preferred.i]+" を選択。連携状況と残量を優先しました。";
     }
     void Prepare(){
@@ -233,6 +251,11 @@ namespace UsageSessions {
             requests.Add(Dispatch.Prepare(Feeds.Sources[i],role!=""?role:"個別依頼",project.Text,prompt,batch));
         }
         if(requests.Count==0){Warn("依頼する AI を選んでください。");return;}
+        if(practice){
+            string names=String.Join("、",requests.Select(r=>r.Provider));
+            Inside.Say(this,"選んだ AI　"+names+"\n\n質問\n"+draft.Text+"\n\nここまでできたら練習はおしまい！ 質問は送っていません。実際に頼むときは左の「AI に頼む」を使おう。","練習  ・  送信なし");
+            return;
+        }
         if(backup.SelectedIndex>0){
             var single=requests[0];string ai=Feeds.Sources[backup.SelectedIndex-1];
             if(requests.Count!=1 || ai==single.Provider || Dispatch.Tool(ai)==null || Dispatch.Tool(single.Provider)==null){
