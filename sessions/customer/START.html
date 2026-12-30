@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Usage Bar Sessions 1.0.0 ｜ AI 活用レポートの始め方</title>
+<style>
+@page { size: A4 portrait; margin: 0 }
+* { box-sizing: border-box }
+:root { --ink:#1b2443; --body:#303e59; --sub:#4c5c78; --violet:#473dc7; --teal:#08695f; --line:#d9dfec }
+html { background:#eff2f8; color:var(--body); font:10.4pt/1.56 "Yu Gothic UI","Meiryo",sans-serif; line-break:strict }
+body,p,h1,h2,h3 { margin:0 }
+body { padding:7mm 0 }
+main { margin:auto; width:210mm; min-height:297mm; background:white; padding:11mm 14mm 10mm; box-shadow:0 1mm 6mm #1b24431a }
+header,.brand,.links,.step,footer { display:flex; align-items:center }
+header,footer { justify-content:space-between }
+.brand { gap:2.8mm; font:700 12pt "Segoe UI",sans-serif; letter-spacing:-.2pt; color:var(--ink) }
+.brand svg { width:8mm; height:8mm }
+.edition { color:var(--sub); font:600 9pt "Segoe UI",sans-serif; letter-spacing:.55pt }
+.hero { margin:5.6mm 0 4.6mm; padding-left:4.2mm; border-left:1.3mm solid var(--violet) }
+h1 { color:var(--ink); font-size:22pt; letter-spacing:-.4pt; line-height:1.32; margin-bottom:1.6mm }
+.hero p { font-size:10.8pt }
+.start { border-radius:2.6mm; padding:3.3mm 4.5mm; background:#f1f3fa; border:1px solid #e3e7f2 }
+.conditions { font-size:9.3pt; color:var(--sub); margin-bottom:1.4mm }
+a { color:var(--violet); font-weight:700; text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px }
+.links { justify-content:space-between; gap:3mm; flex-wrap:wrap }
+.links a { font-size:10pt }
+#package { font:600 10pt "Segoe UI",sans-serif; white-space:nowrap }
+.small { font-size:9.3pt; color:var(--sub); line-height:1.55 }
+.start .small { margin-top:1.4mm }
+.step { align-items:flex-start; padding:3.5mm 0; gap:4mm; break-inside:avoid }
+.step+.step { border-top:.25mm solid var(--line) }
+.step .num { flex:none; display:grid; place-items:center; width:9mm; height:9mm; border:.35mm solid #cccbff; border-radius:50%; font:700 11pt "Segoe UI",sans-serif; color:var(--violet); background:#f3f2ff }
+.step>div { flex:1; min-width:0 }
+h2 { line-height:1.35; font-size:13pt; font-weight:700; color:var(--ink); margin:.25mm 0 1.4mm }
+strong { color:var(--ink); font-weight:700 }
+.step p+p { margin-top:1.3mm }
+.label { color:var(--violet); font-weight:700 }
+code,kbd { font:600 10.2pt "Segoe UI",sans-serif; color:var(--ink) }
+kbd { padding:0 1.4mm .3mm; background:white; border:.3mm solid #b9c1d2; border-radius:1mm; white-space:nowrap }
+.note { padding:3.7mm 4.5mm; border:.25mm solid #bcded8; border-radius:2.5mm; background:#eff9f6; break-inside:avoid }
+.note h2 { color:var(--teal); font-size:12pt; margin:0 0 1.2mm }
+.note p { font-size:10pt; line-height:1.56 }
+.note p+p { margin-top:1.5mm }
+.note strong { color:var(--teal) }
+.privacy { margin:4mm 0 3.5mm }
+.privacy h2 { font-size:11.8pt; margin:0 0 1.2mm }
+.privacy p { line-height:1.54; font-size:10pt }
+footer { border-top:.35mm solid var(--line); padding-top:2.8mm; gap:4mm; font-size:9.2pt; color:var(--sub); align-items:flex-start }
+footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; letter-spacing:.6pt; padding-top:.6mm }
+@media print {
+ html,body { background:white; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+ main { min-height:auto; margin:0; box-shadow:none }
+}
+@media screen and (max-width:800px) {
+ body { padding:0 }
+ main { width:auto; min-height:0; padding:6vw }
+ header { gap:2mm; flex-wrap:wrap }
+ .step { gap:2.5mm }
+ h1 { font-size:19pt }
+ #package { white-space:normal; overflow-wrap:anywhere }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="8" fill="#493fcd"/>
+      <rect x="6" y="17" width="5" height="9" rx="1.4" fill="#fff"/>
+      <rect x="13.5" y="11" width="5" height="15" rx="1.4" fill="#fff"/>
+      <rect x="21" y="5" width="5" height="21" rx="1.4" fill="#78ebd0"/>
+    </svg>
+    AI Usage Bar Sessions
+  </div>
+  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.0.0 &nbsp; &nbsp; QUICK START</div>
+</header>
+<section class="hero">
+  <h1>AI 活用レポートの始め方</h1>
+  <p>どの AI で、何件の会話を更新したか。まずは自分の PC だけで、今月の様子を見てみましょう。</p>
+</section>
+<section class="start" aria-label="動作環境と配布先">
+  <p class="conditions">Windows 10（1809 以降）または 11 の 64 ビット版（x64） · .NET Framework 4.8</p>
+  <div class="links">
+    <a id="package" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.0.0">AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip</a>
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（ログイン不要・任意）</a>
+  </div>
+  <p class="small">未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。個人情報や秘密は書かないでください。</p>
+</section>
+<section class="step">
+  <span class="num" aria-hidden="true">1</span>
+  <div>
+    <h2>ZIP を展開して、アプリを開く</h2>
+    <p>ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。画面共有を切り、展開先の <code>AIUsageBarSessions.exe</code> を開きます。初回は自分の履歴が画面に出ます。</p>
+    <p class="small">電子署名のないアプリです。社内のルールに従い、警告が出たら実行を止め、社内の管理者に確認してください。</p>
+  </div>
+</section>
+<section class="step">
+  <span class="num" aria-hidden="true">2</span>
+  <div>
+    <h2>使っている AI と作業の記録を確かめる</h2>
+    <p>ホーム右上の<strong>「はじめてガイド」</strong>を押し、「使う AI をつなごう」から進めます。ホームの「作業一覧」に、この PC で読み取れた作業が表示されます。メンバーの招待は不要です。</p>
+    <p class="small">一部の連携には公式ツールや WebView2 が必要です。記録が少ないときは、次の画面で「見本」をお試しください。</p>
+  </div>
+</section>
+<section class="step">
+  <span class="num" aria-hidden="true">3</span>
+  <div>
+    <h2>対象月を選び、会話数を比べる</h2>
+    <p>ホームの<strong>「活用レポート」</strong>を開き、対象月を選びます。最初は<span class="label">「自分のみ」</span>です。AI ごとの会話数と更新日数を見て、よく使った AI でどんな仕事をしたか振り返りましょう。</p>
+  </div>
+</section>
+<section class="step">
+  <span class="num" aria-hidden="true">4</span>
+  <div>
+    <h2>レポートを手元に保存する</h2>
+    <p>グラフを見せるときは<strong>「HTML を保存」</strong>、表計算ソフトで集計するときは<strong>「CSV を保存」</strong>を押します。PDF にするには、保存した HTML をブラウザーで開き、<kbd>Ctrl + P</kbd> で「PDF に保存」を選びます。保存場所が印刷されないよう「ヘッダーとフッター」をオフにします。</p>
+  </div>
+</section>
+<aside class="note">
+  <h2>数字の読み方</h2>
+  <p>会話は子タスクを除き、<strong>最後に更新した月に 1 件</strong>と数えます。4 月の会話を 5 月に続けると、その 1 件は 5 月に移ります。AI ごとの更新日数は自分の会話だけが対象です。最終更新日が同じなら 1 日と数えます。</p>
+  <p>会話数から正確な質問回数や利用人数はわかりません。記録が表示されない場合も、未使用とは限りません。</p>
+</aside>
+<section class="privacy">
+  <h2>チームの数値も見る場合だけ</h2>
+  <p>招待者が Gmail 連携を設定し、相手が「会話数」を選んで同意すると、今月分の会話数と更新日数が届きます。質問文は不要です。受信後に「自分＋共有分」を選びます。保存したレポートに氏名や質問文は入りませんが、少人数では個人を推測できるため、渡す前に内容と宛先を確かめてください。</p>
+</section>
+<footer>
+  <div>アプリは無料です（MIT ライセンス）。レポートを見るための新しい AI 契約は不要です。<br>実際に AI へ依頼すると、利用中のサービスの契約に応じて API 料金などがかかる場合があります。</div>
+  <span class="end">01 / 01</span>
+</footer>
+</main>
+</body>
+</html>

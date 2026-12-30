@@ -1,8 +1,22 @@
-# AI Usage Bar Sessions 0.2.0-beta.15
+# AI Usage Bar Sessions 1.0.0
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.15/AI-Usage-Bar-Sessions-0.2.0-beta.15.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.15) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.0.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、元のフォルダーをバックアップしてから同じ場所に新版をすべて展開してください。招待リンクの登録先を維持できます。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+
+## AI の活用状況を一緒に振り返る
+
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Sample.pdf)
+
+1. Windows x64 版の ZIP をすべて展開し、`00-START.pdf` を開きます。初回は画面共有を切ってから `AIUsageBarSessions.exe` を起動してください。この Windows ユーザーの読み取れる履歴がホームに出ます。初回起動時に招待用リンク（aiusagebar）の処理先をユーザー単位で登録します。既存の別の登録先は変更しません。
+2. ホーム右上の **活用レポート** を開きます。**見本** は架空の記録です。外すと自分の集計に戻ります。対象月を選ぶと、そこまでの 6 か月の推移と、選んだ月の AI 別の件数・割合がわかります。**再集計** で最新の読み込み結果を反映します。
+3. 初期表示は **自分のみ** です。**自分＋共有分** で、受信した「会話数」を加えます。Gmail では招待者側の Apps Script 設定と相手の許諾が必要です。質問文の共有は不要です。Gmail 経由で表示されるのは当月の共有分のみです。共有対象が月ごとに変わるため、集計元の違いを確認して比較してください。
+4. 発表には **HTML を保存** を選び、ブラウザーの印刷で「PDF に保存」を選べます。用紙は A4 縦で、印刷設定のヘッダーとフッターを外すと保存場所が用紙に出ません。**CSV を保存** では 6 か月の月別・AI 別集計を表計算ソフトで開けます。記録がない月の件数は空欄です。どちらも自動送信しません。
+5. 相談では、よく使った仕事を一つ聞き、来月試す業務と、時間や品質をどう確かめるかを一緒に決めます。
+
+**数字の意味**　この PC の会話・作業を最後の更新月に 1 件ずつ数えます。子タスクを除き、手入力・取り込み分・依頼前の記録も含みます。再開すると過去の月から移るため、月末の記録を残す場合は毎月保存してください。更新日数は AI ごとに最終更新日を重複なく数えた日数です。記録のある「集計元」は自分と共有元で、同じ人が重複することがあります。依頼回数、従業員の利用率、削減時間を直接表すものではありません。「—」は未確認または記録なしです。
+
+**お客様と確認すること**　レポートに氏名・会話名・本文・アカウント情報は含めません。独自の AI 名は「その他」にまとめます。保存したファイルは暗号化されず、共有停止後も残ります。少人数の集計から個人が推測される場合があります。提出前に対象月と共有範囲を確認し、社内規定に従って保存・削除してください。見本は ZIP 内の `docs/SAMPLE.pdf` でも確認できます。
 
 ## はじめてガイドで練習する
 
@@ -44,7 +58,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 
 ## 起動と終了
 
-1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を DLL とサブフォルダーも含めて展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。署名のない試用版です。入手先と下記の照合方法を確認してください。
+1. Windows 10（1809 以降）/ 11、.NET Framework 4.8 のある PC で ZIP を DLL とサブフォルダーも含めて展開し、`AIUsageBarSessions.exe` を起動します。管理者権限やインストールは不要です。この正式版にはコード署名がありません。社内の利用ルールに従って入手先と SHA-256 を確認し、実行が制限される場合は管理者に相談してください。
 2. 最初にローカル記録を調べます。件数が多い場合は数十秒お待ちください。以後は10秒ごとに読み直します。F5 でも更新できます。
 3. ホームで右上の × を押すと、画面を閉じてもタスクバーの通知領域で更新が続きます。隠れていれば「∧」を開き、棒が3本のアイコンを左クリックし「全画面」を選びます。起動中に同じ EXE を開いても元の画面に戻ります。最小化は通常のタスクバーボタンを残します。通知アイコンの右クリックからも「ミニ表示」を選べます。ミニ表示を開くとメイン画面はトレイに隠れます。ミニ表示の「全画面」「作業ツール」はどちらも一覧と作業ツールが並んだ本体を開きます。
 4. 完全に終了するには通知アイコンを右クリックして「終了」。次回起動時にウィンドウサイズ、AI、状態、対象、子タスクと非表示の設定を復元します。検索語は保存しません。Windows の自動起動設定を変更しません。起動時から常駐させるにはショートカットの引数に `--tray` を使用できます。
@@ -445,11 +459,11 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 領収書キャッシュ、自動共有の設定、鍵を含む受け取り設定は Windows ユーザー単位で保護します。手入力の料金や一部の設定、連携ファイルは `%LOCALAPPDATA%\AIUsageBar\Sessions` に平文で保存します。共有しないでください。削除時はトレイから終了して展開先を削除し、不要であればこの Sessions フォルダーだけを確認して削除してください。元の AI 履歴や AI Usage Bar 本体のフォルダーは残してください。
 
-無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。ZIP には Sessions の実行ファイル、任意の Claude 連携、ビルド用ソースとテストを収録しています。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
+無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版 ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.0.0/AI-Usage-Bar-Sessions-1.0.0-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.15.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v0.2.0-beta.15/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.0.0-Windows-x64.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.0.0/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 
