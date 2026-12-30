@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>AI Usage Bar Sessions｜プライバシーポリシー</title>
+  <meta name="description" content="AI Usage Bar Sessions が管理者の許可で読み取る Google Workspace と Microsoft 365 の利用情報、利用目的、保存期間、外部への提供、削除・許可の取り消し方法について説明します。">
+  <style>
+    :root {
+      --ink:#172342; --body:#394969; --muted:#536481; --accent:#473ccd; --link:#3932b1;
+      --teal:#056d65; --rule:#d9e0ef; --wash:#f5f7fc;
+      font:100%/1.85 "Segoe UI","Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+      color:var(--body); background:white; font-variant-numeric:tabular-nums;
+    }
+    * { box-sizing:border-box }
+    body,h1,h2,h3,p,figure,dl,dd,ol,ul { margin:0 }
+    h1,h2,h3,strong,dt { color:var(--ink) }
+    h1,h2,h3 { line-height:1.45; text-wrap:balance }
+    h1 { margin:.8rem 0 1rem; font-size:clamp(1.85rem,4vw,3.05rem) }
+    h2 { font-size:clamp(1.4rem,2.7vw,1.9rem); margin-bottom:1rem }
+    h3 { font-size:1.16rem; margin:1.4rem 0 .6rem }
+    p+p, dd+dt, p+ol, p+ul { margin-top:.85rem }
+    ul,ol { padding-left:1.4rem }
+    li+li { margin-top:.62rem }
+    dt { font-weight:700 }
+    code { overflow-wrap:anywhere; font:600 .92em/1.6 Consolas,monospace; color:var(--ink) }
+    a { color:var(--link); text-underline-offset:.22em; text-decoration-thickness:1px }
+    a:hover { color:#261b94; text-decoration-thickness:2px }
+    :focus-visible { outline:3px solid var(--teal); outline-offset:4px }
+    .skip { position:absolute; left:1rem; top:-8rem; background:white; padding:.5rem }
+    .skip:focus { top:1rem }
+    .wrap { width:90%; max-width:68rem; margin:auto }
+    .row,.links { display:flex; align-items:center; gap:.6rem 1.5rem; flex-wrap:wrap }
+    .row { justify-content:space-between }
+    .brand { color:var(--ink); font-size:1.15rem; line-height:1.3; display:flex; gap:.65rem; align-items:center; font-weight:700; text-decoration:none }
+    .brand svg { width:2.1rem; height:2.1rem; flex:none }
+    .brand span { color:var(--muted); font-weight:500 }
+    header { border-bottom:1px solid var(--rule) }
+    header .wrap,footer .wrap { padding:1.2rem 0 }
+    nav a { font-size:.94rem; font-weight:600 }
+    .intro { background:linear-gradient(115deg,#fafaff,#eef1ff 70%,#e5f7f4); border-bottom:1px solid var(--rule) }
+    .hero { padding:clamp(2.25rem,5vw,4.75rem) 0 }
+    .kicker { font-weight:bold; color:var(--teal); display:flex; align-items:center; gap:.75rem; font-size:.94rem }
+    .kicker:before { content:""; width:2rem; border-top:3px solid currentColor }
+    .lead { font-size:1.08rem; max-width:44em }
+    .fine { color:var(--muted); font-size:.92rem; line-height:1.8 }
+    .note { margin-top:1.45rem; background:#eaf8f6; border-left:3px solid var(--teal); border-radius:0 .5rem .5rem 0; padding:1rem 1.25rem }
+    .note strong { color:var(--teal) }
+    section { padding:clamp(2rem,4vw,3.1rem) 0 }
+    section+section { border-top:1px solid var(--rule) }
+    footer { background:var(--wash); border-top:1px solid var(--rule) }
+    @media (max-width:39rem) {
+      .brand { font-size:1.04rem }
+      .links { gap:.5rem 1rem }
+      .lead { font-size:1rem }
+      .note { padding:.8rem 1rem }
+    }
+    @media print {
+      :root { font-size:10pt }
+      .wrap { width:100% }
+      .skip,header nav { display:none }
+      section,.hero { padding:1.25rem 0 }
+      h2,h3,dt { break-after:avoid }
+      li,figure,p { break-inside:avoid }
+    }
+    main .wrap { max-width:53rem }
+    .hero { padding:clamp(2rem,4vw,3.4rem) 0 }
+    .hero .fine { margin-top:1rem }
+    .contents { margin-top:1.4rem; padding-top:1rem; border-top:1px solid #ccd5e9 }
+    .fields { margin:1.2rem 0; display:grid; gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:.65rem; overflow:hidden }
+    .fields div { background:white; padding:1.1rem 1.35rem }
+    .fields dd { margin:.3rem 0 }
+    .fields code { font-size:.88rem; color:var(--teal) }
+    .fields p { line-height:1.55; margin-top:.55rem }
+    .guide li+li { margin-top:1.05rem }
+    @media (max-width:39rem) { .fields div { padding:1rem } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="../organization/">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#493fcd"/>
+          <path fill="white" d="M6 17h5v9H6zM13.5 11h5v15h-5z"/>
+          <path fill="#78ebd0" d="M21 5h5v21h-5z"/>
+        </svg>
+        <div>AI Usage Bar <span>Sessions</span></div>
+      </a>
+      <nav aria-label="製品情報" class="links">
+        <a href="../">ダウンロード</a>
+        <a href="../privacy/">プライバシーポリシー</a>
+        <a href="#contact">お問い合わせ</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <div class="wrap hero">
+        <p class="kicker">AI Usage Bar Sessions</p>
+        <h1>プライバシーポリシー</h1>
+        <p class="lead">generaft-ai が提供する Windows アプリ「AI Usage Bar Sessions」で扱う情報と、ご自身で管理・削除する方法をご案内します。</p>
+        <p class="fine">対象　AI Usage Bar Sessions 1.3.0 以降の管理者接続とこのサイト<br>更新日　<time datetime="2026-12-31">2026 年 12 月 31 日</time></p>
+        <nav class="contents links" aria-label="目次">
+          <a href="#access">取得する情報</a>
+          <a href="#use">利用と共有</a>
+          <a href="#storage">保存と保護</a>
+          <a href="#remove">停止と削除</a>
+          <a href="#other">その他の機能</a>
+        </nav>
+      </div>
+    </div>
+    <div class="wrap">
+      <section id="access">
+        <h2>管理者接続で取得する情報</h2>
+        <p>組織の管理者が「組織の使用量」で対象のサービスを選び、会社のアカウントで許可すると、アプリはそのサービスの公式 API から直近 28 日の利用状況を取得します。初回接続後は、アプリの起動時、起動中の 6 時間ごと、または「今すぐ更新」を押したときに再取得します。</p>
+        <p>以下は読み取り用の権限です。各社の権限は AI 以外の名簿・監査記録・利用レポートにも及びます。この機能は以下のデータを対象とし、質問や回答の本文、メール本文、文書の内容は取得しません。</p>
+        <h3>Google Workspace の Gemini</h3>
+        <dl class="fields">
+          <div>
+            <dt>ユーザー名簿</dt>
+            <dd>管理者が閲覧できるアカウントの ID とメインのメールアドレスを取得します。利用記録と照合し、記録のないアカウントも含めた対象数と利用割合を算出するためです。停止中のアカウントも含み、削除済みのアカウントは除きます。</dd>
+            <dd><a href="https://developers.google.com/workspace/admin/directory/reference/rest/v1/users/list">Directory API</a> の読み取り権限<p><code>https://www.googleapis.com/auth/admin.directory.user.readonly</code></p></dd>
+          </div>
+          <div>
+            <dt>Gemini 機能の利用記録</dt>
+            <dd>利用イベント（<code>feature_utilization</code>）の名前、発生日時、識別番号、利用者のプロフィール ID とメールアドレスを取得します。重複を除いて名簿と照合し、利用の有無、イベント数、最終利用日を表示するためです。</dd>
+            <dd><a href="https://developers.google.com/workspace/admin/reports/reference/rest/v1/activities/list">Reports API</a> の読み取り権限<p><code>https://www.googleapis.com/auth/admin.reports.audit.readonly</code></p></dd>
+          </div>
+        </dl>
+        <h3>Microsoft 365 Copilot</h3>
+        <p><a href="https://learn.microsoft.com/en-gb/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusageuserdetail?pivots=graph-v1">Microsoft Graph の利用レポート</a>を、<code>Reports.Read.All</code> の委任された権限で取得します。レポートにはライセンス保有者のアカウント名、表示名、対象期間、更新日、利用日数、プロンプト数、アプリごとの最終利用日などが含まれる場合があります。</p>
+        <p>アプリは、アカウント名と全体の利用指標から対象数、利用割合、メンバー別の状況を表示します。サービス側で伏せられたアカウント名はそのまま扱います。自動更新には <code>offline_access</code> を要求します。</p>
+        <p class="note">接続前に対象者へ利用目的、閲覧できる担当者、保存・削除の方法を説明し、社内の手続きに従ってください。管理端末にアクセスできる人は、メンバーの名前やメールアドレスを含む画面を読める場合があります。</p>
+      </section>
+      <section id="use">
+        <h2>利用目的と外部への提供</h2>
+        <p>組織の利用傾向を確認し、社内での研修やサポートに役立てるために、管理者の PC で集計・表示します。組織の名簿、監査記録、利用明細や集計結果をアプリの開発者に自動送信する処理はありません。開発者がこれらの内容を閲覧する機能もありません。</p>
+        <ul>
+          <li><strong>「メンバーを見る」</strong>では、管理者が対象アカウントの利用状況を確認できます。組織の管理者接続で取得した明細を、メンバー招待や他の AI に自動で渡すことはありません。</li>
+          <li><strong>「集計 CSV を保存」</strong>で保存を確認した場合に限り、サービス名、期間、件数、日付などの集計を指定先に書き出します。メンバーの名前、メールアドレス、個別の明細は含めません。人数が少ない場合は集計だけでも個人が推測されるため、閲覧範囲と保存先にご注意ください。</li>
+          <li><strong>「AI に相談」</strong>で Google の管理者 API から得た情報を他の AI に送信しません。相談用の一般的な質問文にはこの集計値も含めません。Microsoft の集計を使う場合は、個別の明細を含めずに下書きを作ります。利用者が選んで送信した内容には送信先の規約が適用されます。</li>
+        </ul>
+        <h3>Google API から受け取る情報の利用制限</h3>
+        <p>AI Usage Bar Sessions は、Google API から受け取った情報とそれに由来するデータの利用・他のアプリへの転送について、<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>および <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">Google Workspace のユーザーデータとデベロッパーに関するポリシー</a>の利用制限（Limited Use）を遵守します。</p>
+        <p>このデータを販売しません。広告、信用評価、融資の判断、第三者による監視、汎用 AI や機械学習モデルの開発・学習・改善のために利用したり提供したりしません。出力した集計も、これらの目的で利用・転送しないでください。</p>
+        <p>新たに取得する情報を増やす場合や利用目的を変更する場合は、事前にこの方針とアプリ内の案内を更新し、あらためて許可を求めます。</p>
+      </section>
+      <section id="storage">
+        <h2>保存期間と保護の方法</h2>
+        <dl>
+          <dt>ログインと通信</dt>
+          <dd>ブラウザーで各社が本人確認を行います。管理者接続でアプリにパスワードを入力する必要はありません。認証は OAuth と PKCE を使い、ブラウザーからの認可結果を同じ PC 内で受け取ります。公式の認証サービスやレポート API との通信には HTTPS を使います。</dd>
+          <dt>自動更新のための情報</dt>
+          <dd>アプリの接続設定と更新用トークンは、連携解除まで、または新しい情報に置き換わるまで、Windows のユーザー単位の暗号化機能（DPAPI）で保護して PC に保存します。API 呼び出しに使うアクセストークンはファイルに保存しません。管理者が用意した元の設定ファイルや、会社が配布した設定は別に管理してください。</dd>
+          <dt>利用レポートとメンバー一覧</dt>
+          <dd>取得した明細と集計はアプリのメモリ内で処理します。表示中の結果は、次の取得成功時に入れ替わります。通信に失敗すると前回の結果が残る場合があります。アプリで連携を解除するか、通知領域からアプリを終了すると表示用の保持を終了します。ウィンドウを閉じるだけでは常駐が続きます。</dd>
+          <dt>利用者が出力した集計</dt>
+          <dd>保存した CSV は暗号化されず、削除するまで残ります。アクセスが制限された社内の保存先を使い、不要になったら削除してください。同期先やバックアップの保管期間はそれぞれの管理者にご確認ください。</dd>
+        </dl>
+      </section>
+      <section id="remove">
+        <h2>自動更新を止め、データを削除する</h2>
+        <ol class="guide">
+          <li><strong>この PC の連携を解除する</strong><br>「AI をつなぐ」→「組織の使用量」で対象の AI を選びます。取得中は先に中止し、「連携を解除」を選んで確認してください。選んだ AI の自動取得が停止し、この PC の接続情報と取得結果を消します。複数の PC で接続した場合はそれぞれで行います。</li>
+          <li><strong>発行元でも許可を取り消す</strong><br><a href="https://myaccount.google.com/connections">Google アカウントの接続</a>で、許可したアプリのアクセス権を削除できます。Microsoft は <a href="https://learn.microsoft.com/ja-jp/entra/identity/enterprise-apps/manage-application-permissions">Microsoft Entra の権限管理</a>をご確認ください。会社全体の許可を取り消す前に、ほかの利用者への影響を社内の管理者とご確認ください。</li>
+          <li><strong>保存したファイルを確認する</strong><br>アプリの解除操作では、保存した CSV、共有済みのコピー、会社が配布した設定、Microsoft や Google に残る元の記録は削除されません。不要なファイルは権限のある担当者が各保存先から削除してください。</li>
+        </ol>
+        <p class="note">ご自身の利用記録の開示、訂正、削除については、記録を管理する組織の担当者にご相談ください。開発者は組織の公式レポートや管理端末にあるファイルを直接変更できません。</p>
+      </section>
+      <section id="other">
+        <h2>その他の機能とサイトの利用</h2>
+        <h3>個人の作業記録と任意の共有</h3>
+        <p>アプリはこの PC にある対応 AI の履歴から、作業名や更新日時などを読み取ってホームに表示します。個人の依頼、料金、定型文、手動で取り込んだ CSV の集計、任意の共有設定などは管理者接続と別に保存されます。一部は平文です。AI への依頼や共有では、選んだ情報がそのサービスや相手に届きます。</p>
+        <p>Gmail を使う招待には、招待者が設定した Apps Script を使用します。許可した範囲で更新し、共有期間は 7 日または 30 日です。管理者接続の解除だけでは招待やファイル共有は停止しません。<a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/MAIL-LINK.md">共有の範囲と停止方法</a>および<a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/README.md">アプリの保存先と削除手順</a>をご覧ください。</p>
+        <h3>配布サイトと公開設定</h3>
+        <p>このサイトは GitHub Pages で配信しています。アプリはログイン前に GitHub Pages から接続用の公開設定を取得する場合があります。この取得のために名簿、利用記録、認証トークンを送信しません。サイトや設定ファイルへのアクセス時には <a href="https://docs.github.com/ja/pages/getting-started-with-github-pages/what-is-github-pages">GitHub がセキュリティ目的で IP アドレスを記録</a>します。</p>
+        <h3>任意の使用感と訂正・削除の依頼</h3>
+        <p>使用感フォームは氏名やメールアドレスを求めません。管理者が改善のために回答と送信日時を非公開で保存します。Google 側の記録や回答文からの再識別を含め、完全な匿名性は保証できません。訂正・削除は同じフォームに、おおよその送信日時、回答を区別できる短い説明、変更の希望を記載してください。回答や投稿者を確認できない場合には対応できないことがあります。</p>
+      </section>
+      <section id="contact">
+        <h2>お問い合わせ</h2>
+        <p>開発・配布元の <a href="https://github.com/generaft-ai">generaft-ai</a> が、<a href="https://github.com/generaft-ai/ai-usage-bar-support/issues">GitHub の公開窓口</a>で使い方やデータの取り扱いに関する一般的な質問を受け付けます。投稿には GitHub アカウントが必要で、投稿内容とプロフィールが公開されます。</p>
+        <p><a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（実名・ログイン不要・任意）</a>から、短い感想や未使用の方のご質問も送れます。回答と送信日時は製品改善のために非公開で保存します。</p>
+        <p class="fine">氏名、連絡先、会社名、個人の利用状況、質問文、設定ファイル、認証情報、生ログは送らないでください。脆弱性は <a href="https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new">非公開の報告窓口</a>へお知らせください。こちらは GitHub へのログインが必要です。</p>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap row fine">
+      <strong>AI Usage Bar Sessions</strong>
+      <div class="links">
+        <a href="../organization/">組織での使い方</a>
+        <a href="../organization/#terms">利用条件</a>
+        <a href="../privacy/">プライバシーポリシー</a>
+        <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions">ソースコード</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
