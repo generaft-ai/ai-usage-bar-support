@@ -82,14 +82,15 @@ namespace UsageSessions
             LocalFilter=selected;
             if(last!=s){
                 last=s;mine.Clear();planSources.Clear();
-                var counts=Activity.Local(s).Where(a=>a.Month==Activity.Period(DateTime.Now)).ToList();
+                var local=DateTime.Now;
+                string periodKey=Activity.Period(local);
                 foreach(var ai in s.Providers){
                     var x=new MemberCell{Provider=ai,Updated=s.Loaded.ToUniversalTime()};
                     x.Quotas=DisplayMeters(s.Quotas.Where(q=>q.Provider==ai)).OrderBy(q=>q.Remaining).ToList();
-                    var a=accounts.FirstOrDefault(b=>b.Provider==ai && b.Month==Activity.Period(DateTime.Now));
+                    var a=accounts.FirstOrDefault(b=>b.Provider==ai && b.Month==periodKey);
                     if(a!=null){x.Paid=a.Paid;x.Plan=a.Plan;planSources[ai]=a.Origin;}
-                    var c=counts.FirstOrDefault(r=>r.Provider==ai);
-                    if(c!=null)x.Conversations=c.Count;
+                    int count=s.MonthCount(ai,local);
+                    if(count>0)x.Conversations=count;
                     x.Running=s.Rows.Count(r=>r.Provider==ai && r.State=="作業中");x.RunningKnown=true;
                     string msg;x.Info=status.TryGetValue(ai,out msg)?msg:"";
                     mine[ai]=x;

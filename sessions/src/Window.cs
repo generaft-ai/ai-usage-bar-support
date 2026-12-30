@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyInformationalVersion("0.2.0-beta.13.9")]
+[assembly: AssemblyInformationalVersion("0.2.0-beta.14")]
 namespace UsageSessions
 {
     internal static class Program
@@ -36,7 +36,12 @@ namespace UsageSessions
             }
         }
     }
-    internal sealed class Sheet:DataGridView { internal Sheet(){DoubleBuffered=true;} }
+    internal sealed class Sheet:DataGridView {
+        internal Sheet(){DoubleBuffered=true;}
+        internal bool Tracking {
+            get {return IsHandleCreated && (VerticalScrollBar.Capture || HorizontalScrollBar.Capture || Capture);}
+        }
+    }
     internal sealed class Prefs
     {
         public int Width, Height, Scope, State;
@@ -74,7 +79,7 @@ namespace UsageSessions
         readonly TextBox query=new TextBox();
         readonly Sheet grid=new Sheet();
         readonly Label note=new Label(), summary=new Label(), empty=new Label(), subtitle=new Label();
-        
+
         readonly Watch watch=new Watch();
         Corner mini;
         string pendingNotice="";
@@ -84,7 +89,7 @@ namespace UsageSessions
         readonly AutoQuota links=new AutoQuota();
         readonly Label title;
         readonly Font bold,small,big;
-        
+
         internal Snapshot data=new Snapshot();
         internal List<Row> view=new List<Row>();
         internal bool quit,loading=true,updating;
@@ -121,7 +126,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  0.2.0-beta.13.9  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  0.2.0-beta.14  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -156,7 +161,15 @@ namespace UsageSessions
             scope.SelectedIndex=Math.Max(0,Math.Min(scope.Items.Count-1,prefs.Scope));
             query.AccessibleName="作業名・モデル・プロジェクト・確認事項・ID を検索";
             query.MaxLength=120;
-            query.TextChanged+=(s,e)=>Filter();
+            query.TextChanged+=delegate{
+                if(updating)return;
+                searchDelay.Stop();
+                if(query.TextLength==0 || data.Rows.Count<250)Filter();
+                else searchDelay.Start();
+            };
+            searchDelay.Tick+=delegate{searchDelay.Stop();Filter();};
+            grid.Scroll+=delegate{if(!updating)scrollQuiet.Restart();};
+            resumeList.Tick+=delegate{TryPresent();};
             summary.Font=bold;summary.TextAlign=ContentAlignment.MiddleLeft;
             note.Font=small;note.ForeColor=muted;note.TextAlign=ContentAlignment.MiddleLeft;note.AutoEllipsis=true;
             empty.BackColor=Color.White;empty.TextAlign=ContentAlignment.MiddleCenter;empty.ForeColor=muted;
@@ -199,6 +212,7 @@ namespace UsageSessions
                 var snap=Snapshot.Load();links.Merge(snap);
                 Dispatch.Merge(snap);
                 Desk.Observe(snap);
+                snap.PrepareList();
                 PlanCache.RefreshCodex();teamAccounts=LocalAccounts();
                 AutoShare.Tick(snap); MailRelay.Local.Tick(snap);
                 e.Result=snap;
@@ -207,7 +221,8 @@ namespace UsageSessions
                 if(IsDisposed || Disposing)return;
                 refresh.Enabled=true; refresh.Text="更新";
                 var result=e.Error==null?(Snapshot)e.Result:new Snapshot {Errors=1,Loaded=DateTime.Now};
-                Present(result);
+                queued=result;
+                TryPresent();
                 if(again){again=false; Scan();}
             };
             periodic.Tick+=(s,e)=>{duetFeed.Tick(false);links.Poll(false,OnQuota);accounts.Poll(false,OnPersonal);if(!reader.IsBusy)Scan();};
@@ -379,7 +394,7 @@ namespace UsageSessions
         }
         void ShowNote()
         {
-            int i=grid.CurrentCell==null?-1:grid.CurrentCell.RowIndex;
+            int i=grid.CurrentCellAddress.Y;
             if(Desk.Failed || Dispatch.Failed || Dispatch.Unsaved){note.Text="設定または実行履歴の保存に問題があります。";return;}
             note.Text=i<0 || i>=view.Count || mask.Checked?"行を選んで「詳細を見る」を押します。":
                 view[i].Provider+"   ・   "+view[i].Detail;
@@ -425,7 +440,11 @@ namespace UsageSessions
                 pendingProvider=null;
             }
             updating=true;data=result;
-            provider.Items.Clear();provider.Items.Add("すべての AI");provider.Items.AddRange(data.Providers.ToArray());
+            if(!provider.Items.Cast<string>().Skip(1).SequenceEqual(data.Providers)){
+                provider.BeginUpdate();
+                try{provider.Items.Clear();provider.Items.Add("すべての AI");provider.Items.AddRange(data.Providers.ToArray());}
+                finally{provider.EndUpdate();}
+            }
             provider.SelectedIndex=1+data.Providers.IndexOf(old);
             if(loading && provider.SelectedIndex>0)team.Page=(provider.SelectedIndex-1)/6;
             loading=false; updating=false;
@@ -437,7 +456,8 @@ namespace UsageSessions
                 try{tray.ShowBalloonTip(4500,"AI Usage Bar Sessions",pendingNotice,ToolTipIcon.Info);}catch{}
                 pendingNotice="";nextNotice=nowUtc.AddSeconds(45);
             }
-            Filter();
+            SyncTeam();
+            ApplyFilter(true);
             string tip="作業中 "+data.Rows.Count(x=>x.State=="作業中")+"   要確認 "+data.Rows.Count(x=>x.State=="要確認");
             foreach(string source in Feeds.Sources)
             {
@@ -461,51 +481,28 @@ namespace UsageSessions
             subtitle.Text=(data.Errors>0?"一部取得できません":"自動更新  "+data.Loaded.ToString("HH:mm:ss"))+(autoStatus==""?"":"   "+autoStatus);
             tips.SetToolTip(subtitle,"作業は10秒ごと、連携した AI の残量は約10分ごとに確認します。"+(data.Errors>0?" 読み取れなかった記録 "+data.Errors+"件":""));
         }
-        int Rank(Row r)
-        {
-            if (r.State=="作業中")return 0;
-            if (r.State=="要確認")return 1;
-            if (data.Live.Contains(r.Key))return 2;
-            return 3;
-        }
-        internal void Filter()
+        internal void Filter(){ApplyFilter(false);}
+        void ApplyFilter(bool refreshData)
         {
             if(!ready || updating)return;
-            SyncTeam();
+            searchDelay.Stop();
             var name=SelectedProvider;var status=state.SelectedIndex>0?state.Text:"";
+            if(team.LocalFilter!=name){team.LocalFilter=name;team.Rebuild();}
             var text=query.Text.Trim();
             var now=DateTime.UtcNow;
-            int limit=scope.SelectedIndex;
-            IEnumerable<Row> rows=data.Rows.Where(x=>
+            int limit=scope.SelectedIndex, taskMode=mask.Checked?0:mode.SelectedIndex;
+            bool includeChildren=children.Checked;
+            var source=sort<0?data.OrderedRows:data.Rows;
+            IEnumerable<Row> rows=source.Where(x=>
                 (name=="" || x.Provider==name) && (status=="" || x.State==status) &&
-                (children.Checked || !data.Children.Contains(x.Key)) &&
+                (includeChildren || !data.Children.Contains(x.Key)) &&
                 (limit==0 || limit==1 && (data.Live.Contains(x.Key) || x.State=="作業中") ||
                 limit==2 && x.Utc>now.AddDays(-1) || limit==3 && x.Utc>now.AddDays(-7) || limit==4 && data.Live.Contains(x.Key)) &&
-                TaskMatch(x) && (text=="" || (x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
-            int top=grid.FirstDisplayedScrollingRowIndex,sel=grid.CurrentCell==null?-1:grid.CurrentCell.RowIndex;
-            string key=sel>=0 && sel<view.Count?view[sel].Key:null;
-            var oldSelection=new HashSet<string>(SelectedTasks().Select(x=>x.Key));
-            bool initial=view.Count==0;
-            if(sort<0)rows=rows.OrderBy(Rank).ThenByDescending(x=>x.Utc);
-            else if(sort==5)rows=descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc);
-            else rows=descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort));
+                TaskMatch(x,taskMode) && (text=="" || (x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
+            if(sort==5)rows=descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc);
+            else if(sort>=0)rows=descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort));
             updating=true;
-            try{
-                view=rows.ToList();
-                if(grid.RowCount!=view.Count)grid.RowCount=view.Count;
-                if(view.Count>0){
-                    int pos=key==null?0:view.FindIndex(x=>x.Key==key);
-                    if(pos<0){pos=0;top=0;}
-                    if(grid.CurrentCell==null || grid.CurrentCell.RowIndex!=pos)grid.CurrentCell=grid[0,pos];
-                    if(!initial || oldSelection.Count>0){
-                        grid.ClearSelection();
-                        if(oldSelection.Count!=0){
-                            for(int i=0;i<view.Count;i++)if(oldSelection.Contains(view[i].Key))grid.Rows[i].Selected=true;
-                        }
-                    }
-                    if(top>=0 && top<view.Count && grid.FirstDisplayedScrollingRowIndex!=top)grid.FirstDisplayedScrollingRowIndex=top;
-                }
-            }finally{updating=false;}
+            try{BindView(rows.ToList(),refreshData);}finally{updating=false;}
             grid.Invalidate();UpdateActions();
             empty.Visible=view.Count==0;
             RefreshTabs();
@@ -570,6 +567,7 @@ namespace UsageSessions
         }
         protected override void Dispose(bool disposing)
         {
+            if(disposing){resumeList.Dispose();searchDelay.Dispose();queued=null;}
             if(disposing && duetFeed!=null)duetFeed.Dispose();
             if(disposing){if(Inside.Shell==this)Inside.Shell=null;sectionFace.Dispose();navFace.Dispose();brandFace.Dispose();capFace.Dispose();memberTimer.Dispose();pulse.Dispose();periodic.Dispose();tray.Dispose();menu.Dispose();tips.Dispose();reader.Dispose();bold.Dispose();small.Dispose();big.Dispose();}
             base.Dispose(disposing);

@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
 $csc=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -26,11 +26,10 @@ if ($LASTEXITCODE) { throw 'Collector checks failed.' }
 if ($LASTEXITCODE) { throw 'Feed test build failed.' }
 & .\bin\FeedTests.exe
 if ($LASTEXITCODE) { throw 'Feed checks failed.' }
-foreach ($testName in 'AllowanceTests','ClaudeHistoryTests','KimiTests','AntigravityTests','SakanaSessionTests','SakanaTests','SakanaUsageTests','BackgroundTests','DuetCardTests','DuetStoreTests','DuetGridTests','DuetSiteTests','PersonalBookTests','ProfileSourceTests','AgProfileTests','CodexProfileTests','GrokProfileTests','KimiProfileTests','SakanaProfileTests','ProfileRunTests','ClaudeProfileTests','SharingTests','LocalPromptsTests','MorePromptsTests','InvitationTests','BillingTests','CodexPlanTests','MonthlyTests','AutoShareTests','ClaudeGrokPlanTests','AgSakanaPlanTests','KimiPlanTests','AccountTests','ShareProtectionTests','TeamBoardTests','TeamUsageTests','MailRelayTests','RelayHttpTests','InviteLinkTests','FinancePlusTests','ArtifactsTests','FindPromptsTests','DeskTests') {
+foreach ($testName in 'AllowanceTests','ClaudeHistoryTests','KimiTests','AntigravityTests','SakanaSessionTests','SakanaTests','SakanaUsageTests','BackgroundTests','DuetCardTests','DuetStoreTests','DuetGridTests','DuetSiteTests','PersonalBookTests','ProfileSourceTests','AgProfileTests','CodexProfileTests','GrokProfileTests','KimiProfileTests','SakanaProfileTests','ProfileRunTests','ClaudeProfileTests','SharingTests','LocalPromptsTests','MorePromptsTests','InvitationTests','BillingTests','CodexPlanTests','MonthlyTests','AutoShareTests','ClaudeGrokPlanTests','AgSakanaPlanTests','KimiPlanTests','AccountTests','ShareProtectionTests','TeamBoardTests','TeamUsageTests','MailRelayTests','RelayHttpTests','InviteLinkTests','FinancePlusTests','ArtifactsTests','FindPromptsTests','DeskTests','GridPerfTests') {
     & $csc @common /target:exe "/main:UsageSessions.$testName" "/out:bin\$testName.exe" src\*.cs "tests\$testName.cs"
     if ($LASTEXITCODE) { throw "Build failed for $testName" }
     & ".\bin\$testName.exe"
     if ($LASTEXITCODE) { throw "$testName failed." }
 }
 } finally { Pop-Location }
-

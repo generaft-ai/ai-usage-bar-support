@@ -64,7 +64,7 @@ namespace UsageSessions
                 provider.SelectedIndex=index<0 || SelectedProvider==ai?0:index+1;
             };
             team.Masked=mask.Checked;
-            team.Changed=LayoutUi;
+            team.Changed=TeamChanged;
             memberTimer.Tick+=delegate{RefreshMembers();};
             VisibleChanged+=delegate{
                 if(!Visible){memberTimer.Stop();ClearMembers();}
@@ -73,7 +73,7 @@ namespace UsageSessions
             mask.CheckedChanged+=delegate{
                 generation++;team.HideMembers(mask.Checked);
                 SetPersonal();
-                if(!mask.Checked)RefreshMembers();
+                if(!mask.Checked){team.Rebuild();RefreshMembers();}
             };
         }
         void SetPersonal(){
@@ -99,7 +99,7 @@ namespace UsageSessions
         }
         void OnPersonal(){
             try{if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)delegate{
-                if(!IsDisposed && !quit){SetPersonal();team.Rebuild();}
+                if(!IsDisposed && !quit)AutomaticTeamUpdate(()=>{SetPersonal();team.Rebuild();});
             });}catch(InvalidOperationException){}
         }
         void EditPersonal(int slot,string ai){
@@ -127,10 +127,10 @@ namespace UsageSessions
             try{
                 var list=await Task.Run(()=>MemberUsage.Load(DateTime.UtcNow));
                 if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked && Visible)
-                    team.SetPeople(list,DateTime.UtcNow,false);
+                    AutomaticTeamUpdate(()=>team.SetPeople(list,DateTime.UtcNow,false));
             }catch{
                 if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked)
-                    team.SetPeople(new List<MemberUsage>(),DateTime.UtcNow,true);
+                    AutomaticTeamUpdate(()=>team.SetPeople(new List<MemberUsage>(),DateTime.UtcNow,true));
             }finally{
                 checking=false;
                 if(checkAgain && !IsDisposed && !Disposing)RefreshMembers();
@@ -169,7 +169,6 @@ namespace UsageSessions
             var status=links.All.ToDictionary(l=>l.Name,l=>l.Enabled?l.Status:"「AI をつなぐ」から設定できます");
             SetPersonal();
             team.SetLocal(data,teamAccounts,status,SelectedProvider);
-            LayoutUi();
         }
         void ActiveButton(Button b,bool selected){
             b.BackColor=selected?teal:Color.White;

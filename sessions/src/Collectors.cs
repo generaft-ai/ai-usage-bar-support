@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using Map = System.Collections.Generic.Dictionary<string, object>;
@@ -24,6 +25,11 @@ namespace UsageSessions
         static volatile HashSet<string> Live = new HashSet<string>(IgnoreCase);
         static volatile List<Quota> Limits = new List<Quota>();
         static Dictionary<string, Entry> Cache = new Dictionary<string, Entry>(IgnoreCase);
+        static readonly Regex FileId = new Regex(@"(?i)([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})(?:[_-][0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?\.jsonl(\.zst)?$",RegexOptions.Compiled);
+        static readonly Regex Space = new Regex(@"[\s\p{Cc}\p{Cf}]+",RegexOptions.Compiled);
+        static readonly Regex Sensitive = new Regex(@"(?i)(?:sk-[\w-]{12,}|gh[pousr]_|github_pat_|bearer |password\s*[:=]|[\w-]{40,})",RegexOptions.Compiled);
+        static byte[] titleDigest;
+        static Dictionary<string,string> titleCache;
 
         sealed class Entry
         {
@@ -170,7 +176,10 @@ namespace UsageSessions
         }
         static IEnumerable<string> Lines(FileInfo f, int limit)
         {
-            string raw = Read(f,limit,true);
+            return Lines(Read(f,limit,true));
+        }
+        static IEnumerable<string> Lines(string raw)
+        {
             int pos = raw.Length;
             while (pos>0)
             {
@@ -208,8 +217,8 @@ namespace UsageSessions
         static string Short(string s)
         {
             if (String.IsNullOrWhiteSpace(s)) return "";
-            s = Regex.Replace(s.Substring(0,Math.Min(s.Length,180)),@"[\s\p{Cc}\p{Cf}]+"," ").Trim();
-            if (Regex.IsMatch(s,@"(?i)(?:sk-[\w-]{12,}|gh[pousr]_|github_pat_|bearer |password\s*[:=]|[\w-]{40,})")) return "";
+            s = Space.Replace(s.Substring(0,Math.Min(s.Length,180))," ").Trim();
+            if (Sensitive.IsMatch(s)) return "";
             if (s.Length <= 86) return s;
             return s.Substring(0,Char.IsHighSurrogate(s[85]) ? 85 : 86) + "…";
         }
@@ -289,20 +298,36 @@ namespace UsageSessions
             return data;
         }
 
+        // The index is read on every scan, even after a same-size rewrite with
+        // an unchanged timestamp. Retain only its digest and sanitized display names.
+        // Access is serialized by ScanRoots.
+        static Dictionary<string,string> Titles(string dir)
+        {
+            string raw=Read(new FileInfo(Path.Combine(dir,"session_index.jsonl")),1048576,true);
+            byte[] digest;
+            using(var sha=SHA256.Create())digest=sha.ComputeHash(Encoding.UTF8.GetBytes(raw));
+            if(titleDigest!=null && titleDigest.SequenceEqual(digest))return titleCache;
+            var titles = new Dictionary<string,string>(IgnoreCase);
+            foreach (string line in Lines(raw))
+            {
+                var m=Parse(line) as Map;
+                string id=Str(m,"id");
+                Guid guid;
+                if (id.Length==36 && Guid.TryParseExact(id,"D",out guid) && !titles.ContainsKey(id))
+                    titles[id]=Short(Str(m,"thread_name"));
+            }
+            titleCache=titles;
+            titleDigest=digest;
+            return titles;
+        }
         static IEnumerable<Entry> ReadCodex(string dir, Dictionary<string,Entry> next)
         {
             Dictionary<string,Entry> meta = Metadata(dir);
             var seen = new HashSet<string>(IgnoreCase);
-            var titles = new Dictionary<string,string>(IgnoreCase);
-            foreach (string line in Lines(new FileInfo(Path.Combine(dir,"session_index.jsonl")),1048576))
-            {
-                var m=Parse(line) as Map;
-                string name=Short(Str(m,"thread_name")), id=Str(m,"id");
-                if (id!="" && !titles.ContainsKey(id)) titles[id]=name;
-            }
+            var titles = Titles(dir);
             foreach (FileInfo f in Files(Path.Combine(dir,"sessions"),"*.jsonl*",4))
             {
-                Match match=Regex.Match(f.Name,@"(?i)([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})(?:[_-][0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?\.jsonl(\.zst)?$");
+                Match match=FileId.Match(f.Name);
                 if (!match.Success) continue;
                 string id=match.Groups[1].Value;
                 Entry m;

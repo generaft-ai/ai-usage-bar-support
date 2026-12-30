@@ -22,6 +22,12 @@ namespace UsageSessions {
             }else Console.Write(question);
             return 0;
         }
+        var published=new DeskConfig();
+        published.History["test"]=new List<MeterPoint>{new MeterPoint{Left=37}};
+        var sampled=published.ForSampling();
+        sampled.History["test"].Clear();
+        sampled.History.Remove("test");
+        Check(published.History["test"].Single().Left==37);
         DateTime now=DateTime.UtcNow;
         var d=new DeskConfig{Quiet=false};var s=new Snapshot();
         var r=new Row{Provider="Kimi",Id="desktop:test1",State="要確認",Title="sample",Utc=now};

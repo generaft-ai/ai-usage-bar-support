@@ -36,7 +36,7 @@ namespace UsageSessions {
         counts=L("",18,321,396,55,Strong);
         cost=L("",18,384,392,53);
         if(masked)cost.Text="内容を隠しています";
-        
+
         B("全画面",18,457,87,()=>Open("main"));
         B("要確認",112,457,86,()=>Open("alert"));
         B("作業ツール",205,457,100,()=>Open("board"));
@@ -131,7 +131,7 @@ namespace UsageSessions {
         if(markDone==null || handOver==null)return;
         bool unlocked=!mask.Checked;
         mode.Enabled=unlocked;
-        int count=grid.SelectedRows.Count;
+        int count=grid.Rows.GetRowCount(DataGridViewElementStates.Selected);
         selectedCount.Text=count==0?"行を選んでください":count.ToString("N0")+" 件を選択";
         if(detail!=null){detail.Enabled=unlocked && count==1;more.Enabled=unlocked && count!=0;}
         markDone.Enabled=unlocked && count>0;
@@ -141,13 +141,13 @@ namespace UsageSessions {
         updating=true;
         try{
             provider.SelectedIndex=state.SelectedIndex=scope.SelectedIndex=mode.SelectedIndex=0;
-            children.Checked=true;query.Clear();team.Page=0;focusKeys.Clear();
+            children.Checked=true;query.Clear();focusKeys.Clear();
+            if(team.Page!=0){team.Page=0;team.Rebuild();}
         }finally{updating=false;}
         Filter();
     }
-    bool TaskMatch(Row r){
-        if(mask.Checked)return true;
-        switch(mode.SelectedIndex){
+    bool TaskMatch(Row r,int filter){
+        switch(filter){
             case 1:return watch.Problems.ContainsKey(r.Key);
             case 2:return r.Id.StartsWith("run:");
             case 3:return !String.IsNullOrEmpty(Desk.Project(r));

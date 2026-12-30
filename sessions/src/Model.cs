@@ -15,7 +15,28 @@ namespace UsageSessions
         public string Provider, Id, Title, Model, State, Detail;
         internal string WorkProject="";
         public DateTime Utc;
-        public string Key { get { return Provider + "\n" + Id; } }
+        // Sorting, filtering and painting read the same key repeatedly. Keep
+        // the key and both inputs together when a row is shared with a worker.
+        sealed class Identity
+        {
+            internal readonly string Provider,Id,Key;
+            internal Identity(string provider,string id)
+            {
+                Provider=provider;Id=id;Key=provider+"\n"+id;
+            }
+        }
+        volatile Identity identity;
+        public string Key
+        {
+            get
+            {
+                var cached=identity;
+                string provider=Provider,id=Id;
+                if(cached==null || !Object.ReferenceEquals(cached.Provider,provider) || !Object.ReferenceEquals(cached.Id,id))
+                    identity=cached=new Identity(provider,id);
+                return cached.Key;
+            }
+        }
     }
     internal class Quota
     {

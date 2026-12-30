@@ -25,6 +25,13 @@ namespace UsageSessions {
     public Dictionary<string,string> Programs=new Dictionary<string,string>();
     public bool Alerts=true,Quiet=true,Pin,MiniClick=true;
     public int QuietStart=22,QuietEnd=8,Threshold=15,Stall=15;
+    // Sampling changes only history membership. Existing points and the other
+    // dictionaries remain read-only, including while the next file is saved.
+    internal DeskConfig ForSampling(){
+        var copy=(DeskConfig)MemberwiseClone();
+        copy.History=History.ToDictionary(p=>p.Key,p=>new List<MeterPoint>(p.Value));
+        return copy;
+    }
  }
  // One local Windows user. Keys are per provider and stable session, never a title match.
  internal static class Desk {
@@ -50,9 +57,11 @@ namespace UsageSessions {
             }else File.Move(tmp,path);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
-    static DeskConfig config;
-    static bool failed;
-    internal static bool Failed {get{lock(Gate)return failed;}}
+    // Writers serialize and publish complete snapshots. Grid painting, tooltips,
+    // team cards and forecasts never wait for a background DPAPI/file write.
+    static volatile DeskConfig config;
+    static volatile bool failed;
+    internal static bool Failed {get{return failed;}}
     internal static DeskConfig Load(string path){
         var f=new FileInfo(path);
         if(!f.Exists)return new DeskConfig();
@@ -62,10 +71,14 @@ namespace UsageSessions {
         return d;
     }
     internal static DeskConfig Current {
-        get {lock(Gate){
-            if(config==null)try{config=Load(Store);}catch{failed=true;config=new DeskConfig{Alerts=false};}
-            return config;
-        }}
+        get {
+            var snapshot=config;
+            if(snapshot!=null)return snapshot;
+            lock(Gate){
+                if(config==null)try{config=Load(Store);}catch{failed=true;config=new DeskConfig{Alerts=false};}
+                return config;
+            }
+        }
     }
     internal static void Change(Action<DeskConfig> edit){
         lock(Gate){
@@ -134,7 +147,11 @@ namespace UsageSessions {
             Apply(d,s);
             if(failed){s.Errors++;return;}
             try{
-                if(Sample(d,s.Quotas,DateTime.UtcNow)) Write(Store,Seal(Codec().Serialize(d)));
+                var next=d.ForSampling();
+                if(Sample(next,s.Quotas,DateTime.UtcNow)){
+                    Write(Store,Seal(Codec().Serialize(next)));
+                    config=next;
+                }
             }catch{s.Errors++;}
         }
     }
@@ -151,13 +168,11 @@ namespace UsageSessions {
         return dt>=.25;
     }
     internal static double? Hours(DeskConfig d,Quota q,DateTime now){
-        lock(Gate){
-            double dt,used;
-            if(!Usable(q,now) || q.Remaining<=0 || !Window(d,q,out dt,out used) || used<.1)return null;
-            double hours=q.Remaining*dt/used;
-            if(q.ResetUtc!=DateTime.MinValue && (q.ResetUtc-q.Utc).TotalHours<=hours)return null;
-            return hours-(now-q.Utc).TotalHours;
-        }
+        double dt,used;
+        if(!Usable(q,now) || q.Remaining<=0 || !Window(d,q,out dt,out used) || used<.1)return null;
+        double hours=q.Remaining*dt/used;
+        if(q.ResetUtc!=DateTime.MinValue && (q.ResetUtc-q.Utc).TotalHours<=hours)return null;
+        return hours-(now-q.Utc).TotalHours;
     }
     internal static string Estimate(DeskConfig d,Quota q,DateTime now){
         if(!Usable(q,now))return "予測対象外";
@@ -170,7 +185,7 @@ namespace UsageSessions {
         double hours=eta.Value;
         return hours<=0?"再確認が必要":hours>=72?"約3日以上":hours<1?"あと約"+Math.Ceiling(hours*60)+"分":"あと約"+hours.ToString("0.0")+"時間";
     }
-    internal static string Estimate(Quota q){lock(Gate)return Estimate(Current,q,DateTime.UtcNow);}
+    internal static string Estimate(Quota q){return Estimate(Current,q,DateTime.UtcNow);}
     internal static bool Silent(DeskConfig d,int hour){
         return !d.Alerts || d.Quiet && (d.QuietStart==d.QuietEnd || (d.QuietStart<d.QuietEnd?hour>=d.QuietStart && hour<d.QuietEnd:hour>=d.QuietStart || hour<d.QuietEnd));
     }

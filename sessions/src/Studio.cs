@@ -198,7 +198,7 @@ namespace UsageSessions {
     }
     void Insert(){if(saved.SelectedIndex>0)Append(Desk.Current.Templates[saved.Text]);else Library();}
     void Append(string body){
-        
+
         if(draft.TextLength+body.Length+(draft.TextLength==0?0:4)>8000){Warn("合計が8,000字を超えます。必要な箇所を短くしてから追加してください。");return;}
         draft.AppendText((draft.TextLength==0?"":"\r\n\r\n")+body);
         draft.Modified=true;

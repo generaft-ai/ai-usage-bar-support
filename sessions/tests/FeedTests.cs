@@ -17,6 +17,13 @@ namespace UsageSessions
             Feeds.Read(sample,now.AddHours(-1),rows,quotas,"手動入力");
             Check(quotas.Count==1 && rows[1].State=="不明","expired");
             Check(rows[0].Key!=rows[1].Key,"manual and incoming are distinct");
+            var mutable=new Row { Provider="test", Id="a" };
+            string original=mutable.Key;
+            Check(original=="test\na" && Object.ReferenceEquals(original,mutable.Key),"reuse stable identity");
+            mutable.Id="b";
+            Check(mutable.Key=="test\nb","new id invalidates identity");
+            mutable.Provider="other";
+            Check(mutable.Key=="other\nb","new provider invalidates identity");
             foreach(string bad in new[]{"-1","101","null","\"5\""})
             {
                 try { Feeds.Read(sample.Replace(":0}",":"+bad+"}"),now,rows,quotas,"JSON");throw new Exception("invalid accepted"); }

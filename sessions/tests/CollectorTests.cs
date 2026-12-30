@@ -67,6 +67,18 @@ namespace UsageSessions
                 Check(Collectors.IsChild("Claude Code","agent-x"),"child marker");
                 Check(rows.Any(r=>r.Provider=="Grok" && r.State=="要確認" && r.Detail.Contains("70 / 100")),"grok");
                 Check(Collectors.Quotas().Count==1 && Collectors.Quotas()[0].Remaining==75,"quota");
+                string index=Path.Combine(a,"session_index.jsonl");
+                DateTime original=File.GetLastWriteTimeUtc(index);
+                Check(Collectors.ScanRoots(a,b,c).Any(r=>r.Provider=="Codex" && r.Title=="テスト"),"unchanged index");
+                Write(index,"{\"id\":\""+id+"\",\"thread_name\":\"テス二\"}");
+                File.SetLastWriteTimeUtc(index,original);
+                Check(Collectors.ScanRoots(a,b,c).Any(r=>r.Provider=="Codex" && r.Title=="テス二"),"same size, same timestamp, new title");
+                File.AppendAllText(index,"\n{\"id\":\""+id+"\",\"thread_name\":\"password=example\"}\n");
+                Check(Collectors.ScanRoots(a,b,c).Any(r=>r.Provider=="Codex" && r.Id==id && r.Title=="Codex · "+id.Substring(0,8)),"sensitive replacement hides old title");
+                Write(index,"{\"id\":\""+id+"\",\"thread_name\":\"Before removal\"}");
+                Check(Collectors.ScanRoots(a,b,c).Any(r=>r.Provider=="Codex" && r.Title=="Before removal"),"restored title");
+                File.Delete(index);
+                Check(!Collectors.ScanRoots(a,b,c).Any(r=>r.Title=="Before removal"),"missing index clears cached titles");
                 File.AppendAllText(file,"\n{\"type\":\"event_msg\",\"timestamp\":\""+now+"\",\"payload\":{\"type\":\"turn_aborted\"}}\n");
                 Write(Path.Combine(grok,"events.jsonl"),"{\"type\":\"turn_started\",\"ts\":\"2001-01-01T00:00:00Z\"}");
                 rows=Collectors.ScanRoots(a,b,c);
