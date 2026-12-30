@@ -1,8 +1,14 @@
-# AI Usage Bar Sessions 0.2.0-beta.14
+# AI Usage Bar Sessions 0.2.0-beta.14.1
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.14/AI-Usage-Bar-Sessions-0.2.0-beta.14.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.14) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.14.1/AI-Usage-Bar-Sessions-0.2.0-beta.14.1.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.14.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
+
+## beta.14.1 の変更点
+
+画面の読み取り機能が作業一覧を調べるときの待ち時間を短縮しました。251 件以上ある場合は画面に見えている行を読み取り対象にし、スクロール後に対象を更新します。作業データ、検索、並べ替え、複数選択の範囲は変わりません。
+
+Windows が起動時にスクリーンリーダーの使用を通知した場合は全行を対象にします。必要に応じて作業一覧を右クリックするか Shift + F10 を押し、「読み上げの対象に画面外の行も含める」を選べます。この切り替えはアプリの終了まで有効です。
 
 ## beta.14 の変更点
 
@@ -417,7 +423,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.14.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v0.2.0-beta.14/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.14.1.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v0.2.0-beta.14.1/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 

@@ -124,6 +124,26 @@ namespace UsageSessions {
             grid.CurrentCell=grid[0,3];grid.Rows[4].Selected=true;
             grid.FirstDisplayedScrollingRowIndex=late;
             GridExpect(grid.FirstDisplayedScrollingRowIndex==late,"late offset");
+#if !BASELINE
+            bool originalMode=grid.FullRowTree;
+            grid.UseFullTree(true);
+            var accessible=grid.AccessibilityObject;
+            int total=accessible.GetChildCount();
+            GridExpect(total>=count+1 && accessible.GetChild(1)==grid.Rows[0].AccessibilityObject,"full tree for screen readers");
+            grid.UseFullTree(false);
+            int visible=grid.DisplayedRowCount(true);
+            GridExpect(visible>0 && accessible.GetChildCount()==total-count+visible,"bounded visible tree");
+            GridExpect(accessible.GetChild(0)!=null && accessible.GetChild(1)==grid.Rows[late].AccessibilityObject,"header and first visible row");
+            GridExpect(accessible.GetChild(visible)==grid.Rows[late+visible-1].AccessibilityObject,"last visible row");
+            GridExpect(accessible.GetChild(-1)==null && accessible.GetChild(accessible.GetChildCount())==null,"accessible bounds");
+            grid.FirstDisplayedScrollingRowIndex=0;
+            GridExpect(accessible.GetChild(1)==grid.Rows[0].AccessibilityObject,"viewport follows scroll");
+            grid.FirstDisplayedScrollingRowIndex=late;
+            GridExpect(grid.PendingViewport && resumeList.Enabled,"defer reorder event");
+            scrollQuiet.Reset();TryPresent();
+            GridExpect(!grid.PendingViewport && !resumeList.Enabled,"flush reorder event");
+            grid.UseFullTree(originalMode);
+#endif
             var picked=new HashSet<string>(SelectedTasks().Select(x=>x.Key));
             GridExpect(picked.Count==2,"selection");
             TimeGrid("refresh-late",8,i=>Present(i%2==0?b:a));
@@ -192,6 +212,11 @@ namespace UsageSessions {
             query.Text="テスト作業 00042";
             Filter();
             GridExpect(view.Count==1 && view[0].Id=="sample-42" && grid.RowCount==1,"filtered by title");
+#if !BASELINE
+            grid.UseFullTree(false);
+            GridExpect(accessible.GetChild(1)==grid.Rows[0].AccessibilityObject,"small filtered results");
+            grid.UseFullTree(originalMode);
+#endif
             query.Text="no-match-for-this-key";
             Filter();
             GridExpect(view.Count==0 && grid.RowCount==0 && SelectedTasks().Count==0,"empty results");

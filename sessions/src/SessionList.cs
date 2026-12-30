@@ -76,16 +76,18 @@ namespace UsageSessions
             LayoutUi();
         }
         void TryPresent(){
-            if((queued!=null || pendingLayout) && !quit && Scrolling){
+            if((queued!=null || pendingLayout || grid.PendingViewport) && !quit && Scrolling){
                 // Keep only the newest completed scan until the user lets go.
                 // Collection, sharing, and quota reads continue independently.
                 if(!resumeList.Enabled)resumeList.Start();
                 return;
             }
-            resumeList.Stop();
+
             var result=queued;queued=null;
             if(result!=null && !quit)Present(result);
             if(pendingLayout && !quit)TeamChanged();
+            if(!quit)grid.AnnounceViewport();
+            if(quit || (queued==null && !pendingLayout && !grid.PendingViewport))resumeList.Stop();
         }
         void BindView(List<Row> nextRows,bool refreshData){
             int top=grid.FirstDisplayedScrollingRowIndex;
