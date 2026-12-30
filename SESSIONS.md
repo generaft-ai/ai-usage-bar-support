@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 0.2.0-beta.13.7
+# AI Usage Bar Sessions 0.2.0-beta.13.8
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.7/AI-Usage-Bar-Sessions-0.2.0-beta.13.7.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.7) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v0.2.0-beta.13.8/AI-Usage-Bar-Sessions-0.2.0-beta.13.8.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v0.2.0-beta.13.8) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。旧版の Sessions を使っている場合は、先に通知アイコンを右クリックして「終了」し、新しい ZIP を別フォルダーに展開してください。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -168,13 +168,13 @@ CLI で取得できない場合は、対応する statusLine や直近の Claude
 
 1. ホームで「残量」か「使用率」を選びます。Claude Code の右の **Duet 列** の 01～10 から **「＋ 連携」** を押します。通常の Claude Code のログインとは別の接続です。Duet だけの連携もできます。
 2. アプリ内の Claude 公式サイトに、この行と同じアカウント・組織でログインします。Google 認証が使えない場合はメール認証をお試しください。ログイン後に会話画面に移動したままなら「使用量を開く」を押します。
-3. 残高とアカウントを確認して **「この行に連携する」** を押します。画面と CLI の両方でメールアドレスが分かるときは、違うアドレスを拒否します。確認できない場合や同じメールで複数の組織がある場合は、自分で表示を確認してください。
+3. 残高とアカウントを確認して **「この行に連携する」** を押します。Claude Code と公式画面のメールアドレスが違う場合は登録を止めます。自動で照合できないときは「本人確認して連携」と表示します。確認できない場合や同じメールで複数の組織がある場合は、自分で表示を確認してください。
 4. 連携が完了すると、Claude デスクトップアプリや外部ブラウザーを閉じても、Sessions の起動中は通知領域で約 5 分ごとに 1 件ずつ確認します。マスにカーソルを置くと金額とリセット時刻が分かります。クリックすると再確認、再ログイン、連携解除ができます。
 5. 「残量」で残り、「使用率」で使用済みのドル額を表示します。週間と 24 時間は重なるので合算しません。週間のみを確認できた場合の 24 時間欄は「—」です。請求額や購入した追加利用枠、メンバーへの共有には含めません。「内容を隠す」で非表示にできます。
 
 **対象となる特典**　[Anthropic の 12 月の Duet 特典の条件](https://support.claude.com/en/articles/18709048-claude-duet-promotional-credit-december-offer)では、アカウントが複数あっても対象は 1 人 1 件です。24 時間の上限が設定されない場合があります。連携で特典や契約は増えません。専用の Duet クレジットが表示されない契約、期間終了後、未対応の言語・表示形式では金額を取得できません。
 
-**仕組みと保存**　[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) が必要です。行ごとに Windows ユーザー専用の保存先を作り、WebView2 がログイン状態を管理します。Sessions は他のブラウザーや CLI の認証情報をコピーしません。公式サイトにログインして表示された設定画面のアカウントを連携時に照合し、更新時は [使用量](https://claude.ai/settings/usage) の Duet 欄を非表示で読み込みます。日本語と英語の表示に対応します。画面構成の変更、追加の本人確認やアクセス制限があると自動更新できないことがあります。
+**仕組みと保存**　[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) が必要です。行ごとに Windows ユーザー専用の保存先を作り、WebView2 がログイン状態を管理します。Sessions は他のブラウザーや CLI の認証情報をコピーしません。連携時には公式サイトのユーザーメニューを開き、表示されたメールアドレスを照合します。メニューで確認できなければ設定画面を開きます。更新時は [使用量](https://claude.ai/settings/usage) の Duet 欄を非表示で読み込みます。日本語と英語の表示に対応します。画面構成の変更、追加の本人確認やアクセス制限があると自動更新できないことがあります。
 
 **連携を外すとき**　対応する Duet のマスを選択して「連携を解除」を押します。この PC の専用の保存先と直近の記録を削除します。他サービスや契約、Claude Code のログインは維持します。ファイルが使用中の場合は次回起動時にも削除を再試行します。Claude Code の接続を入れ替えたときは Duet のマスで再連携してください。別の行には自動で移しません。
 
@@ -415,7 +415,7 @@ CLI の自動取得は再照会失敗時または16分経過時に表示を外�
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.7.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-0.2.0-beta.13.8.zip -Algorithm SHA256` の結果を配布ページと比較できます。ソースからのビルドは同梱の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。GitHub 自動生成の Source code は案内リポジトリのアーカイブです。Sessions のソースは上記の名前付き ZIP にあります。
 
 ## ご意見と不具合
 
