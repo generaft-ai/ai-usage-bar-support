@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>AI Usage Bar Sessions｜AI 活用レポート・Windows 版</title>
-  <meta name="description" content="AI の会話や作業を月別・AI 別に振り返れる無料の Windows アプリです。Microsoft 365 Copilot と Google Workspace の Gemini の組織レポートに対応し、接続方法と提供状況をご案内しています。">
+  <title>AI Usage Bar Sessions 1.4.0｜Windows 版ダウンロードと導入ガイド</title>
+  <meta name="description" content="この PC での AI の使い方を、6 か月のグラフと AI 別の表で振り返る無料の Windows アプリ。インストール前に架空のレポートを読めます。導入手順、面談での活用例、組織の管理者向けの提供状況をご案内します。">
   <style>
     :root {
       --ink:#172342; --body:#394969; --muted:#536481; --accent:#473ccd; --link:#3932b1;
@@ -15,7 +15,9 @@
       color:var(--body); background:white; font-variant-numeric:tabular-nums;
     }
     * { box-sizing:border-box }
-    body,h1,h2,h3,p,figure,dl,dd,ol { margin:0 }
+    body,h1,h2,h3,p,figure,dl,dd,ol,blockquote { margin:0 }
+    body { overflow-wrap:anywhere; line-break:strict }
+    section[id],figure[id] { scroll-margin-top:1rem }
     h1,h2,h3,strong,summary { color:var(--ink) }
     h1,h2,h3 { line-height:1.42; text-wrap:balance }
     a { color:var(--link); text-decoration-thickness:1px; text-underline-offset:.24em }
@@ -42,7 +44,7 @@
     .hero>* { min-width:0 }
     .version { color:var(--teal); display:flex; align-items:center; gap:.8rem; font-size:.92rem; font-weight:700 }
     .version::before { content:""; width:2rem; border-top:3px solid currentColor }
-    h1 { font-size:clamp(2.1rem,4.15vw,3.55rem); margin:1.2rem 0; line-height:1.32; letter-spacing:.005em }
+    h1 { font-size:clamp(2.1rem,4.05vw,3.5rem); margin:1rem 0; line-height:1.32; letter-spacing:.005em }
     h1 span { color:var(--accent) }
     .lead { font-size:1.11rem; max-width:31em; line-height:1.95 }
     .actions { margin:1.75rem 0 .95rem; gap:.8rem }
@@ -52,7 +54,8 @@
     .download:hover { color:white; background:#3026ac }
     .icon { width:1.25rem; height:1.25rem; flex:none; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-linecap:round; stroke-width:1.9 }
     .fine { font-size:.91rem; color:var(--muted); line-height:1.72 }
-    .verify { font-size:.92rem; margin-top:.65rem }
+    .verify { font-size:.92rem; margin:0 0 .8rem; gap:.3rem 1rem }
+    .fine+.fine { margin-top:.3rem }
     .preview { padding:clamp(1.35rem,2.5vw,2rem); border-radius:1.15rem; background:white; border:1px solid #d2d9ef; box-shadow:0 20px 60px -20px #36489038,0 4px 12px #36489008 }
     .preview figcaption { color:var(--ink); font-size:1.05rem; font-weight:700; gap:.55rem }
     .mark { background:#fff3d3; color:#744915; border-radius:.3rem; font-weight:700; font-size:.84rem; padding:.12rem .58rem }
@@ -70,6 +73,8 @@
     .chart li:last-child b::after { background:var(--accent) }
     .chart li:last-child b,.chart li:last-child span { color:var(--accent); font-weight:700 }
     .sample { display:flex; gap:.4rem; align-items:center; margin-top:1rem; font-weight:700; width:fit-content }
+    .preview .links { margin-top:1rem; gap:.5rem 1.25rem }
+    .preview .sample { margin:0 }
     .preview .fine { margin-top:.4rem; font-size:.84rem }
     .feedback { border-top:1px solid #cdd5e9; padding:1.45rem 0; display:flex; flex-wrap:wrap; gap:.6rem 1.65rem; align-items:center }
     .feedback a { font-weight:700 }
@@ -83,6 +88,19 @@
     code { font:600 .94em/1.6 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere }
     .tips { margin-top:2.1rem; padding:1rem 1.35rem; background:#eaf8f6; border-left:3px solid #008579; border-radius:0 .5rem .5rem 0 }
     .tips strong { margin-right:.85rem; color:var(--teal) }
+    .meeting { border-top:1px solid var(--rule) }
+    .meeting .wrap { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6% }
+    .meeting h2 { margin:.5rem 0 .7rem }
+    .meeting p+p { margin-top:.75rem }
+    .meeting blockquote { font-size:1.12rem; line-height:1.75; color:var(--ink); font-weight:600 }
+    .conversation { position:relative; padding:1.5rem 1.65rem; background:#f5f5ff; border-radius:.85rem }
+    .conversation .fine { margin-bottom:.55rem; color:var(--link); font-weight:700 }
+    .conversation p:last-child { margin-top:.8rem; font-size:.96rem }
+    .meeting .sample { width:auto; display:inline-flex }
+    .guidance { color:var(--muted); margin-top:.8rem }
+    .install-alt { margin-top:1rem }
+    .install-alt p { padding-bottom:1rem }
+    details p+a { margin-bottom:1rem }
     .info { background:var(--wash) }
     .questions { display:grid; grid-template-columns:1fr 2.3fr; gap:2.5rem }
     .questions h2 { margin-bottom:1rem }
@@ -100,9 +118,9 @@
       .steps { gap:1.5rem }
     }
     @media (max-width:56rem) {
-      .hero,.steps,.questions { grid-template-columns:1fr; gap:2rem }
+      .hero,.steps,.questions,.meeting .wrap { grid-template-columns:1fr; gap:2rem }
       .wrap { max-width:40rem }
-      h1 { font-size:clamp(1.85rem,7.6vw,3.1rem) }
+      h1 { font-size:clamp(1.58rem,7.6vw,3.1rem) }
       .lead { font-size:1.04rem }
       .steps { gap:1.2rem }
       .steps li { padding-top:1.1rem }
@@ -119,6 +137,10 @@
       dd b { font-size:1.75rem }
       dd { font-size:.82rem }
       .tips strong { display:block; margin-bottom:.25rem }
+      .version { gap:.45rem; font-size:.87rem }
+      .version::before { width:1.25rem }
+      .conversation { padding:1.15rem 1.2rem }
+      .feedback a { font-size:.93rem; text-wrap:balance }
     }
     @media (forced-colors:active) {
       .chart b::after { border:1px solid CanvasText }
@@ -133,6 +155,7 @@
       .preview,.steps li,details { break-inside:avoid; box-shadow:none }
       .chart { print-color-adjust:exact; -webkit-print-color-adjust:exact }
       .section { padding:1.5rem 0 }
+      .meeting,.feedback { break-inside:avoid }
     }
   </style>
 </head>
@@ -151,6 +174,7 @@
       <nav aria-label="ページ内" class="links">
         <a href="#sample">見本</a>
         <a href="#start">始め方</a>
+        <a href="#meeting">面談での使い方</a>
         <a href="#questions">よくある質問</a>
         <a href="organization/">組織での利用</a>
         <a href="privacy/">プライバシーポリシー</a>
@@ -162,23 +186,24 @@
       <div class="wrap">
         <div class="hero">
           <div>
-            <p class="version">Windows 版 1.3.1　無料</p>
-            <h1 id="title">AI との仕事を、<br><span>月ごとに振り返る。</span></h1>
-            <p class="lead">この PC の記録を、6 か月のグラフと AI 別の表にまとめます。会社での Copilot や Gemini の利用状況は、まず「見本」でお試しください。</p>
+            <p class="version">Windows 版 1.4.0　正式版・無料</p>
+            <h1 id="title">仕事での AI 活用を、<br><span>月ごとに振り返る。</span></h1>
+            <p class="lead">この PC で確認できた会話や作業を、6 か月のグラフと AI 別の表にまとめます。まずは架空のレポートで、面談やチームの振り返りに使える数字を見てみましょう。</p>
             <div class="links actions">
-              <a class="button download" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip">
+              <a class="button download" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.msi">
                 <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-                Windows 版を入手（ZIP）
+                Windows 版を入手（MSI）
               </a>
-              <a class="button" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Start.pdf">導入ガイド（PDF）</a>
+              <a class="button" href="./sample.html">ブラウザーで見本を見る</a>
+            </div>
+            <div class="links verify">
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Start.pdf">概要・始め方（PDF）</a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.zip">ZIP 版を入手</a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.0">配布元と更新内容</a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/SHA256SUMS.txt">照合用 SHA-256</a>
             </div>
             <p class="fine">Windows 10（1809 以降）または 11 の x64 版、.NET Framework 4.8 が必要です。一部のログインには WebView2 を使います。</p>
-            <p class="fine">初回は自分の履歴が画面に出ます。電子署名はありません。警告が出たら実行を止め、社内の管理者に確認してください。</p>
-            <div class="links verify">
-              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.1">配布元と更新内容</a>
-              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/SHA256SUMS.txt">ファイルの照合用 SHA-256</a>
-              <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions#readme">使い方とサポート</a>
-            </div>
+            <p class="fine"><strong>配布ファイルはコード署名なしです。</strong>社内で利用できるか確認し、警告が出たら実行を止めて IT 担当者にご相談ください。</p>
           </div>
           <figure class="preview" id="sample">
             <figcaption class="row">2026 年 9 月のチーム集計<span class="mark">見本・架空データ</span></figcaption>
@@ -197,10 +222,13 @@
               <li style="--n:248"><b>248</b><span>9月</span></li>
             </ol>
             <p class="fine">最後に更新した月に 1 件と数えます。集計元には自分と共有元が含まれ、同じ人が重複する場合があります。</p>
-            <a class="sample" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Sample.pdf">
-              レポートの見本を読む（PDF）
-              <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </a>
+            <div class="links">
+              <a class="sample" href="./sample.html">
+                見本の続きを見る
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+              </a>
+              <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Sample.pdf">見本を保存（PDF）</a>
+            </div>
           </figure>
         </div>
         <aside class="feedback">
@@ -210,23 +238,44 @@
       </div>
     </section>
     <section class="wrap section" id="start" aria-labelledby="how">
-      <h2 id="how">自分のレポートを作る 3 ステップ</h2>
+      <h2 id="how">インストールから最初のレポートまで</h2>
+      <p class="guidance">初めての方は MSI 版をお使いください。見本は AI へのログインなしで確認できます。</p>
       <ol class="steps" role="list">
         <li>
-          <h3><span>01</span>アプリを開く</h3>
-          <p>ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。画面共有を切り、展開先の <code>AIUsageBarSessions.exe</code> を開きます。</p>
+          <h3><span>01</span>この PC に入れる</h3>
+          <p>ダウンロードした <code>.msi</code> ファイルを開き、<strong>「インストール」</strong>を押します。終わったら「閉じる」を押します。今使っている Windows ユーザーだけに入ります。</p>
         </li>
         <li>
-          <h3><span>02</span>使う AI を選ぶ</h3>
-          <p>ホームの<strong>「AI をつなぐ」</strong>か<strong>「AI に頼む」</strong>で Microsoft 365 Copilot または Gemini を選びます。「公式サイトを開く」で会社のアカウントを確かめます。ほかの AI は「はじめてガイド」から始められます。</p>
+          <h3><span>02</span>見本を開く</h3>
+          <p>Windows のスタートから <strong lang="en">AI Usage Bar Sessions</strong> を開きます。初回画面の<strong>「見本を見る」</strong>を押すと、個人の履歴を読み込む前に架空のグラフを試せます。見本だけで終了しても構いません。</p>
         </li>
         <li>
-          <h3><span>03</span>月を選んで保存する</h3>
-          <p>ホームの<strong>「活用レポート」</strong>で月を選びます。最初は「自分のみ」です。グラフ付きなら「HTML を保存」、表計算用なら「CSV を保存」を押します。</p>
+          <h3><span>03</span>自分の記録を確認する</h3>
+          <p>画面共有を切り、<strong>「この PC で始める」</strong>を押します。ホームの「活用レポート」で月を選び、グラフなら「HTML を保存」、表計算用なら「CSV を保存」を押します。</p>
         </li>
       </ol>
-      <p class="tips"><strong>会社の AI に質問したら</strong>公式サイトで送信した後、アプリの「送信したので記録する」を押すと 1 件として残せます。ログインだけでブラウザーの全履歴や契約残量、料金を自動取得することはありません。</p>
-      <p class="tips"><strong>組織の管理者の方へ</strong>1.3.1 公開時点では、共通接続は Google が検証用、Microsoft が準備中です。Google は審査前のため、通常の利用はお待ちください。<a href="organization/">最新の提供状況と使い方</a>もご確認ください。</p>
+      <details class="install-alt">
+        <summary>ZIP 版を使う場合・旧版から更新する場合</summary>
+        <p>ZIP 版は右クリックして<strong>「すべて展開」</strong>を選び、展開先の <code>AIUsageBarSessions.exe</code> を開きます。ファイルは同じフォルダーにまとめておきます。</p>
+        <p>更新前にタスクバーの通知領域でアプリアイコンを右クリックし、「終了」を選んでください。旧版の ZIP を更新する場合は元のフォルダーをバックアップし、同じ場所に新しい ZIP の中身をすべて展開します。旧版と新版の二重起動は避けてください。</p>
+      </details>
+      <p class="tips"><strong>組織の管理者の方へ</strong>1.4.0 公開時点で、会社ごとの登録を省く共通接続は Microsoft が準備中、Google が検証専用です。両社とも実組織での自動取得・更新は未検証です。まずは「組織の使用量」の見本や、社内で許可された CSV でお試しください。<a href="organization/">提供状況と接続方法</a></p>
+    </section>
+    <section class="meeting" id="meeting" aria-labelledby="next">
+      <div class="wrap section">
+        <div>
+          <p class="version">活用面談の進め方</p>
+          <h2 id="next">数字を手がかりに、<br>次に試す仕事を決める。</h2>
+          <p>担当者と一緒に 6 か月の変化を見て、どんな仕事で役立ったかを話しましょう。会話・作業の件数だけでは、社員の利用率や生産性はわかりません。</p>
+          <p><strong>インストールしただけでコンサルタントに記録が届くことはありません。</strong>社内で許可された範囲で、どの集計を見せるかを自分で選べます。</p>
+          <a class="sample" href="#sample">架空のグラフに戻る ↑</a>
+        </div>
+        <div class="conversation">
+          <p class="fine">面談の例　／　架空のチーム</p>
+          <blockquote>「8 月は 205 件、9 月は 248 件でした。新しく AI を使い始めた仕事はありますか？」</blockquote>
+          <p>たとえば議事録づくりがきっかけなら、次の 1 か月は議事録のひな形をチームで試し、次回の面談で作成時間や手直しの量を振り返ります。</p>
+        </div>
+      </div>
     </section>
     <section class="info" id="questions" aria-labelledby="faq">
       <div class="wrap section questions">
@@ -236,8 +285,17 @@
         </div>
         <div>
           <details open>
+            <summary>見本で試したあと、自分の記録が出ないときは？</summary>
+            <p>ホームの「はじめてガイド」や「AI をつなぐ」で使うサービスを確認します。記録のない月や取得できない数字は「—」です。ブラウザーだけで使った AI の会話がすべて自動で入るわけではありません。</p>
+          </details>
+          <details>
+            <summary>アプリを終了するには？　削除すると記録も消えますか？</summary>
+            <p>メイン画面の「×」を押すと、通知領域に残ります。完全に終了するには、タスクバーの通知領域でアプリアイコンを右クリックして「終了」を選びます。</p>
+            <p>MSI 版は終了後に Windows の「設定」→「アプリ」の一覧からアンインストールできます。保存済みのレポート、設定やデータは残ります。共有や組織連携を使った場合は、削除前にアプリや各サービスで不要な許可を取り消してください。</p>
+          </details>
+          <details>
             <summary>会社の Copilot や Gemini に質問するには？</summary>
-            <p>「公式サイトを開く」でブラウザーを開き、必要なら会社のアカウントでログインしてください。対応する環境では会社のシングルサインオンも使えます。パスワードや認証コードは公式サイトだけに入力します。</p>
+            <p>ホームの「AI をつなぐ」か「AI に頼む」から Microsoft 365 Copilot または Gemini を選びます。「公式サイトを開く」でブラウザーを開き、必要なら会社のアカウントでログインしてください。対応する環境では会社のシングルサインオンも使えます。パスワードや認証コードは公式サイトだけに入力します。</p>
             <p>アプリに戻って質問を書き、<strong>「質問をコピーして公式サイトを開く」</strong>を押します。公式サイトで <code>Ctrl + V</code> で貼り付け、アカウントと内容を確認して送信します。コピーした文はクリップボードの履歴や同期先に残る場合があります。個人情報や社内の秘密は入力しないでください。</p>
             <p>記録は任意です。アプリで「送信したので記録する」を押すと、質問文や回答を保存せずに、日時と AI 名を記録します。よく使う AI は「次から『AI に頼む』で最初に開く」にチェックを入れておくと便利です。</p>
           </details>
@@ -246,11 +304,11 @@
             <p>「AI をつなぐ」か「活用レポート」から<strong>「組織の使用量」</strong>を開き、会社で使う AI を選びます。「見本」で架空の数字を試せます。</p>
             <p><strong>「管理者で接続」</strong>を押します。PC に接続設定がない場合は、提供元の公開設定を取得し、署名と有効期限を確認します。対象のサービスが接続可能になれば、会社ごとにアプリを登録したり、CSV を受け渡したりする必要はありません。</p>
             <p>取得内容と<a href="privacy/">情報の取り扱い</a>を確かめ、<strong>「同意してログイン」</strong>から会社の管理者アカウントでログインします。組織と権限を確認して許可してください。会社の方針で追加承認が必要な場合や利用できない場合があります。警告を無視して進めないでください。</p>
-            <p>「準備中」の場合は、公開を待つか、<strong>「自社の設定を使う」</strong>で社内の承認済みアプリを接続できます。<a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.3.1/sessions/README.md#管理者接続の初期設定">自社で登録する場合の手順</a>を IT 担当者とご確認ください。</p>
+            <p>「準備中」の場合は、公開を待つか、<strong>「自社の設定を使う」</strong>で社内の承認済みアプリを接続できます。<a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.4.0/sessions/README.md#管理者接続の初期設定">自社で登録する場合の手順</a>を IT 担当者とご確認ください。</p>
             <p>過去 28 日分を取得し、次回起動時と起動中は約 6 時間ごとに更新します。「今すぐ更新」も使えます。各社の集計には遅れがあり、確認できない値は「—」です。実際の企業アカウントでの接続と更新は未検証です。</p>
             <p><strong>Microsoft 365 Copilot</strong> はライセンスのある対象者の利用を集計します。ライセンスのない Copilot Chat は含まれません。<strong>Google Workspace</strong> は閲覧できる名簿（停止中を含む）と Gemini の機能利用記録を照合します。操作の件数は質問数とは異なります。</p>
             <p>「メンバーを見る」ではアカウントが見えるため、画面共有は切ってください。一覧はメモリ上で扱い、質問本文は取得しません。「集計 CSV を保存」は、確認後に集計のみを暗号化せずに保存します。「AI に相談」は Microsoft では集計を使って下書きします。Google の管理者 API から取得したデータや集計は AI に送らず、数値を含まない一般的な面談用の文例を用意します。</p>
-            <p>自動更新用の設定と更新トークンは Windows ユーザーごとに暗号化します。「連携を解除」でこの PC の更新を止められます。不要な許可は <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.3.1/sessions/README.md#保管と接続の解除">各社の管理画面でも取り消せます</a>。</p>
+            <p>自動更新用の設定と更新トークンは Windows ユーザーごとに暗号化します。「連携を解除」でこの PC の更新を止められます。不要な許可は <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.4.0/sessions/README.md#保管と接続の解除">各社の管理画面でも取り消せます</a>。</p>
           </details>
           <details>
             <summary>管理者接続を使わず、手元の CSV で集計するには？</summary>
@@ -275,7 +333,7 @@
           </details>
           <details>
             <summary>レポートを人に渡しても大丈夫ですか？</summary>
-            <p>「活用レポート」で保存した HTML と CSV に氏名・会話名・質問文は含まれません。少人数では件数から個人を推測できる場合があります。社内ルールに従い、内容と宛先を確認してください。PDF で渡す場合は保存した HTML をブラウザーで開き、印刷時に「ヘッダーとフッター」をオフにすると保存場所が印刷されません。</p>
+            <p>「活用レポート」で保存した HTML と CSV に氏名・会話名・質問文は含まれません。ファイルは暗号化されず、共有停止後も残ります。少人数では件数から個人を推測できる場合があります。社内ルールに従い、内容と宛先を確認してください。PDF で渡す場合は保存した HTML をブラウザーで開き、印刷時に「ヘッダーとフッター」をオフにすると保存場所が印刷されません。</p>
           </details>
           <details>
             <summary>利用料金や新しい契約は必要ですか？</summary>
@@ -288,7 +346,7 @@
   </main>
   <footer>
     <div class="wrap row fine">
-      <strong>AI Usage Bar Sessions　1.3.1</strong>
+      <strong>AI Usage Bar Sessions　1.4.0</strong>
       <div class="links">
         <a href="https://github.com/generaft-ai/ai-usage-bar-support/tree/main/sessions">ソースコード</a>
         <a href="https://github.com/generaft-ai/ai-usage-bar-support/blob/main/sessions/LICENSE">MIT ライセンス</a>

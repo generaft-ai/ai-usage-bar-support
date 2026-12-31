@@ -1,8 +1,8 @@
 # Gmail 招待で AI の利用状況を共有する
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で Windows 版 AI Usage Bar Sessions beta.12 以降を起動してください。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
+**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で無料の Windows 版 AI Usage Bar Sessions 1.4.0 を起動してください（旧版は beta.12 以降に対応）。更新前は通知アイコンを右クリックして「終了」を選びます。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
 ## どちらから始めますか？
 
@@ -17,11 +17,11 @@
 ## 招待を受けた方
 
 1. 招待した人をメール以外の手段でも確認します。**リンクは転送しないでください。** 48 時間以内に最初に許諾した端末が使います。宛先のメールアカウントと端末の所有者は自動照合されません。
-2. Windows で ZIP を展開し、AIUsageBarSessions.exe を起動します。メールのリンクを開き、案内ページの「Sessions で許諾内容を確認」を押します。アプリを開く確認が出たら、開くアプリ名を確認してください。案内ページでパスワードや管理キーを求めることはありません。
+2. Windows で MSI を開いてインストールし、スタートメニューから「AI Usage Bar Sessions」を起動します。ZIP 版はすべて展開し、AIUsageBarSessions.exe を開きます。初回は画面共有を切って「この PC で始める」を押します。「見本を見る」だけでは連携しません。メールのリンクを開き、案内ページの「Sessions で許諾内容を確認」を押します。アプリを開く確認が出たら、開くアプリ名を確認してください。案内ページでパスワードや管理キーを求めることはありません。
 3. アプリの「相手を確認する」に表示されたアドレスとメールの実際の送信元を照合してください。この表示は連携先の自己申告です。心当たりがない、または一致しない場合は「共有せずに閉じる」を選びます。確認時に招待元の Google Apps Script に招待の有効性を問い合わせます。この時点で AI の利用状況は送りません。
 4. 「共有する AI と内容を選ぶ」と「期間を選ぶ」で共有範囲を決めます。初期値は対応する全 AI の残量のみ、7 日間です。不要な AI の選択を外してください。期間は 7 日間または 30 日間です。**「許諾して共有」** を押すと初回送信が始まります。招待を受けた方には Apps Script の設定や Gmail の受信箱へのアクセス許可は不要です。
 
-**リンクで開かない場合**　アプリは初回起動時に Windows ユーザー単位で「aiusagebar」リンクを登録しようとします。既存の関連付けや端末の制限で登録できないことがあります。「招待リンクをコピー」を押し、ホーム右上の「メンバーを招待」→「届いた招待を開く」の欄に貼り付けて「許諾内容を確認」を選んでください。メールからコピーする場合は、末尾まで含む元の招待 URL を使います。リンクの書き換えや切り詰め、期限切れ、使用済みの場合は、元の招待を解除して再発行してもらってください。
+**リンクで開かない場合**　アプリは通常利用の開始時に Windows ユーザー単位で「aiusagebar」リンクを登録しようとします。既存の関連付けや端末の制限で登録できないことがあります。「招待リンクをコピー」を押し、ホーム右上の「メンバーを招待」→「届いた招待を開く」の欄に貼り付けて「許諾内容を確認」を選んでください。メールからコピーする場合は、末尾まで含む元の招待 URL を使います。リンクの書き換えや切り詰め、期限切れ、使用済みの場合は、元の招待を解除して再発行してもらってください。
 
 ### Gmail 招待後の確認
 
@@ -68,8 +68,8 @@
 
 - **Claude Code**　「Opus」の「全モデル 7日」は Opus を含む[全モデルの週間枠](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)です。対象の Max・Ultra プランでは [Fable と Mythos が同じ週枠を使う](https://support.claude.com/en/articles/14604842-cyber-verification-program)ため、「Fable / Mythos」に共通の枠を表示します。これらの利用分は全モデルの枠にも含まれます。
 - **Antigravity**　Gemini と Claude/GPT の各グループで取得した 5 時間・週間の残量を表示します。
-- **Sakana**　本人が Sakana の「残りの利用枠」を許諾した場合に、[API の月額プラン](https://console.sakana.ai/pricing)の 5 時間・週間の「プラン枠」を共有します。beta.13.4 以降は、共有する人が自分の PC で[残量キーを設定](README.md#sakana-の残量キーを設定する)すると、ブラウザーを閉じたまま更新できます。キー未登録なら従来どおり Console の「請求」概要を表示します。既存の許諾範囲は変わりません。
-- **この PC だけの表示**　Sakana の API キーと従量残高、Claude Web と Claude Desktop から得た残量、[Claude Duet の週間・24 時間のクレジット](README.md#claude-duet-のクレジットを見る)と前回値は相手に送りません。Duet のクレジットは支払額にも加えません。
+- **Sakana**　本人が Sakana の「残りの利用枠」を許諾した場合に、[API の月額プラン](https://console.sakana.ai/pricing)の 5 時間・週間の「プラン枠」を共有します。beta.13.4 以降は、共有する人が自分の PC で[残量キーを設定](SESSIONS.md#sakana-の残量キーを設定する)すると、ブラウザーを閉じたまま更新できます。キー未登録なら従来どおり Console の「請求」概要を表示します。既存の許諾範囲は変わりません。
+- **この PC だけの表示**　Sakana の API キーと従量残高、Claude Web と Claude Desktop から得た残量、[Claude Duet の週間・24 時間のクレジット](SESSIONS.md#claude-duet-のクレジットを見る)と前回値は相手に送りません。Duet のクレジットは支払額にも加えません。
 
 **「枠 1」などの番号が出たとき**　追加された Claude Code の枠名と期間を受け渡すには、送受信する両方の PC で beta.13.3 以降を使用してください。beta.13.2 とも共有できますが、新しい区分は番号だけになることがあります。既存の許諾範囲は変わりません。両方を更新したら次の自動更新を待ってください。古い番号や独自の枠名からモデルや期間を推定することはありません。
 

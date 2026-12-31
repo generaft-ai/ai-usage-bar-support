@@ -2,9 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>AI Usage Bar Sessions 1.3.1 ｜ AI 活用レポートの始め方</title>
+<title>AI Usage Bar Sessions 1.4.0 ｜ 概要と始め方</title>
 <style>
 @page { size: A4 portrait; margin: 0 }
 * { box-sizing: border-box }
@@ -19,26 +20,33 @@ header,footer { justify-content:space-between }
 .brand svg { width:8mm; height:8mm }
 .edition { color:var(--sub); font:600 9pt "Segoe UI",sans-serif; letter-spacing:.55pt }
 .hero { margin:5.6mm 0 4.6mm; padding-left:4.2mm; border-left:1.3mm solid var(--violet) }
-h1 { color:var(--ink); font-size:22pt; letter-spacing:-.4pt; line-height:1.32; margin-bottom:1.6mm }
-.hero p { font-size:10.8pt }
+h1 { color:var(--ink); font-size:22pt; letter-spacing:-.4pt; line-height:1.32; margin-bottom:1.6mm; text-wrap:balance }
+.hero p { font-size:11pt }
+.example { display:flex; gap:7mm; align-items:center; justify-content:space-between; padding:2mm 0 4.5mm }
+.example strong { display:block; color:var(--violet); font-size:13pt; margin-bottom:.9mm }
+.example p { font-size:10pt }
+.chart { display:flex; align-items:stretch; min-width:66mm; justify-content:space-between; gap:1mm; padding:0; margin:0; list-style:none; flex-shrink:0 }
+.chart li { display:flex; flex:1; flex-direction:column; justify-content:end; text-align:center; font:9pt/1.45 "Yu Gothic UI","Meiryo",sans-serif; color:var(--sub) }
+.chart li::before { content:attr(data-value); font:600 10pt "Segoe UI",sans-serif }
+.chart li:last-child { color:var(--violet); font-weight:700 }
+.chart b { height:calc(var(--n)*.065mm); border-radius:1mm 1mm 0 0; margin:.6mm auto .4mm; width:65%; background:#aba9ea }
+.chart li:last-child b { background:var(--violet) }
 .start { border-radius:2.6mm; padding:3.3mm 4.5mm; background:#f1f3fa; border:1px solid #e3e7f2 }
 .conditions { font-size:9.3pt; color:var(--sub); margin-bottom:1.4mm }
 a { color:var(--violet); font-weight:700; text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px }
 .links { justify-content:space-between; gap:3mm; flex-wrap:wrap }
 .links a { font-size:10pt }
-#package { font:600 10pt "Segoe UI",sans-serif; white-space:nowrap }
+#package { white-space:nowrap }
 .small { font-size:9.3pt; color:var(--sub); line-height:1.55 }
 .start .small { margin-top:1.4mm }
-.step { align-items:flex-start; padding:2.8mm 0; gap:4mm; break-inside:avoid }
+.step { align-items:flex-start; padding:3.7mm 0; gap:4mm; break-inside:avoid }
 .step+.step { border-top:.25mm solid var(--line) }
 .step .num { flex:none; display:grid; place-items:center; width:9mm; height:9mm; border:.35mm solid #cccbff; border-radius:50%; font:700 11pt "Segoe UI",sans-serif; color:var(--violet); background:#f3f2ff }
 .step>div { flex:1; min-width:0 }
 h2 { line-height:1.35; font-size:13pt; font-weight:700; color:var(--ink); margin:.25mm 0 1.4mm }
 strong { color:var(--ink); font-weight:700 }
 .step p+p { margin-top:1.3mm }
-.label { color:var(--violet); font-weight:700 }
-code,kbd { font:600 10.2pt "Segoe UI",sans-serif; color:var(--ink) }
-kbd { padding:0 1.4mm .3mm; background:white; border:.3mm solid #b9c1d2; border-radius:1mm; white-space:nowrap }
+.step+.note { margin-top:1.3mm }
 .note { padding:3.7mm 4.5mm; border:.25mm solid #bcded8; border-radius:2.5mm; background:#eff9f6; break-inside:avoid }
 .note h2 { color:var(--teal); font-size:12pt; margin:0 0 1.2mm }
 .note p { font-size:10pt; line-height:1.56 }
@@ -58,6 +66,8 @@ footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; 
  main { width:auto; min-height:0; padding:6vw }
  header { gap:2mm; flex-wrap:wrap }
  .step { gap:2.5mm }
+ .example { display:block }
+ .chart { margin-top:4mm; min-width:auto }
  h1 { font-size:19pt }
  #package { white-space:normal; overflow-wrap:anywhere }
 }
@@ -75,16 +85,31 @@ footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; 
     </svg>
     AI Usage Bar Sessions
   </div>
-  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.3.1 &nbsp; &nbsp; QUICK START</div>
+  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.4.0 &nbsp; &nbsp; QUICK START</div>
 </header>
 <section class="hero">
-  <h1>AI 活用レポートの始め方</h1>
-  <p>会社の Copilot や Gemini で質問して、仕事に使った記録を月ごとに振り返りましょう。</p>
+  <h1>仕事での AI 活用を、月ごとに振り返る。</h1>
+  <p>この PC で確認できた会話や作業を、6 か月のグラフと AI 別の表で見られる無料の Windows アプリです。面談で、どんな仕事に AI が役立ったのかを話すきっかけにできます。</p>
+</section>
+<section class="example" aria-label="架空のチームの集計例">
+  <div>
+    <strong>9 月の会話・作業は 248 件（架空の例）</strong>
+    <p>8 月から 43 件増えました。新しく AI を使い始めた仕事はありますか？<br><a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/sample.html">ブラウザーで見本を見る</a>（インストール不要）</p>
+  </div>
+  <ol class="chart" role="img" aria-label="会話・作業の記録数。4 月 86 件、5 月 112 件、6 月 104 件、7 月 156 件、8 月 205 件、9 月 248 件">
+    <li data-value="86"><b style="--n:86"></b>4 月</li>
+    <li data-value="112"><b style="--n:112"></b>5 月</li>
+    <li data-value="104"><b style="--n:104"></b>6 月</li>
+    <li data-value="156"><b style="--n:156"></b>7 月</li>
+    <li data-value="205"><b style="--n:205"></b>8 月</li>
+    <li data-value="248"><b style="--n:248"></b>9 月</li>
+  </ol>
 </section>
 <section class="start" aria-label="動作環境と配布先">
-  <p class="conditions">Windows 10（1809 以降）または 11 の 64 ビット版（x64） · .NET Framework 4.8</p>
+  <p class="conditions">Windows 10（1809 以降）または 11 の x64 版 · .NET Framework 4.8 · 一部のログインには WebView2 が必要です。</p>
   <div class="links">
-    <a id="package" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.1">AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip</a>
+    <a id="package" href="https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.msi">Windows 版を入手（MSI）</a>
+    <a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/">配布ページと使い方</a>
     <a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（ログイン不要・任意）</a>
   </div>
   <p class="small">未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。個人情報や秘密は書かないでください。</p>
@@ -92,45 +117,36 @@ footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; 
 <section class="step">
   <span class="num" aria-hidden="true">1</span>
   <div>
-    <h2>ZIP を展開して、アプリを開く</h2>
-    <p>ZIP を右クリックし、<strong>「すべて展開」</strong>を選びます。画面共有を切り、展開先の <code>AIUsageBarSessions.exe</code> を開きます。初回は自分の履歴が画面に出ます。</p>
-    <p class="small">電子署名のないアプリです。社内のルールに従い、警告が出たら実行を止め、社内の管理者に確認してください。</p>
+    <h2>この PC に入れる</h2>
+    <p>ダウンロードした .msi ファイルを開き、<strong>「インストール」</strong>を押します。終わったら「閉じる」を押します。今使っている Windows ユーザーだけに入ります。</p>
+    <p class="small">コード署名はありません。社内のルールに従い、警告が出たら実行を止めて IT 担当者にご確認ください。</p>
   </div>
 </section>
 <section class="step">
   <span class="num" aria-hidden="true">2</span>
   <div>
-    <h2>会社のアカウントを確認する</h2>
-    <p>ホームの<strong>「AI をつなぐ」</strong>か<strong>「AI に頼む」</strong>から、Microsoft 365 Copilot または Gemini を選びます。<strong>「公式サイトを開く」</strong>を押し、ブラウザーで会社のアカウントを確認します。</p>
-    <p class="small">ログインは公式サイトで行います。対応する環境では会社のシングルサインオンも使えます。ほかの AI は「はじめてガイド」へ。</p>
+    <h2>初めて開くときは、見本で試す</h2>
+    <p>Windows のスタートから <strong lang="en">AI Usage Bar Sessions</strong> を開きます。初回画面の<strong>「見本を見る」</strong>を押すと、自分の履歴を読み込む前に架空のグラフが出ます。見本だけで終了しても構いません。</p>
   </div>
 </section>
 <section class="step">
   <span class="num" aria-hidden="true">3</span>
   <div>
-    <h2>質問を送り、自分の記録を残す</h2>
-    <p>アプリに戻って質問を書き、<strong>「質問をコピーして公式サイトを開く」</strong>を押します。公式サイトで <kbd>Ctrl + V</kbd> で貼り付け、内容を確かめて送信します。記録したいときだけ、アプリに戻って<strong>「送信したので記録する」</strong>を押します。</p>
-    <p class="small">コピーした質問は履歴や同期先に残る場合があります。個人情報や社内の秘密は書かないでください。</p>
-  </div>
-</section>
-<section class="step">
-  <span class="num" aria-hidden="true">4</span>
-  <div>
-    <h2>記録を月ごとに比べて保存する</h2>
-    <p>ホームの<strong>「活用レポート」</strong>で月を選びます。最初は<span class="label">「自分のみ」</span>です。グラフは「HTML を保存」、表計算には「CSV を保存」を押します。PDF にするには HTML を開き、<kbd>Ctrl + P</kbd> で「PDF に保存」を選びます。</p>
+    <h2>自分の記録を確認する</h2>
+    <p>画面共有を切り、<strong>「この PC で始める」</strong>を押します。ホームの<strong>「活用レポート」</strong>で月を選びます。グラフを残すには「HTML を保存」、表計算に使うには「CSV を保存」を押します。</p>
+    <p class="small">子タスクを除き、最後に更新した月に 1 件と数えます。件数だけでは社員の利用率や仕事の効率はわかりません。</p>
   </div>
 </section>
 <aside class="note">
-  <h2>数字の読み方</h2>
-  <p>会話や作業は子タスクを除き、<strong>最後に更新した月に 1 件</strong>と数えます。上の手順で記録した送信も 1 件です。ブラウザーの全履歴や Copilot・Gemini の契約残量、料金は自動取得しません。</p>
-  <p>説明に使うときは「見本」で架空の例を表示できます。実際の集計は、少人数だと個人が推測できる場合があります。</p>
+  <h2>コンサルタントにも自分の記録が見えますか？</h2>
+  <p><strong>インストールしただけで記録が届くことはありません。</strong>社内で許可された範囲で、どの集計を見せるかを自分で選べます。保存した HTML や CSV に氏名・質問文は含まれませんが、少人数だと個人を推測できる場合があります。ファイルは暗号化されないため、渡す前に内容と宛先をご確認ください。</p>
 </aside>
 <section class="privacy">
-  <h2>組織の数字を見るときだけ（許可を受けた担当者向け）</h2>
-  <p>「AI をつなぐ」→「組織の使用量」→「管理者で接続」を選びます。<a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/">提供状況</a>と<a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/">取得する情報</a>を確認し、利用できる場合は「同意してログイン」へ。警告が出たら社内の IT 担当者にご確認ください。</p>
+  <h2>会社全体の利用状況を調べるには</h2>
+  <p>許可を受けた担当者が「組織の使用量」で見本や社内の CSV を使えます。共通の管理者接続は Microsoft が準備中、Google が検証専用です。両社とも実組織での自動取得・更新は未検証です。<a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/">提供状況</a>　<a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/">情報の取り扱い</a></p>
 </section>
 <footer>
-  <div>アプリは無料です（MIT ライセンス）。各 AI の契約や利用上限はご確認ください。<br>任意の Gemini API は会社が許可したキーが必要です。Google Workspace とは別に料金がかかる場合があります。</div>
+  <div>アプリは無料です（MIT ライセンス）。各 AI や API の利用には別途料金がかかる場合があります。<br><a href="https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new">脆弱性の非公開報告（GitHub ログインが必要）</a></div>
   <span class="end">01 / 01</span>
 </footer>
 </main>

@@ -2,21 +2,29 @@
 
 This is the maintainer-operated support repository for **AI Usage Bar**. It provides a public place for ordinary bug reports and a separate private channel for suspected security vulnerabilities.
 
-This repository provides support documents, Windows candidate releases, the standalone Windows Sessions companion, and manual downloads of the Python companion for macOS. The Windows [Sessions sources and tests](sessions/) are available under the MIT license. The main application's development repository remains private. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives include Sessions source, documentation and verification kits. For the Windows executable and WebView2 dependencies, use the named Sessions ZIP below.
+This repository provides support documents, Windows candidate releases, the standalone Windows Sessions companion, and manual downloads of the Python companion for macOS. The Windows [Sessions sources and tests](sessions/) are available under the MIT license. The main application's development repository remains private. For the Python companion's source, download the named Python source distribution from its release page. GitHub's automatically generated source archives include Sessions source, documentation and verification kits. For the Windows executable and WebView2 dependencies, use the named Sessions MSI or ZIP below.
 
 **[全バージョンの配布先 / All downloads](DOWNLOADS.md)**　·　[使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## AI Usage Bar Sessions 1.3.1 正式版 ・ Windows x64
+## AI Usage Bar Sessions 1.4.0 正式版 ・ Windows x64
 
-[Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.3.1) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.0) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.3.1/AI-Usage-Bar-Sessions-1.3.1-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.0/AI-Usage-Bar-Sessions-1.4.0-Sample.pdf)
 
-**会社の管理者向け**　「AI をつなぐ」→「組織の使用量」→「管理者で接続」から始めます。提供元の接続設定が利用できるサービスでは、会社ごとのアプリ登録や CSV の受け渡しを省けます。管理者が許可すると、過去 28 日の利用状況を起動時と起動中の約 6 時間ごとに更新します。
+**無料で始める**　Windows 10（1809 以降）/ 11、x64、.NET Framework 4.8 が必要です。
 
-**1.3.1 公開時点ではGoogle は検証用、Microsoft は準備中です。** Google は社内で許可された検証専用です。未確認の警告が出たら中止してください。機密性の高い権限を使う外部公開の承認は未取得です。Microsoft は提供元のアプリが未登録です。実際の組織での接続・更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
+1. **インストール**　Windows x64 版の MSI を開きます。現在の Windows ユーザーだけに入り、管理者権限は不要です。アプリと MSI は未署名です。社内ルールに従い、実行が制限された場合は管理者にご相談ください。
+2. **見本を試す**　スタートメニューの「AI Usage Bar Sessions」を開きます。初回に「見本を見る」を選ぶと、この PC の履歴を読み込まずに架空のデータで試せます。
+3. **自分の利用状況を見る**　画面共有を切って「この PC で始める」を押します。ホームの「活用レポート」で月を選びます。インストールしただけで担当コンサルタントにデータが送られることはありません。
+
+**更新する方へ**　通知アイコンを右クリックして「終了」を選びます。× だけでは常駐を続けます。既存利用者の設定は引き継がれます。ZIP 版の更新は[手順](SESSIONS.md#初めての方へ)をご覧ください。
+
+**会社の利用状況を見る**　「AI をつなぐ」→「組織の使用量」で「見本」を試せます。社内で許可された担当者は「CSV で集計」も利用できます。
+
+**1.4.0 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
 
 「AI に頼む」「AI をつなぐ」から Microsoft 365 Copilot と Gemini の公式サイトで質問できます。送信はブラウザーでご自身が行います。許可されたキーがある場合は Gemini API への直接依頼にも対応し、別途料金がかかることがあります。
 
@@ -24,7 +32,7 @@ This repository provides support documents, Windows candidate releases, the stan
 
 **作業一覧のスクロールと画面読み取りを改善しました。** 自動更新と操作が重なったときは、スクロールが止まってから最新の結果を表示します。[変更内容と使い方](SESSIONS.md) ・ [ソースとテスト](sessions/)
 
-**「＋」からログインして残量を自動更新**　ホームの各 AI の 02〜10 で「＋」を押して公式画面で許可します。01 も「＋ ログイン」から変更できます。[必要な公式ツールと連携の条件](SESSIONS.md#自分のアカウントを-10-件まで並べる)をご覧ください。[Duet の残高](SESSIONS.md#claude-duet-のクレジットを見る) は Claude Code の右の「＋ 連携」で 01～10 に登録できます。初回は各行で Claude Web にログインします。以後は Claude アプリを閉じても自動で確認します。DLL を含めて ZIP をすべて展開してください。
+**「＋」からログインして残量を自動更新**　ホームの各 AI の 02〜10 で「＋」を押して公式画面で許可します。01 も「＋ ログイン」から変更できます。[必要な公式ツールと連携の条件](SESSIONS.md#自分のアカウントを-10-件まで並べる)をご覧ください。[Duet の残高](SESSIONS.md#claude-duet-のクレジットを見る) は Claude Code の右の「＋ 連携」で 01～10 に登録できます。初回は各行で Claude Web にログインします。以後は Claude アプリを閉じても自動で確認します。ZIP 版は DLL を含めて ZIP をすべて展開してください。
 
 **ブラウザーを閉じて残量を確認するには**　[Claude Duet](SESSIONS.md#claude-duet-のクレジットを見る) は各アカウントの「＋ 連携」から設定します。連携後は Claude アプリを閉じても確認できます。[Sakana](SESSIONS.md#sakana-の残量キーを設定する) は本人の API キーを「AI をつなぐ」で登録すると、Console を終了しても約 1 分ごとに照会します。キー自体には有料の実行権限が付く場合があります。残量の確認で AI へ質問は送りません。
 
@@ -37,9 +45,9 @@ This repository provides support documents, Windows candidate releases, the stan
 - **仲間と使う**　「メンバーを招待」から Gmail で招待します。受け取る方が AI・共有内容・期間を選んで許諾します。共有フォルダーの指定は不要です。メール連携では会話の本文を共有しません。[設定・制限・停止方法](MAIL-LINK.md) ・ [ファイル共有の暗号化](SHARE-SECURITY.md)
 - **料金を見る**　「料金とプラン」で確認済みの支払いと予測を分けて表示します。[領収書の連携](RECEIPTS.md) ・ [参考資料](RESEARCH.md)
 
-Windows 10（1809 以降）/ 11、.NET Framework 4.8。ZIP を展開して AIUsageBarSessions.exe を起動します。× で通知領域に常駐します。外部サービスへのログインや各社の公式ツールは別に開きます。[使い方とできること](SESSIONS.md)
+ZIP 版はすべて展開して AIUsageBarSessions.exe を起動します。外部サービスへのログインや各社の公式ツールは別に開きます。[使い方とできること](SESSIONS.md)
 
-Free, unsigned Windows beta. Open the guide to find a task and follow the steps within one window. External sign-in and provider tools may open separately. The named ZIP includes MIT-licensed source and tests. Feedback is optional and privately stored for improvement.
+Free, unsigned Windows x64 release under the MIT license. Choose the per-user MSI or the portable ZIP. Open the guide to find a task and follow the steps within one window. External sign-in and provider tools may open separately. The separate Source ZIP includes source and tests. Feedback is optional and privately stored for improvement.
 
 ## Windows 0.1.1-rc.1 candidate / Windows候補版
 
