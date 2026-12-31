@@ -117,7 +117,7 @@ namespace UsageSessions
             record.Text=original==null?"未登録　保存するとホームの "+slot.ToString("00")+" 行目に表示されます。":"登録済み　"+Service;
             if(reading!=null && original!=null){
                 if(reading.Quotas!=null && reading.Quotas.Count>0)
-                    record.Text="残り　"+String.Join("　　",reading.Quotas.Select(q=>q.Label+"  "+q.Percent));
+                    record.Text="残り　"+String.Join("　　",reading.Quotas.Select(q=>q.DisplayLabel+"  "+q.Percent));
                 else if(!String.IsNullOrWhiteSpace(reading.Status))record.Text=reading.Status;
             }
             method.SelectedIndex=original==null?0:Math.Max(0,methods.IndexOf(original.Kind));

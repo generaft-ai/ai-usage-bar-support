@@ -26,7 +26,7 @@ namespace UsageSessions {
         if(!AtRisk(q,d,now))return false;
         if(other==null || AtRisk(other,d,now))throw new InvalidOperationException();
         string from=job.Provider;
-        job.Decision=from+"（"+q.Label+" 残り "+q.Percent+"）から切替 ・ "+alternate+"（残り "+other.Percent+"）だけに送信";
+        job.Decision=from+"（"+q.DisplayLabel+" 残り "+q.Percent+"）から切替 ・ "+alternate+"（残り "+other.Percent+"）だけに送信";
         job.Provider=alternate;
         job.Role=Feeds.Clean(job.Role+"（"+from+" から切替）",90);
         return true;

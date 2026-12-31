@@ -81,7 +81,7 @@ namespace UsageSessions
                 "ブラウザーが開いたら、この行で使いたいアカウントを選びます。認証が完了するとホームに戻り、自動で更新します。";
             if(old!=null){
                 var r=book.View(DateTime.UtcNow).FirstOrDefault(x=>x.Slot==Slot && x.Provider==Service);
-                if(r!=null)code.Text=r.Quotas.Count>0?"残り　"+String.Join("    ",r.Quotas.Select(x=>x.Label+" "+x.Percent)):r.Status;
+                if(r!=null)code.Text=r.Quotas.Count>0?"残り　"+String.Join("    ",r.Quotas.Select(x=>x.DisplayLabel+" "+x.Percent)):r.Status;
             }
             note.Text=Service=="Sakana"?"公式画面で API キーの発行を許可します。キーは有料の処理にも使えますが、本アプリでは残量の照会だけに使います。登録を外した後の無効化は Sakana Console で行います。":
                 "ブラウザーのログイン先をご確認ください。同じ契約を複数の行に登録しても、利用枠は増えません。各社の公式ツールがこの PC の専用フォルダーにログイン情報を保存します。";

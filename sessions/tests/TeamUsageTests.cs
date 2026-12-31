@@ -144,6 +144,17 @@ namespace UsageSessions
         }
         static void Main()
         {
+            foreach(var label in new[]{"7日","週間","7日間","週","制限 7日","グループ 週間 (2)"}){
+                var codex=new Quota{Provider="Codex",Label=label,Remaining=29,Utc=now,ResetUtc=now.AddDays(4)};
+                var display=TeamGrid.ReportScope(codex);
+                Check(display.Contains("週間枠") && !display.Contains("7日") && codex.Info.Contains("リセット予定"),"weekly label and separate reset");
+                Check(TeamGrid.Fits(display,2) && !TeamGrid.Fits(display,1) && !TeamGrid.Fits(display,3),"weekly comparison");
+                Check(codex.Label==label && Desk.Name(codex)=="Codex\n"+label && display.EndsWith("(2)")==label.EndsWith("(2)"),"keep forecast identity and duplicate suffix");
+            }
+            var shortWindow=new Quota{Provider="Codex",Label="5時間",Utc=now};
+            Check(shortWindow.DisplayLabel=="5時間枠" && TeamGrid.Fits(TeamGrid.Scope(shortWindow),1) && !shortWindow.Info.Contains("リセット"),"short allowance without reset time");
+            Check(new Quota{Provider="Codex",Label="17日"}.DisplayLabel=="17日" &&
+                new Quota{Provider="Kimi",Label="7日"}.DisplayLabel=="7日","do not rename unrelated periods");
             var fresh=Q("5時間   残り 7.5%",1,true);
             var old=Q("5時間   残り 98%",39);
             var manual=Q("週間   残り 21%（private note）",2);

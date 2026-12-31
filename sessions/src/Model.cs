@@ -49,8 +49,23 @@ namespace UsageSessions
                 (ResetUtc == DateTime.MinValue ? Utc > now.AddMinutes(-30) : ResetUtc > now);
         }
         public string Percent { get { return Remaining.ToString("0.#") + "%"; } }
-        public string Info { get { return Label + "   残り " + Percent + "   " + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
-            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + " 更新予定"); } }
+        // Display only. Keep the original label for history, deduplication and sharing.
+        public string DisplayLabel {
+            get {
+                string raw=Label??"";
+                if(Provider!="Codex")return raw;
+                string suffix=raw.EndsWith(" (2)",StringComparison.Ordinal)?" (2)":"";
+                string window=raw.Substring(0,raw.Length-suffix.Length);
+                int start=window.LastIndexOf(' ')+1;
+                string period=window.Substring(start);
+                if(period=="7日" || period=="週間" || period=="7日間" || period=="週")period="週間枠";
+                else if(period=="5時間" || period=="5h")period="5時間枠";
+                else return raw;
+                return window.Substring(0,start)+period+suffix;
+            }
+        }
+        public string Info { get { return DisplayLabel + "   残り " + Percent + "   " + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
+            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + (Provider=="Codex"?" リセット予定":" 更新予定")); } }
     }
 
     // Each file is a snapshot. Never resolve a path, command, or URL from a feed.
