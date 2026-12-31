@@ -79,7 +79,13 @@ namespace UsageSessions
             int target=onlyMain?100:81;
             int maxRow=onlyMain?23:tight?24:33;
             accountRow=Math.Max(17,Math.Min(maxRow,Math.Max(Math.Min(22,room/12),(room-target)/9)));
-            primaryHeight=Math.Max(18,Math.Min(114,room-9*accountRow));
+            // Four lines are needed for the two Codex periods and reset times.
+            var primary=Account(1,"Codex");
+            var local=Pick("","Codex");
+            var windows=primary!=null?primary.Quotas:local!=null?local.Quotas:null;
+            bool dual=windows!=null && period.SelectedIndex==0 && CodexWindows(windows).Any(q=>q!=null);
+            if(dual)accountRow=Math.Max(17,Math.Min(accountRow,(room-64)/9));
+            primaryHeight=Math.Max(dual?64:18,Math.Min(114,room-9*accountRow));
             int fixedHeight=head+primaryHeight+9*accountRow+duetHeight+3;
             int members=solo?0:Math.Min(shown.Count,Math.Max(1,(budget-fixedHeight)/41));
             row=members==0?44:Math.Max(41,Math.Min(49,(budget-fixedHeight)/members));
@@ -175,6 +181,67 @@ namespace UsageSessions
             TextAt(g,value,skyline,tone,x+w-vw,y,vw,textHeight,true);
             if(bar>0)Bar(g,x,y+h-bar-1,w,bar,q,true);
         }
+        // Keep the two account-wide windows together. Model-specific buckets
+        // are never substituted for an absent account-wide limit.
+        internal static Quota[] CodexWindows(IEnumerable<Quota> limits){
+            var pair=new Quota[2];
+            foreach(var q in limits){
+                if(q.Provider!="Codex")continue;
+                string tag=q.DisplayLabel;
+                int i=tag=="5時間枠"?0:tag=="週間枠"?1:-1;
+                if(i>=0 && (pair[i]==null || q.Utc>pair[i].Utc))pair[i]=q;
+            }
+            return pair;
+        }
+        internal static string CodexShortStatus(Quota weekly){
+            return weekly!=null && weekly.WeeklyOnly?"対象外":"未取得";
+        }
+        internal static string CodexReset(Quota q){
+            return q.ResetUtc==DateTime.MinValue?"未確認":q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+        }
+        void CodexBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){
+            if(q==null){
+                TextAt(g,TextWidth(g,label,small)>w-39?MiniTag(label):label,small,muted,x,y,w-39,h);
+                TextAt(g,missing,small,muted,x+w-39,y,39,h,true);
+                return;
+            }
+            int block=Math.Min(h,46);
+            y+=(h-block)/2;
+            int meter=block-16;
+            AccountGauge(g,q,x,y,w,meter,meter>=22);
+            string time=CodexReset(q);
+            string text="リセット "+time;
+            if(TextWidth(g,text,small)>w)text="次回 "+time;
+            if(TextWidth(g,text,small)>w)text="次 "+time;
+            TextAt(g,text,small,muted,x,y+meter,w,16);
+        }
+        bool CodexCell(Graphics g,List<Quota> limits,bool main,int x,int y,int w,int h){
+            var pair=CodexWindows(limits);
+            int known=pair.Count(q=>q!=null);
+            if(known==0)return false;
+            if(main && period.SelectedIndex==0 && h>=64){
+                int half=h/2;
+                CodexBand(g,pair[0],"5時間枠",x,y,w,half,CodexShortStatus(pair[1]));
+                CodexBand(g,pair[1],"週間枠",x,y+half,w,h-half);
+                return true;
+            }
+            if(main && limits.Count==1 && h>=32){
+                var q=limits[0];
+                CodexBand(g,q,q.DisplayLabel,x,y,w,h);
+                return true;
+            }
+            // Extra accounts stay compact. The hover/keyboard details expose
+            // both full reset timestamps, even when the row has only one line.
+            if(!main && known==2 && limits.Count==2){
+                string left="5h "+Percent(pair[0],Metric==1),right="週 "+Percent(pair[1],Metric==1);
+                int lw=TextWidth(g,left,small),rw=TextWidth(g,right,small);
+                if(lw+rw+3>w)return false;
+                TextAt(g,left,small,StateTone(pair[0],true),x,y,lw,h);
+                TextAt(g,right,small,StateTone(pair[1],true),x+w-rw,y,rw,h,true);
+                return true;
+            }
+            return false;
+        }
         void AccountCell(Graphics g,int slot,string ai,int x,int y,int w,int h,DateTime now){
             int pad=w<118?5:9;int pos=x+pad,span=w-pad*2;
             bool main=slot==1;
@@ -193,6 +260,13 @@ namespace UsageSessions
             var all=src!=null?src.Quotas:c==null?new List<Quota>():c.Quotas;
             var limits=DisplayMeters(all.Where(q=>Match(q) && q.Fresh(now)));
             if(limits.Count==0){
+                if(ai=="Codex" && period.SelectedIndex==1){
+                    var weekly=CodexWindows(all.Where(q=>q.Fresh(now)))[1];
+                    if(weekly!=null){
+                        CodexBand(g,null,"5時間枠",pos,y,span,h,CodexShortStatus(weekly));
+                        return;
+                    }
+                }
                 if(main && src==null && ai=="Sakana" && last!=null){
                     var old=SakanaLink.Recent(last.SakanaLast,now).Where(Match).OrderBy(q=>q.Remaining).FirstOrDefault();
                     if(old!=null){
@@ -206,26 +280,14 @@ namespace UsageSessions
                 TextAt(g,caption,small,caption=="要確認"?amber:muted,pos,y,span,h);
                 return;
             }
+            if(ai=="Codex" && CodexCell(g,limits,main,pos,y,span,h))return;
             if(main && h>=Math.Max(64,Math.Min(4,limits.Count)*21+20)){
                 var first=limits.OrderBy(q=>q.Remaining).First();
                 h-=19;
-                int stampY=y+h;
                 string when=first.ResetUtc==DateTime.MinValue?"観測 "+Time(first.Utc):"更新 "+Time(first.ResetUtc);
-                if(ai=="Codex" && first.ResetUtc!=DateTime.MinValue){
-                    string time=Time(first.ResetUtc);
-                    string title=limits.Count==1?"リセット予定":AccountTag(first)+" リセット";
-                    when="リセット "+time;
-                    if((limits.Count>1 || TextWidth(g,when,small)>span) && h>=limits.Count*21+22){
-                        h-=18;
-                        if(TextWidth(g,title,small)>span)title=MiniTag(title);
-                        TextAt(g,title,small,muted,pos,y+h,span,18);
-                        when=time;
-                    }
-                    else if(TextWidth(g,when,small)>span)when="更新 "+time;
-                }
                 string prediction=src==null?Desk.Estimate(first):"";
-                if(stampY==y+h && prediction.StartsWith("あと") && TextWidth(g,prediction+"   "+when,small)<=span)when=prediction+"   "+when;
-                TextAt(g,when,small,muted,pos,stampY,span,18);
+                if(prediction.StartsWith("あと") && TextWidth(g,prediction+"   "+when,small)<=span)when=prediction+"   "+when;
+                TextAt(g,when,small,muted,pos,y+h,span,18);
             }
             int lines=main?Math.Max(1,Math.Min(4,h/19)):1;
             if(limits.Count<=lines){

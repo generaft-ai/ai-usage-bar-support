@@ -11,6 +11,7 @@ namespace UsageSessions
     {
         internal sealed class Options
         {
+            public bool CodexLive {get;set;}
             public bool Claude {get;set;}
             public bool ClaudeWeb {get;set;}
             public bool ClaudeDuet {get;set;}
@@ -53,6 +54,7 @@ namespace UsageSessions
             {
                 switch(Name)
                 {
+                    case "Codex": return CodexProfile.MainLimits(out msg);
                     case "Claude Code": return Allowance.Probe(true,out msg);
                     case "Grok": return Allowance.Probe(false,out msg);
                     case "Kimi": return Kimi.Probe(out msg);
@@ -79,7 +81,7 @@ namespace UsageSessions
             {
                 lock(gate)
                 {
-                    if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
+                    if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();if(Name!="Codex")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
                 }
             }
             internal void Schedule(bool force,Action changed)
@@ -97,6 +99,7 @@ namespace UsageSessions
                     {
                         status=Allowance.Login;next=DateTime.MinValue;current.Clear();return;
                     }
+                    if(Name=="Codex" && current.Any(q=>q.ResetUtc!=DateTime.MinValue && q.ResetUtc<=now))next=DateTime.MinValue;
                     if(!force && now<next && next-now<=TimeSpan.FromMinutes(10))return;
                     if(now>=started && now-started<TimeSpan.FromSeconds(Name=="Sakana"?4:25) && status!=Allowance.Trust && status!=Allowance.Login)return;
                     started=now;busy=true;id=generation;
@@ -118,10 +121,10 @@ namespace UsageSessions
                             }
                             current=items;
                             status=items.Count>0 && Name!="Sakana"?"自動取得済み  "+DateTime.Now.ToString("HH:mm")+"  ・  "+items.Count+" 枠":msg;
-                            next=DateTime.UtcNow.AddSeconds(Name=="Sakana"?(SakanaLink.Registered?(items.Count>0?60:180):25):(msg==Allowance.Login || msg==Allowance.Trust)?60:
+                            next=DateTime.UtcNow.AddSeconds(Name=="Codex"?120:Name=="Sakana"?(SakanaLink.Registered?(items.Count>0?60:180):25):(msg==Allowance.Login || msg==Allowance.Trust)?60:
                                 (Name=="Claude Code" && items.Count==0)?120:600);
                         }
-                        else PlanCache.Clear(Name);
+                        else if(Name!="Codex")PlanCache.Clear(Name);
                     }
                     if(changed!=null)changed();
                 });
@@ -132,6 +135,7 @@ namespace UsageSessions
                 {
                     var now=DateTime.UtcNow;
                     if(Name=="Sakana" && keyVersion!=SakanaLink.Version)return new List<Quota>();
+                    if(Name=="Codex" && (!enabled || current.Any(q=>q.Utc<now.AddMinutes(-3))))return new List<Quota>();
                     return current.Where(x=>x.Utc>now.AddSeconds(Name=="Sakana"?(SakanaLink.Registered?-110:-70):-960) && x.Utc<=now.AddMinutes(1) && x.Fresh(now)).ToList();
                 }
             }
@@ -144,6 +148,7 @@ namespace UsageSessions
             }
         }
         internal readonly Source[] All;
+        readonly Source codex;
         readonly ClaudeWeb web=new ClaudeWeb();
         readonly DuetMonitor duet=new DuetMonitor();
         bool allowBrowser,allowDesktop;
@@ -151,6 +156,7 @@ namespace UsageSessions
         internal AutoQuota()
         {
             var opt=Options.Read();
+            codex=new Source("Codex",opt.CodexLive);
             web.Set(allowBrowser=opt.Claude && opt.ClaudeWeb);
             duet.Set(allowDesktop=opt.Claude && opt.ClaudeDuet);
             All=new[]{new Source("Claude Code",opt.Claude),new Source("Grok",opt.Grok),
@@ -159,22 +165,35 @@ namespace UsageSessions
         internal bool[] Flags(){
             return All.Select(s=>s.Enabled).Concat(new[]{allowBrowser,allowDesktop}).ToArray();
         }
-        internal void Set(bool[] active)
+        internal void Set(bool[] active,bool? codexLive=null)
         {
             if(active.Length<All.Length || active.Length>All.Length+2)throw new ArgumentException();
             bool allowWeb=active[0] && active.Length>=All.Length+1 && active[All.Length];
             bool allowDuet=active[0] && active.Length==All.Length+2 && active[All.Length+1];
-            new Options{Claude=active[0],ClaudeWeb=allowWeb,ClaudeDuet=allowDuet,Grok=active[1],Kimi=active[2],Antigravity=active[3],Sakana=active[4]}.Save();
+            bool live=codexLive??codex.Enabled;
+            new Options{CodexLive=live,Claude=active[0],ClaudeWeb=allowWeb,ClaudeDuet=allowDuet,Grok=active[1],Kimi=active[2],Antigravity=active[3],Sakana=active[4]}.Save();
+            codex.Set(live);
             web.Set(allowBrowser=allowWeb);
             duet.Set(allowDesktop=allowDuet);
             for(int i=0;i<All.Length;i++)All[i].Set(active[i]);
         }
         internal void Poll(bool force,Action changed)
         {
+            codex.Schedule(force,changed);
             foreach(var source in All)source.Schedule(force,changed);
+        }
+        // The live pair is one snapshot of the active account. Never backfill an
+        // absent window with a different account's local or expired history.
+        internal static void MergeCodex(Snapshot data,List<Quota> live)
+        {
+            if(live.Count==0)return;
+            data.Quotas.RemoveAll(q=>q.Provider=="Codex" &&
+                (q.DisplayLabel=="週間枠" || q.DisplayLabel=="5時間枠" || q.Label=="primary" || q.Label=="secondary"));
+            data.Quotas.InsertRange(0,live.OrderBy(q=>q.Label=="5時間"?0:1));
         }
         internal void Merge(Snapshot data)
         {
+            MergeCodex(data,codex.Values());
             var added=new List<Row>();
             foreach(var scan in new Func<List<Row>>[]{Kimi.Scan,Antigravity.Scan,SakanaSessions.Scan})
             {

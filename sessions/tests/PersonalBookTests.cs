@@ -199,6 +199,23 @@ namespace UsageSessions
             var last=book.View(DateTime.UtcNow);
             Check(last.Count==8 && last.All(x=>x.Slot!=2) && last.Single(x=>x.Slot==10).Quotas[0].Remaining==20,"discard obsolete cached readings");
         }
+        static void CodexDisplay(){
+            var now=DateTime.UtcNow;
+            var week=new Quota{Provider="Codex",Label="7日",Remaining=29,Utc=now,ResetUtc=now.AddDays(5),WeeklyOnly=true};
+            var fast=new Quota{Provider="Codex",Label="5時間",Remaining=85,Utc=now,ResetUtc=now.AddHours(2)};
+            var model=new Quota{Provider="Codex",Label="model 5時間",Remaining=92,Utc=now};
+            var pair=TeamGrid.CodexWindows(new[]{model,week});
+            Check(pair[0]==null && pair[1]==week && TeamGrid.CodexShortStatus(pair[1])=="対象外","verified weekly-only, no substitution");
+            var reading=new PersonalReading{Provider="Codex",Slot=2,Kind="login",Quotas=new List<Quota>{week}};
+            Check(TeamGrid.CodexShortStatus(reading.At(now).Quotas.Single())=="対象外","extra account status");
+            week.WeeklyOnly=false;
+            Check(TeamGrid.CodexShortStatus(week)=="未取得" && TeamGrid.CodexShortStatus(null)=="未取得","unknown short window");
+            week.Label="週間";
+            pair=TeamGrid.CodexWindows(new[]{week,model,fast});
+            Check(pair[0]==fast && pair[1]==week && TeamGrid.CodexReset(model)=="未確認","distinct windows and absent reset");
+            Check(TeamGrid.CodexReset(pair[0])==fast.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso)
+                && TeamGrid.CodexReset(pair[1])==week.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso),"both reset dates");
+        }
         public static void Main(){
             string root=Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
             string dir=Path.GetFullPath(Path.Combine(root,"personal-"+Guid.NewGuid().ToString("N")));
@@ -206,7 +223,7 @@ namespace UsageSessions
                 Directory.Exists(dir) || File.Exists(dir))throw new IOException("Unexpected fixture location");
             Directory.CreateDirectory(dir);
             try{
-                Matrix(dir);Validation(dir);Age();Polling(dir);
+                Matrix(dir);Validation(dir);Age();Polling(dir);CodexDisplay();
                 Console.WriteLine("Private account book: "+checks+" checks passed.");
             }finally{
                 foreach(string file in Directory.GetFiles(dir))File.Delete(file);

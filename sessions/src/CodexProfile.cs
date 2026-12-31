@@ -70,6 +70,12 @@ namespace UsageSessions
             var primary=Child(many,"codex");
             if(primary==null && (Text(single,"limitId")??"codex")=="codex")primary=single;
             foreach(string field in new[]{"primary","secondary"})Window(result,primary,field,"",now,blocked);
+            // Absence of a window alone is not evidence that the account is exempt.
+            string plan=Text(primary,"planType")??"";
+            if(result.Count==1 && result[0].Label=="週間" &&
+               (plan=="pro" || plan=="promax" || plan=="prolite" || plan=="business_premium") &&
+               (Feeds.Get(primary,"secondary")==null || Feeds.Get(primary,"primary")==null))
+                result[0].WeeklyOnly=true;
             if(many!=null)foreach(var pair in many){
                 if(pair.Key=="codex" || !Regex.IsMatch(pair.Key,@"\A[a-zA-Z0-9_.-]{1,40}\z"))continue;
                 foreach(string field in new[]{"primary","secondary"})Window(result,pair.Value as Map,field,pair.Key+" ",now,blocked);
@@ -110,14 +116,37 @@ namespace UsageSessions
                 return Wait(null);
             }
             Map Account(){return Call("account/read",new{refreshToken=false});}
+            bool Initialize(string home){
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.3"}});
+                string actual=(Text(init,"codexHome")??"").Replace('/','\\');
+                if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
+                if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return false;
+                send(json.Serialize(new{method="initialized",@params=new{}}));
+                return true;
+            }
+            // No login, browser, credential access or configuration changes on the main profile.
+            internal List<Quota> ReadMain(string home,out string status){
+                status=Failed;
+                var empty=new List<Quota>();
+                if(!Initialize(home))return empty;
+                var account=Child(Account(),"account");
+                if(Text(account,"type")!="chatgpt"){status="Codex で ChatGPT にログインしてください";return empty;}
+                var limits=Call("account/rateLimits/read",new{});
+                var items=Parse(limits,DateTime.UtcNow);
+                // Keep historical keys for forecasts, alerts and existing sharing formats.
+                var result=new List<Quota>();
+                foreach(var q in items){
+                    if(q.Label!="週間" && q.Label!="5時間")continue;
+                    if(q.Label=="週間")q.Label="7日";
+                    result.Add(q);
+                }
+                if(result.Count>0)status="Codex 公式の利用枠を取得しました";
+                return result;
+            }
             internal List<Quota> Query(string home,bool login,Action<string> open,Action<string> connected,out string status){
                 var empty=new List<Quota>();
                 status="Codex の専用ログイン設定を確認できません";
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.2"}});
-                string actual=(Text(init,"codexHome")??"").Replace('/','\\');
-                if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
-                if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return empty;
-                send(json.Serialize(new{method="initialized",@params=new{}}));
+                if(!Initialize(home))return empty;
                 var config=Child(Call("config/read",new{includeLayers=false}),"config");
                 if(Text(config,"cli_auth_credentials_store")!="file")return empty;
                 var account=Account();
@@ -146,6 +175,43 @@ namespace UsageSessions
                 return result;
             }
         }
+        // Only use the installed Codex binary, in a private empty working directory.
+        // The signed-in app owns its normal credential store and serves the read-only RPCs.
+        internal static List<Quota> MainLimits(out string status){
+            status=Failed;
+            var empty=new List<Quota>();
+            var exe=Dispatch.Tool("Codex");
+            if(exe==null){status="Codex アプリを起動してください";return empty;}
+            string user=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var home=Environment.GetEnvironmentVariable("CODEX_HOME");
+            if(String.IsNullOrWhiteSpace(home))home=Path.Combine(user,".codex");
+            if(String.IsNullOrEmpty(user) || !Regex.IsMatch(home,@"^[a-zA-Z]:[\\/]"))return empty;
+            home=Path.GetFullPath(home);
+            if(!home.StartsWith(user.TrimEnd('\\','/')+"\\",StringComparison.OrdinalIgnoreCase) ||
+                !Directory.Exists(home) || !PlainPath(new DirectoryInfo(home)))return empty;
+            var work=new DirectoryInfo(Path.Combine(Feeds.Root,"CodexMeter"));
+            if(!PlainPath(work))return empty;
+            work.Create();
+            if(!PlainPath(work) || Directory.EnumerateFileSystemEntries(work.FullName).Any())return empty;
+            var options=Server(exe,"",work.FullName);
+            foreach(string name in options.EnvironmentVariables.Keys.Cast<string>().ToArray())
+                if(name.StartsWith("CODEX_",StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("OPENAI_",StringComparison.OrdinalIgnoreCase))options.EnvironmentVariables.Remove(name);
+            options.EnvironmentVariables["CODEX_HOME"]=home;
+            return Execute(options,null,home,out status);
+        }
+        static bool PlainPath(DirectoryInfo dir){
+            for(var d=dir;d!=null;d=d.Parent)
+                if(d.Exists && (d.Attributes&FileAttributes.ReparsePoint)!=0)return false;
+            return true;
+        }
+        static ProcessStartInfo Server(string exe,string extra,string work){
+            return new ProcessStartInfo(exe,"app-server --listen stdio://"+extra){
+                WorkingDirectory=work,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,
+                RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+                StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
+            };
+        }
         internal static List<Quota> Run(ProfileRun p,out string status){
             var empty=new List<Quota>();
             status="Codex アプリを起動してください";
@@ -156,35 +222,37 @@ namespace UsageSessions
             var root=Directory.CreateDirectory(Path.Combine(p.Home,".codex"));
             for(var d=root;d!=null;d=d.Parent)if((d.Attributes&FileAttributes.ReparsePoint)!=0)return empty;
             if(p.Login && Directory.EnumerateFileSystemEntries(root.FullName).Any())return empty;
-            var options=new ProcessStartInfo(exe,"app-server --listen stdio:// -c cli_auth_credentials_store=file --forced-login-method chatgpt"){
-                WorkingDirectory=p.Work,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,
-                RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
-                StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
-            };
+            var options=Server(exe," -c cli_auth_credentials_store=file --forced-login-method chatgpt",p.Work);
             options.EnvironmentVariables.Clear();
             foreach(var pair in p.Env)if(!pair.Key.StartsWith("CODEX_",StringComparison.OrdinalIgnoreCase) &&
                  !pair.Key.StartsWith("OPENAI_",StringComparison.OrdinalIgnoreCase))options.EnvironmentVariables[pair.Key]=pair.Value;
             options.EnvironmentVariables["CODEX_HOME"]=root.FullName;
+            return Execute(options,p,root.FullName,out status);
+        }
+        static List<Quota> Execute(ProcessStartInfo options,ProfileRun p,string home,out string status){
+            var empty=new List<Quota>();
+            status=Failed;
             using(var process=new Process{StartInfo=options}){
                 process.ErrorDataReceived+=delegate{};
-                if(p.Cancelled || !process.Start())return empty;
+                if((p!=null && p.Cancelled) || !process.Start())return empty;
                 try{
                     process.BeginErrorReadLine();
                     var rpc=new Session(line=>{
-                        if(p.Cancelled)throw new OperationCanceledException();
+                        if(p!=null && p.Cancelled)throw new OperationCanceledException();
                         process.StandardInput.WriteLine(line);process.StandardInput.Flush();
                     },milliseconds=>{
                         var clock=Stopwatch.StartNew();
                         var read=process.StandardOutput.ReadLineAsync();
                         while(!read.Wait(100)){
-                            if(p.Cancelled)throw new OperationCanceledException();
+                            if(p!=null && p.Cancelled)throw new OperationCanceledException();
                             if(clock.ElapsedMilliseconds>=milliseconds)throw new TimeoutException();
                         }
-                        if(p.Cancelled)throw new OperationCanceledException();
+                        if(p!=null && p.Cancelled)throw new OperationCanceledException();
                         return read.Result;
                     });
-                    return rpc.Query(root.FullName,p.Login,url=>{
-                        if(p.Cancelled)throw new OperationCanceledException();
+                    if(p==null)return rpc.ReadMain(home,out status);
+                    return rpc.Query(home,p.Login,url=>{
+                        if(p!=null && p.Cancelled)throw new OperationCanceledException();
                         p.Open("ブラウザーで、追加する ChatGPT のアカウントを選んでログインしてください。",url);
                     },id=>{
                         if(!String.IsNullOrWhiteSpace(id))p.Identify(id);
