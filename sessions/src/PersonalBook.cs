@@ -49,7 +49,7 @@ namespace UsageSessions
             copy.Quotas=Quotas.Where(q=>q.Utc<=now.AddMinutes(2) && q.Fresh(now) &&
                 (Kind!="claude" || q.Utc>=now.AddMinutes(-16)) && (Kind!="sakana" || q.Utc>=now.AddSeconds(-110))
                 && (Kind!="login" || q.Utc>=now.AddMinutes(-15)))
-                .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,ResetUtc=q.ResetUtc}).ToList();
+                .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,ResetUtc=q.ResetUtc,WeeklyOnly=q.WeeklyOnly}).ToList();
             if(Quotas.Count!=0 && copy.Quotas.Count==0)copy.Status="期限切れ";
             return copy;
         }

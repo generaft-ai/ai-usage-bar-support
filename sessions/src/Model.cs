@@ -41,6 +41,9 @@ namespace UsageSessions
     internal class Quota
     {
         public string Provider, Label, Detail;
+        // Only the official Codex account response can confirm weekly-only coverage.
+        // Never infer it from a missing or expired short window in local logs.
+        internal bool WeeklyOnly;
         public double Remaining;
         public DateTime ResetUtc, Utc;
         public bool Fresh(DateTime now)
@@ -64,7 +67,7 @@ namespace UsageSessions
                 return window.Substring(0,start)+period+suffix;
             }
         }
-        public string Info { get { return DisplayLabel + "   残り " + Percent + "   " + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
+        public string Info { get { return DisplayLabel + "   残り " + Percent + "   " + (WeeklyOnly?"5時間枠は対象外です。 ":"") + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
             (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + (Provider=="Codex"?" リセット予定":" 更新予定")); } }
     }
 

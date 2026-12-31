@@ -219,6 +219,7 @@ namespace UsageSessions
             var first=Best(c,p==null,now);
             foreach(var q in DisplayMeters(c.Quotas.Where(Match)).OrderByDescending(x=>x==first)){
                 string text=(Current(q,p==null,now)?"":"過去  ")+ReportScope(q)+"   残り "+q.Percent+"  ・  使用 "+Percent(q,true);
+                if(q.WeeklyOnly)text+="   5時間枠は対象外です。";
                 text+="   "+Time(q.Utc)+" 観測";
                 if(p==null){
                     if(q.ResetUtc!=DateTime.MinValue)text+="   "+Time(q.ResetUtc)+(q.Provider=="Codex"?" リセット予定":" 更新予定");

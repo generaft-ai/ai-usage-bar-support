@@ -16,9 +16,11 @@ namespace UsageSessions
         readonly CheckBox[] boxes=new CheckBox[5];
         readonly CheckBox web=new CheckBox();
         readonly CheckBox duet=new CheckBox();
+        readonly CheckBox codexLive=new CheckBox();
         readonly Font emphasis, small, heading;
         readonly ToolTip tips=new ToolTip { AutoPopDelay=15000 };
         internal bool[] Selected { get { return boxes.Select(b=>b.Checked).Concat(new[]{web.Checked && boxes[0].Checked,duet.Checked && boxes[0].Checked}).ToArray(); } }
+        internal bool CodexLive { get { return codexLive.Checked; } }
 
         internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh=null,bool masked=false)
         {
@@ -50,7 +52,17 @@ namespace UsageSessions
             LabelText(this,masked?"会社の AI を開くにはホームで「内容を隠す」を外してください。":"残量の自動確認は以下の AI を選んで「保存して再確認」を押します。",small,Muted,18,107,544,24);
             for(int i=0;i<boxes.Length;i++)
                 boxes[i]=Section(i,names[i],enabled[i],statuses[i],135+85*i);
-            LabelText(this,"Codex は自動で確認します。ここで AI に質問を送ることはありません。",small,Muted,18,559,544,24);
+            codexLive.Checked=AutoQuota.Options.Read().CodexLive;
+            codexLive.Font=emphasis;
+            codexLive.Cursor=Cursors.Hand;
+            codexLive.AccessibleName=codexLive.Text="Codex 公式の利用枠を自動取得";
+            codexLive.AccessibleDescription="この PC の Codex でログイン中のアカウントに接続します。AI に質問は送りません。オフでもローカル履歴は確認します。";
+            tips.SetToolTip(codexLive,codexLive.AccessibleDescription);
+            var marker=new Panel { BackColor=CodexLive?Teal:Line };
+            codexLive.CheckedChanged+=delegate{marker.BackColor=CodexLive?Teal:Line;};
+            Place(this,marker,18,559,4,24);
+            Place(this,codexLive,33,559,237,24);
+            LabelText(this,"5時間枠・週間枠の残量とリセット日時を確認",small,Muted,270,559,292,24);
             Place(this,new Panel { BackColor=Line },18,589,544,1);
             var cancel=ButtonFor(this,"キャンセル",282,601,113,false);
             var save=ButtonFor(this,"保存して再確認",405,601,157,true);

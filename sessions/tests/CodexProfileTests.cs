@@ -53,7 +53,65 @@ namespace UsageSessions
             }
             if(!login || test=="home" || test=="store" || test=="already")Check(!calls.Contains("account/login/start"),"never replace credentials");
         }
+        static List<Quota> MainQuery(string test){
+            var replies=new Queue<string>();
+            var calls=new List<string>();
+            var writer=new JavaScriptSerializer();
+            var session=new CodexProfile.Session(line=>{
+                var rpc=Feeds.Parse(line);
+                int id=Convert.ToInt32(Feeds.Get(rpc,"id"));
+                string method=rpc["method"] as string;
+                calls.Add(method);
+                object result;
+                switch(method){
+                    case "initialize":result=new{codexHome=test=="other"?@"C:\Other":@"C:\Main"};break;
+                    case "initialized":return;
+                    case "account/read":
+                        Check(line.Contains("\"refreshToken\":false"),"read-only account check");
+                        result=new{account=test=="signedout"?null:new{type=test=="api"?"apiKey":"chatgpt"}};
+                        break;
+                    case "account/rateLimits/read":
+                        var week=new{usedPercent=73,windowDurationMins=10080,resetsAt=4102444800L};
+                        var shortLimit=new{usedPercent=11,windowDurationMins=300,resetsAt=4102358400L};
+                        result=new{rateLimits=new{primary=shortLimit},rateLimitsByLimitId=new{
+                            codex=new{planType=test=="plus"?"plus":"promax",primary=week,
+                                secondary=test=="dual"?(object)shortLimit:test=="expired"?new{usedPercent=1,windowDurationMins=300,resetsAt=1}:null},
+                            custom=new{primary=shortLimit}
+                        }};
+                        break;
+                    default:throw new Exception("unexpected main account RPC");
+                }
+                replies.Enqueue(writer.Serialize(new{id=id,result=result}));
+            },ms=>replies.Dequeue());
+            string status;
+            var q=session.ReadMain(@"C:\Main",out status);
+            Check(calls.Contains("account/rateLimits/read")==!(test=="other" || test=="api" || test=="signedout"),"only signed-in main profile");
+            return q;
+        }
+        static void MainCases(){
+            foreach(string test in new[]{"other","api","signedout"})Check(MainQuery(test).Count==0,"no login or stale quota");
+            var dual=MainQuery("dual");
+            var pair=TeamGrid.CodexWindows(dual);
+            Check(dual.Count==2 && pair[0].Remaining==89 && pair[1].Remaining==27 && !pair[1].WeeklyOnly,"durations, not bucket order");
+            var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
+            Check(pair[0].ResetUtc==epoch.AddSeconds(4102358400L) && pair[1].ResetUtc==epoch.AddSeconds(4102444800L),"separate timestamps");
+            var weekly=MainQuery("single");
+            Check(weekly.Single().WeeklyOnly && weekly.Single().Label=="7日","single confirmed plan keeps historical key");
+            Check(!MainQuery("plus").Single().WeeklyOnly && !MainQuery("expired").Single().WeeklyOnly,"do not infer from missing or expired window");
+            var s=new Snapshot();var other=new Quota{Provider="Kimi",Label="7日"};
+            s.Quotas.AddRange(new[]{other,new Quota{Provider="Codex",Label="週間"},new Quota{Provider="Codex",Label="5時間"}});
+            AutoQuota.MergeCodex(s,new List<Quota>());
+            Check(s.Quotas.Count==3,"history fallback");
+            AutoQuota.MergeCodex(s,weekly);
+            Check(s.Quotas.Count==2 && s.Quotas.Contains(other) && s.Quotas.Contains(weekly.Single()),"no stale cross-profile short window");
+            AutoQuota.MergeCodex(s,dual);AutoQuota.MergeCodex(s,dual);
+            Check(s.Quotas.Count==3 && s.Quotas[0]==pair[0] && s.Quotas[1]==pair[1],"both without duplicate history");
+            var disabled=new AutoQuota.Source("Codex",false);
+            disabled.Schedule(true,()=>{throw new Exception("disabled source started");});
+            Check(!disabled.Enabled && disabled.Values().Count==0 && !new AutoQuota.Options().CodexLive,"opt in");
+        }
         static void Main(){
+            MainCases();
             Flow(true,"ok");Flow(false,"ok");Flow(true,"home");Flow(true,"store");Flow(true,"already");
             Flow(true,"url");Flow(true,"failed");Flow(true,"api");Flow(false,"api");Flow(false,"signedout");
             Check(CodexProfile.LoginAddress(Auth.Replace("auth.openai.com","chatgpt.com")),"official alternate");
