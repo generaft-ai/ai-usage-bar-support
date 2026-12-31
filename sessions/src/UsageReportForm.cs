@@ -20,7 +20,12 @@ namespace UsageSessions
         readonly Label status,demoPeriod;
         UsageReport report;
         bool busy;
-        public UsageReportForm(Func<Snapshot> get):base("活用レポート",836,542)
+        readonly DataGridView details;
+        readonly Timer poll=new Timer{Interval=15000};
+        internal Func<Snapshot,DateTime,bool,UsageReport> ReadReport=UsageReport.Load;
+        bool polling;
+        int revision;
+        public UsageReportForm(Func<Snapshot> get):base("活用レポート",836,726)
         {
             snapshot=get;
             L("AI 活用レポート",20,11,186,38,Heading);
@@ -36,51 +41,97 @@ namespace UsageSessions
             status=L("",20,52,797,25,Strong);
             panel=Add(new DeskPanel{BackColor=Paper,AccessibleRole=AccessibleRole.Chart},18,81,800,322,"月別の推移と AI 別の内訳");
             panel.Paint+=(s,e)=>Draw(e.Graphics,report);
-            L("最終更新月ごとに集計します。手入力・取り込みを含み、子タスクを除きます。送信回数や生産性は示しません。",21,412,795,24);
-            L("「—」は記録なし・未確認です。集計元は人数と異なり、月ごとに変わります。Gmail の共有は当月分だけです。",21,436,795,24);
-            B("組織の使用量",21,481,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
-            discuss=B("AI に相談",191,481,151,Consult);
-            html=B("HTML を保存",371,481,155,()=>Save(true),true);
-            csv=B("CSV を保存",536,481,145,()=>Save(false));
-            B("閉じる",692,481,123,()=>Close());
-            Shown+=delegate{Reload();};
+            details=Table("AI 別の会話数・契約プラン・支払済み",18,412,800,167,
+                new[]{"対象","AI","会話数","契約プラン","支払済み 円","支払済み USD","追加利用 USD"},
+                new[]{80,131,80,0,110,120,120});
+            details.ShowCellToolTips=true;
+            details.RowTemplate.Height=D(27);
+            details.ColumnHeadersDefaultCellStyle.WrapMode=DataGridViewTriState.False;
+            foreach(int n in new[]{2,4,5,6}){
+                details.Columns[n].DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
+                details.Columns[n].HeaderCell.Style.Alignment=DataGridViewContentAlignment.MiddleRight;
+            }
+            L("会話・作業は最終更新月で集計し、子タスクを除きます。Gmail 共有は当月分のみ。「—」は未共有・未確認です。",21,586,795,23);
+            L("支払済みは取得した領収書の合計です。追加利用は参考額で、支払済みに足しません。共有分は AI ごとの合計です。",21,609,795,23);
+            L("少人数の集計では個人が推測される場合があります。保存先や共有先にご注意ください。",21,632,795,23);
+            B("組織の使用量",21,669,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
+            discuss=B("AI に相談",191,669,151,Consult);
+            html=B("HTML を保存",371,669,155,()=>Save(true),true);
+            csv=B("CSV を保存",536,669,145,()=>Save(false));
+            B("閉じる",692,669,123,()=>Close());
+            poll.Tick+=delegate{if(Visible && Enabled && !demo.Checked && !polling && !busy)Reload(true);};
+            Disposed+=delegate{poll.Dispose();};
+            Shown+=delegate{poll.Start();Reload();};
             period.ValueChanged+=delegate{Reload();};
             scope.SelectedIndexChanged+=delegate{Reload();};
             demo.CheckedChanged+=delegate{Reload();};
         }
         void SetBusy(bool value)
         {
+            if(value)revision++;
             busy=value;
             period.Visible=scope.Visible=!demo.Checked;demoPeriod.Visible=demo.Checked;
             period.Enabled=scope.Enabled=!busy;
             demo.Enabled=refresh.Enabled=!busy;
             discuss.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
         }
+        static string Amount(decimal? value,bool usd)
+        {
+            return value.HasValue?value.Value.ToString(usd?"#,0.00####":"#,0.######",Activity.Iso):"—";
+        }
         void Display(UsageReport next)
         {
+            bool changed=report==null || report.Csv()!=next.Csv();
             report=next;
             status.ForeColor=next.Partial?Color.SaddleBrown:Teal;
             status.Text=next.Month.ToString("yyyy 年 M 月")+"    "+
                 (next.Sample?"見本  ／  すべて架空のデータです":next.Team?
-                (next.Current.Shared==0?"自分以外の共有記録は確認できません":"自分＋共有分"):"自分のみ")+
-                (next.InProgress?"    月の途中":"")+(next.Partial?"    一部の記録を集計できませんでした":"");
+                (!next.HasShared?"この月の共有記録はありません":"自分＋共有分"):"自分のみ")+
+                (next.InProgress?"    月の途中":"")+(next.Partial?"    一部の記録を集計できませんでした":"")+
+                (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
+            if(!changed)return;
             panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
                 "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));
             panel.Invalidate();
+            var anchor=details.CurrentRow==null?null:details.CurrentRow.Tag as string;
+            int top=details.FirstDisplayedScrollingRowIndex;
+            details.Rows.Clear();
+            foreach(var x in next.Lines.OrderByDescending(l=>l.Shared)){
+                string plans=UsageLine.SafePlans(x.Plans);
+                int i=details.Rows.Add(x.Shared?"共有分":"自分",x.Name,
+                    x.Count.HasValue?x.Count.Value.ToString("N0",Activity.Iso):"—",plans==""?"—":plans,
+                    Amount(x.Jpy,false),Amount(x.Usd,true),Amount(x.Meter,true));
+                var row=details.Rows[i];
+                row.Tag=(x.Shared?"S":"L")+x.Name;
+                if(anchor==(string)row.Tag)details.CurrentCell=row.Cells[1];
+            }
+            if(top>0 && top<details.Rows.Count)details.FirstDisplayedScrollingRowIndex=top;
         }
-        async void Reload()
+        void ClearReport(string message)
+        {
+            report=null;details.Rows.Clear();panel.AccessibleDescription="";panel.Invalidate();
+            status.Text=message;
+        }
+        void Reload(){Reload(false);}
+        async void Reload(bool automatic)
         {
             if(busy || IsDisposed)return;
-            report=null;panel.AccessibleDescription="";panel.Invalidate();SetBusy(true);
-            status.Text="記録を集計しています…";
+            if(automatic)polling=true;
+            else{SetBusy(true);ClearReport("記録を集計しています…");}
+            int current=revision;
             try{
                 if(demo.Checked){Display(UsageReport.Demo());return;}
                 var data=snapshot();var month=period.Value;bool team=scope.SelectedIndex==1;
-                if(data==null || (data.Loaded==DateTime.MinValue && data.Rows.Count==0 && data.Errors==0)){status.Text="読み込み中です。少し待って「再集計」を押してください。";return;}
-                var next=await Task.Run(()=>UsageReport.Load(data,month,team));
-                if(!IsDisposed)Display(next);
-            }catch{if(!IsDisposed)status.Text="集計できませんでした。接続や共有の状態を確認し、「再集計」を押してください。";}
-            finally{if(!IsDisposed)SetBusy(false);}
+                if(data==null || (data.Loaded==DateTime.MinValue && data.Rows.Count==0 && data.Errors==0)){
+                    ClearReport("読み込み中です。自動で再集計します。");return;
+                }
+                var next=await Task.Run(()=>ReadReport(data,month,team));
+                if(!IsDisposed && current==revision)Display(next);
+            }catch{if(!IsDisposed && current==revision)ClearReport("集計できませんでした。接続や共有の状態を確認してください。自動で再試行します。");}
+            finally{
+                if(automatic)polling=false;
+                if(!IsDisposed && current==revision)SetBusy(false);
+            }
         }
         async void Consult()
         {
@@ -105,7 +156,7 @@ namespace UsageSessions
             if(busy || report==null)return;
             var shown=report;
             string extension=asHtml?"html":"csv";
-            if(!shown.Sample && !Confirm((shown.Team?"自分と許可された共有分":"自分のみ")+"の集計を暗号化せずに保存します。\n"+
+            if(!shown.Sample && !Confirm((shown.Team?"自分と許可された共有分":"自分のみ")+"の会話数・契約プラン・支払額などを暗号化せずに保存します。\n"+
                 "少人数の集計から個人が推測されることがあります。共有を停止しても保存済みのファイルは残ります。\n保存しますか？"))return;
             using(var picker=new SaveFileDialog{Title="新しいファイル名を指定",DefaultExt=extension,AddExtension=true,
                 FileName=(shown.Sample?"SAMPLE-":"")+ "AI-usage-"+Activity.Period(shown.Month)+(shown.Team?"-team":"-self")+"."+extension,
