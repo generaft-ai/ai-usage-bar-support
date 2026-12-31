@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace UsageSessions
 {
-    internal sealed class UsageReportForm:ShareForm
+    internal sealed class UsageReportForm:ReportCanvasForm
     {
         readonly Func<Snapshot> snapshot;
         readonly DateTimePicker period;
@@ -35,7 +35,7 @@ namespace UsageSessions
             refresh=B("再集計",703,12,112,Reload);
             status=L("",20,52,797,25,Strong);
             panel=Add(new DeskPanel{BackColor=Paper,AccessibleRole=AccessibleRole.Chart},18,81,800,322,"月別の推移と AI 別の内訳");
-            panel.Paint+=(s,e)=>Draw(e.Graphics);
+            panel.Paint+=(s,e)=>Draw(e.Graphics,report);
             L("最終更新月ごとに集計します。手入力・取り込みを含み、子タスクを除きます。送信回数や生産性は示しません。",21,412,795,24);
             L("「—」は記録なし・未確認です。集計元は人数と異なり、月ごとに変わります。Gmail の共有は当月分だけです。",21,436,795,24);
             B("組織の使用量",21,481,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
@@ -137,7 +137,11 @@ namespace UsageSessions
             FinanceExport.SaveReport(path,bytes);
         }
 
-        static string Number(long value){return value<=0?"—":value.ToString("N0",Activity.Iso);}
+    }
+    internal abstract class ReportCanvasForm:ShareForm
+    {
+        protected ReportCanvasForm(string title,int width,int height):base(title,width,height){}
+        protected static string Number(long value){return value<=0?"—":value.ToString("N0",Activity.Iso);}
         void T(Graphics g,string text,Font font,Color color,int x,int y,int w,int h,TextFormatFlags align=TextFormatFlags.Left)
         {
             TextRenderer.DrawText(g,text,font,new Rectangle(D(x),D(y),D(w),D(h)),color,align|TextFormatFlags.NoPrefix|
@@ -147,9 +151,9 @@ namespace UsageSessions
         {
             PaintKit.Box(g,new RectangleF(D(x),D(y),D(w),D(h)),D(radius),color,Color.Transparent);
         }
-        void Draw(Graphics g)
+        protected void Draw(Graphics g,UsageReport r)
         {
-            var r=report;if(r==null)return;
+            if(r==null)return;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             string[] names={"会話・作業の記録","記録のある AI",r.Team?"記録のある集計元":"前月の記録"};
             long[] numbers={r.Current.Count,r.Current.Tools,r.Team?r.Current.People:r.Trend[4].Count};

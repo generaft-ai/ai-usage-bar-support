@@ -12,9 +12,11 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
-[assembly: AssemblyInformationalVersion("1.3.1")]
+[assembly: AssemblyProduct("AI Usage Bar Sessions")]
+[assembly: AssemblyCompany("Generaft")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyInformationalVersion("1.4.0")]
 namespace UsageSessions
 {
     internal static class Program
@@ -30,10 +32,18 @@ namespace UsageSessions
             using(var ev=new EventWaitHandle(false, EventResetMode.AutoReset,@"Local\AIUsageBar.Sessions.Show.02",out first))
             {
                 if(!first) { ev.Set(); return; }
-                InviteLink.Register();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                using(var window=new Window(ev,args.Contains("--tray"))) Application.Run(window);
+                bool tray=args.Contains("--tray");
+                Func<Form> open=delegate{
+                    InviteLink.Register();
+                    return new Window(ev,tray);
+                };
+                if(!Welcome.Required()){
+                    using(var window=open())Application.Run(window);
+                }else if(!tray){
+                    using(var welcome=new Welcome())welcome.Run(open);
+                }
             }
         }
     }
@@ -186,7 +196,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.3.1  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.0  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
