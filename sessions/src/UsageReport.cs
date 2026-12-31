@@ -20,12 +20,41 @@ namespace UsageSessions
         internal readonly List<UsageSlice> Slices=new List<UsageSlice>();
         internal int Tools {get{return Slices.Count;}}
     }
+    internal sealed class UsageLine
+    {
+        internal string Name,Plans="";
+        internal bool Shared;
+        internal long? Count;
+        internal decimal? Jpy,Usd,Meter;
+        internal string Paid {get{return new AccountData{Jpy=Jpy,Usd=Usd}.Paid;}}
+
+        // AccountData.ValidPlan checks syntax on the wire. For export, allow only
+        // labels used by the collectors and receipt-sync, never free-form text.
+        static readonly HashSet<string> Labels=new HashSet<string>(StringComparer.OrdinalIgnoreCase){
+            "Free","Go","Plus","Pro","Pro Lite","Pro Max","Team","Business","Enterprise","Edu","Edu Plus","Edu Pro",
+            "self_serve_business_prolite","self_serve_business_usage_based","enterprise_cbp_automation",
+            "enterprise_cbp_usage_based","ent26","hc_consumption","law","finserv","sci","sci_plus",
+            "Max","Ultra","Premium","Super","Pro+","Teams","SuperGrok","SuperGrok Plus","SuperGrok Heavy",
+            "SuperGrok Lite","X Premium+","Grok Business","Grok Enterprise","Grok Build Pro","Grok Build Pro+",
+            "Grok Build Ultra","Grok Build Teams","Grok Build Enterprise","Andante","Moderato","Allegretto",
+            "Allegro","Vivace","Presto","Adagio","Membership Plan","Standard","Google AI Free","Google AI Plus",
+            "Google AI Pro","Google AI Pro Trial","Google AI Ultra","Gemini Team"
+        };
+        internal static bool KnownPlan(string plan){return Labels.Contains(plan);}
+        internal static string SafePlans(string plans)
+        {
+            return String.Join(" / ",(plans??"").Split(new[]{" / "},StringSplitOptions.RemoveEmptyEntries)
+                .Where(KnownPlan).Distinct(StringComparer.OrdinalIgnoreCase));
+        }
+    }
     // The export model never retains member identifiers, user-defined labels or raw records.
     internal sealed class UsageReport
     {
         internal bool Sample,Team,Partial,InProgress;
         internal DateTime Month,AsOf;
         internal readonly List<UsageMonth> Trend=new List<UsageMonth>();
+        internal readonly List<UsageLine> Lines=new List<UsageLine>();
+        internal bool HasShared {get{return Lines.Any(x=>x.Shared);}}
         internal UsageMonth Current {get{return Trend.Last();}}
         internal List<UsageSlice> Providers {get{return Current.Slices;}}
         internal static string Category(string name){return (Feeds.Sources.Contains(name) || WorkAi.Known(name))?name:"その他";}
@@ -33,11 +62,17 @@ namespace UsageSessions
         internal static UsageReport Load(Snapshot data,DateTime selected,bool team)
         {
             bool problem=false;
-            var peers=team?PromptCenter.ReportRows(out problem,true):null;
-            return Build(data,selected,team,peers,problem);
+            var peers=team?PromptCenter.ReportRows(out problem,summaryOnly:true):null;
+            var cache=ReceiptCache.Load();
+            var period=Activity.Period(selected);
+            var accounts=Feeds.Sources.Select(p=>AccountData.Local(p,period,cache)).Where(a=>!a.Empty);
+            var report=Build(data,selected,team,peers,problem,accounts);
+            if(cache.Failed || (report.InProgress && cache.Updated!=DateTime.MinValue &&
+                cache.Updated<DateTime.UtcNow.AddHours(-48)))report.Partial=true;
+            return report;
         }
         internal static UsageReport Build(Snapshot data,DateTime selected,bool team,
-            IEnumerable<KeyValuePair<string,PromptItem>> peers,bool problems)
+            IEnumerable<KeyValuePair<string,PromptItem>> peers,bool problems,IEnumerable<AccountData> accounts=null)
         {
             var month=new DateTime(selected.Year,selected.Month,1);
             var now=DateTime.Now;
@@ -45,11 +80,14 @@ namespace UsageSessions
                 Partial=data.Errors>0 || (team && problems),
                 InProgress=month==new DateTime(now.Year,now.Month,1)};
             var counts=new List<KeyValuePair<string,PromptItem>>();
+            var sharedAccounts=new List<KeyValuePair<string,PromptItem>>();
             if(team && peers!=null)foreach(var pair in peers)
             {
-                if(pair.Value==null || pair.Value.Kind!="activity")continue;
+                if(pair.Value==null || (pair.Value.Kind!="activity" && pair.Value.Kind!="account"))continue;
+                if(pair.Value.Kind=="account" && !String.IsNullOrEmpty(pair.Value.Session))continue;
                 if(String.IsNullOrWhiteSpace(pair.Key) || Sharing.Check(pair.Value)!=""){report.Partial=true;continue;}
-                counts.Add(pair);
+                if(pair.Value.Kind=="activity")counts.Add(pair);
+                else sharedAccounts.Add(pair);
             }
             // Merge custom providers only after deduplication so the day count is a union.
             var local=Activity.Local(data,Category);
@@ -59,7 +97,9 @@ namespace UsageSessions
             for(int i=-5;i<=0;i++)
             {
                 var m=new UsageMonth{Month=month.AddMonths(i)};
-                var rows=MonthlyRow.Build(Activity.Period(m.Month),local,new List<Bill>(),counts);
+                var period=Activity.Period(m.Month);
+                var rows=MonthlyRow.Build(period,local,new List<Bill>(),i==0?counts.Concat(sharedAccounts):counts);
+                if(i==0)report.Details(rows,accounts,period);
                 if(rows.Any(x=>x.ActivityConflict))report.Partial=true;
                 var included=rows.Where(x=>x.Activity!=null).ToList();
                 m.People=included.Select(x=>x.Person).Distinct().Count();
@@ -72,6 +112,39 @@ namespace UsageSessions
                 report.Trend.Add(m);
             }
             return report;
+        }
+        static decimal? SumKnown(IEnumerable<decimal?> values)
+        {
+            var known=values.Where(x=>x.HasValue).ToList();
+            return known.Count==0?null:known.Sum();
+        }
+        void Details(List<MonthlyRow> rows,IEnumerable<AccountData> accounts,string period)
+        {
+            // Run local summaries through the same monthly conflict rules, isolated
+            // from all peers (including one using the same display name).
+            var personal=new List<KeyValuePair<string,PromptItem>>();
+            if(accounts!=null)foreach(var a in accounts.Where(x=>x!=null && x.Month==period && !x.Empty)){
+                var item=a.Item();
+                if(Sharing.Check(item)!=""){Partial=true;continue;}
+                personal.Add(new KeyValuePair<string,PromptItem>("local",item));
+            }
+            foreach(var row in MonthlyRow.Build(period,new List<Activity>(),new List<Bill>(),personal)){
+                row.Person=null;
+                rows.Add(row);
+            }
+            if(rows.Any(x=>x.AccountConflict))Partial=true;
+            foreach(var group in rows.GroupBy(x=>new{Shared=!x.Mine,Name=Category(x.Provider)})
+                .OrderBy(g=>g.Key.Shared).ThenBy(g=>g.Key.Name,StringComparer.Ordinal)){
+                var activity=group.Where(x=>x.Activity!=null).ToList();
+                var facts=group.Where(x=>x.Account!=null).Select(x=>x.Account).ToList();
+                var plans=facts.Select(a=>a.Plan).Where(p=>!String.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase);
+                if(plans.Any(p=>!UsageLine.KnownPlan(p)))Partial=true;
+                var line=new UsageLine{Name=group.Key.Name,Shared=group.Key.Shared,
+                    Count=activity.Count==0?(long?)null:activity.Sum(x=>(long)x.Activity.Count),
+                    Plans=String.Join(" / ",plans.Where(UsageLine.KnownPlan).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase)),
+                    Jpy=SumKnown(facts.Select(a=>a.Jpy)),Usd=SumKnown(facts.Select(a=>a.Usd)),Meter=SumKnown(facts.Select(a=>a.Meter))};
+                if(line.Count!=null || line.Plans!="" || line.Jpy!=null || line.Usd!=null || line.Meter!=null)Lines.Add(line);
+            }
         }
 
         internal static UsageReport Demo()
@@ -89,12 +162,22 @@ namespace UsageSessions
                 }
                 r.Trend.Add(m);
             }
+            r.Lines.Add(new UsageLine{Name="Codex",Count=20,Plans="Plus",Usd=20});
+            foreach(var x in r.Providers){
+                var line=new UsageLine{Shared=true,Name=x.Name,Count=x.Count-(x.Name=="Codex"?20:0)};
+                if(x.Name=="Codex"){line.Plans="Plus / Pro";line.Jpy=3000;line.Usd=200;}
+                if(x.Name=="Claude Code"){line.Plans="Pro";line.Usd=20;}
+                if(x.Name=="Kimi"){line.Plans="Membership Plan";line.Meter=1.25m;}
+                r.Lines.Add(line);
+            }
             return r;
         }
-        // One row per service per month. Empty fields mean unavailable, never measured zero.
+        static string Value(decimal? v){return v.HasValue?v.Value.ToString("0.######",Activity.Iso):"";}
+        // Six-month totals followed by explicitly separate selected-month detail.
+        // Empty fields mean unavailable, never measured zero.
         internal string Csv()
         {
-            var b=new StringBuilder("データ,対象,最終更新月,AI区分,会話・作業の記録数,集計元数（人数ではありません）,更新日数（自分のみ）,記録の有無,期間,集計上の注意\r\n");
+            var b=new StringBuilder("データ,対象,最終更新月,AI区分,会話・作業の記録数,集計元数（人数ではありません）,更新日数（自分のみ）,記録の有無,期間,集計上の注意,契約プラン,支払済みJPY,支払済みUSD,追加利用USD（参考・支払額に含めない）\r\n");
             foreach(var m in Trend)foreach(var x in m.Slices.DefaultIfEmpty()){
                 b.Append(Sample?"見本（架空データ）":"集計").Append(Team?",自分＋共有分,":",自分のみ,")
                     .Append(Activity.Period(m.Month)).Append(',');
@@ -105,7 +188,17 @@ namespace UsageSessions
                 b.Append(InProgress && m==Current?"月の途中":"過去の月").Append(',');
                 if(Partial)b.Append("一部集計不可・");
                 if(Team)b.Append("共有範囲は月ごとに異なります（Gmail は当月のみ）・");
-                b.Append("手入力を含む最終更新月別。送信回数や利用率は示しません\r\n");
+                b.Append("手入力を含む最終更新月別。送信回数や利用率は示しません,,,,\r\n");
+            }
+            foreach(var line in Lines){
+                b.Append(Sample?"見本内訳（架空データ）":"内訳").Append(line.Shared?",共有分,":",自分,")
+                    .Append(Activity.Period(Month)).Append(',').Append(Category(line.Name)).Append(',')
+                    .Append(line.Count.HasValue?line.Count.Value.ToString(Activity.Iso):"").Append(",,,記録あり,")
+                    .Append(InProgress?"月の途中":"過去の月").Append(',');
+                if(Partial)b.Append("一部集計不可・");
+                b.Append("会話数は集計の内訳。支払済みは領収書で確認できた分のみ。空欄は未確認,")
+                    .Append(UsageLine.SafePlans(line.Plans)).Append(',').Append(Value(line.Jpy)).Append(',')
+                    .Append(Value(line.Usd)).Append(',').Append(Value(line.Meter)).Append("\r\n");
             }
             return b.ToString();
         }

@@ -1,12 +1,12 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Text;
 
 namespace UsageSessions
 {
-    // Offline, printable aggregate. The only text that can come from the collection
-    // layer is one of the fixed service labels. Even custom provider names stay local.
+    // Only known service and plan labels are allowed in this offline aggregate.
     internal static class UsageHtml
     {
         static readonly CultureInfo Iso=CultureInfo.InvariantCulture;
@@ -35,6 +35,55 @@ namespace UsageSessions
             if(value>0)b.Append("<small>").Append(unit).Append("</small>");
             b.Append("</dd><dd class='hint'>").Append(hint).Append("</dd></div>");
         }
+        static void Header(StringBuilder b,UsageReport r){
+            b.Append("<header><div class='brand'><span class='logo' aria-hidden='true'><i></i><i></i><i></i></span>AI Usage Bar <span>Sessions</span></div>");
+            b.Append("<div class='issued'>作成　").Append(r.AsOf.ToString("yyyy/MM/dd HH:mm",Iso)).Append("</div></header>");
+            if(r.Sample)b.Append("<div class='demo'>サンプル　／　すべて架空データです</div>");
+        }
+        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.1</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
+        static string Money(decimal? value,int digits){
+            if(!value.HasValue || value<0 || decimal.Round(value.Value,digits)!=value.Value)return "—";
+            if(digits==0)return "¥"+value.Value.ToString("N0",Iso);
+            return "$"+value.Value.ToString("#,0.00####",Iso);
+        }
+        static void DetailTable(StringBuilder b,UsageReport r,bool shared){
+            var lines=r.Lines.Where(x=>x!=null && x.Shared==shared).ToList();
+            if(lines.Count==0)return;
+            string scope=shared?"許諾された共有分":"自分";
+            b.Append("<div class='sheet' role='region' tabindex='0' aria-label='").Append(scope).Append("の明細'>")
+                .Append("<table class='ledger'><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th class='scope").Append(shared?" team":"")
+                .Append("' colspan='6'>").Append(scope).Append("</th></tr>")
+                .Append("<tr><th scope='col'>AI</th><th scope='col'>会話・作業</th><th scope='col'>契約プラン</th>")
+                .Append("<th scope='col'>支払済み<br>JPY</th><th scope='col'>支払済み<br>USD</th>")
+                .Append("<th scope='col'>追加利用<br>USD・参考</th></tr></thead><tbody>");
+            foreach(var line in lines){
+                string plans=UsageLine.SafePlans(line.Plans??"");
+                b.Append("<tr><th scope='row'>").Append(WebUtility.HtmlEncode(Label(line.Name))).Append("</th><td>")
+                    .Append(line.Count>=0?line.Count.Value.ToString("N0",Iso)+" 件":"—").Append("</td><td>")
+                    .Append(String.IsNullOrWhiteSpace(plans)?"—":WebUtility.HtmlEncode(plans)).Append("</td><td>")
+                    .Append(Money(line.Jpy,0)).Append("</td><td>").Append(Money(line.Usd,2)).Append("</td><td>")
+                    .Append(Money(line.Meter,6)).Append("</td></tr>");
+            }
+            b.Append("</tbody></table></div>");
+        }
+        static void Details(StringBuilder b,UsageReport r,string period){
+            if(!r.Lines.Any(x=>x!=null && (r.Team || !x.Shared)))return;
+            b.Append("<section class='details'>");
+            Header(b,r);
+            b.Append("<div class='title'><h2><em>03</em>AI 別の契約と支払い</h2><strong>").Append(period).Append("</strong></div>");
+            b.Append("<p class='hint'>会話・作業は最終更新月、支払額は領収書の支払月で集計しています。")
+                .Append("「—」は未確認または共有対象外です。</p>");
+            if(r.InProgress || r.Partial)b.Append("<p class='warning'>")
+                .Append(r.InProgress?"月の途中の集計です。":"").Append(r.Partial?"一部の記録を集計できませんでした。":"").Append("</p>");
+            DetailTable(b,r,false);
+            if(r.Team)DetailTable(b,r,true);
+            if(r.Team && r.HasShared)b.Append("<aside><strong>配布の前に</strong><p>共有分は、各メンバーが許諾した項目だけを集計しています。少人数の場合、プランや金額から個人を推測できることがあります。共有先を確認してください。</p></aside>");
+            b.Append("<footer><h2>契約と支払額の読み方</h2>")
+                .Append("<p>契約プランは、端末の記録・公式ツール・請求画面・領収書で確認できた名称です。複数の名称は「 / 」で区切ります。</p>")
+                .Append("<p>支払済みは確認できた領収書の合計です。円と米ドルは別々に集計し、金額が 0 と確認できた場合だけ 0 と表示します。</p>")
+                .Append("<p>追加利用はサービス側が計測した参考額です。領収書と重なる場合があるため、支払額に加算しません。</p>")
+                .Append(Signature).Append("</footer></section>");
+        }
         internal static string Render(UsageReport r){
             var b=new StringBuilder(14000);
             var focus=r.Current;
@@ -56,13 +105,11 @@ namespace UsageSessions
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='referrer' content='no-referrer'>
 <title>").Append(r.Sample?"【架空データ】":"").Append("AI 活用レポート　").Append(period)
                 .Append("</title><style>").Append(Style).Append("</style></head><body><main>");
-            b.Append("<header><div class='brand'><span class='logo' aria-hidden='true'><i></i><i></i><i></i></span>AI Usage Bar <span>Sessions</span></div>");
-            b.Append("<div class='issued'>作成　").Append(r.AsOf.ToString("yyyy/MM/dd HH:mm",Iso)).Append("</div></header>");
-            if(r.Sample)b.Append("<div class='demo'>サンプル　／　すべて架空データです</div>");
+            Header(b,r);
             b.Append("<div class='title'><h1>AI 活用レポート</h1><strong>").Append(period).Append("</strong></div>");
             b.Append("<div class='badges'><span>").Append(r.Team?"チーム集計　／　自分と許可された共有分":"個人集計　／　この PC").Append("</span>");
             if(r.InProgress)b.Append("<span class='warn'>月の途中の集計</span>");
-            if(r.Team && focus.Shared==0)b.Append("<span class='warn'>自分以外の共有記録は確認できません</span>");
+            if(r.Team && !r.HasShared)b.Append("<span class='warn'>自分以外の共有記録は確認できません</span>");
             if(r.Partial)b.Append("<span class='warn'>一部の記録を集計できませんでした</span>");
             b.Append("</div>");
             b.Append("<dl>");
@@ -84,7 +131,7 @@ namespace UsageSessions
             b.Append("</ol></section>");
             b.Append("<section><div class='head'><h2><em>02</em>AI 別の内訳</h2><span>").Append(period).Append("　／　記録数の多い順</span></div>");
             if(focus.Count<=0 || r.Providers.Count==0){
-                b.Append("<div class='empty'><strong>この月の記録は確認できませんでした</strong><br>対象月や接続先");
+                b.Append("<div class='empty'><strong>この月の会話・作業の記録は確認できませんでした</strong><br>対象月や接続先");
                 if(r.Team)b.Append("、共有の範囲");
                 b.Append("を確かめてください。利用がなかったとは限りません。</div>");
             }else{
@@ -109,7 +156,8 @@ namespace UsageSessions
             b.Append(r.Team?"<p>集計元は自分と共有元を含み、利用人数とは異なります。月によって集計範囲が変わります。Gmail 経由の共有は当月分のみです。</p>":
                 "<p>更新日数は、各 AI の記録の最終更新日を重複なく数えた日数です。実際に使った日数と異なることがあります。</p>");
             b.Append("<p>「—」は記録なし、または未確認です。割合は四捨五入しています。再開した会話や作業は集計月が変わります。</p>");
-            b.Append("<div class='foot'><span>AI Usage Bar Sessions　/　1.4.0</span><span>氏名・会話名・本文は含みません</span></div></footer>");
+            b.Append(Signature).Append("</footer>");
+            Details(b,r,period);
             return b.Append("</main></body></html>").ToString();
         }
 
@@ -159,6 +207,14 @@ aside strong{color:#006861;white-space:nowrap}
 .empty{text-align:center;padding:24px 10px;background:#f6f8fd;border:1px dashed #aab6cc;line-height:2}
 footer h2{font-size:13px;margin-bottom:4px}footer p{margin:2px 0}
 .foot{border-top:1px solid #d7dfee;margin-top:12px;padding-top:9px}
+.details{margin-top:34px;padding-top:28px;border-top:2px solid #d7dfee}
+.details .title h2{font-size:22px}.warning{margin-top:4px;font-size:13px;color:#834a13}
+.sheet{margin-top:20px}.ledger col{width:15%}.ledger col:first-child{width:18%}
+.ledger col:nth-child(2){width:13%}.ledger col:nth-child(3){width:24%}
+.ledger .scope{background:white;color:#443ac1;border-top:0;border-left:4px solid #5146d9;font-size:15px}
+.ledger .scope.team{color:#006861;border-color:#00837c;border-bottom-color:#dee4ef}
+.ledger td:nth-child(3){text-align:left}.ledger td:nth-child(4),.ledger td:nth-child(5){font-weight:600}
+.ledger td:last-child{color:#4b5973;background:#f8f9fe}
 @media screen and (max-width:660px){
 main{margin:0;padding:18px 14px}body{font-size:13px}
 .issued{font-size:10px}.brand{font-size:12px}.title strong{font-size:17px}h1{font-size:21px}
@@ -167,7 +223,10 @@ dl{grid-template-columns:1fr}dl>div{margin:0;padding:9px 13px;display:grid;align
 dl>div+div{border:0;border-top:1px solid #d7dfee}dd:not(.hint){font-size:23px;text-align:right}.hint{grid-column:span 2}
 .plot i{border-width:22px}.plot b,.month{font-size:11px}.plot{height:130px;padding-top:37px}
 th,td{padding:7px 3px}th:first-child{width:27%}th:nth-child(2){width:22%}th:last-child{width:19%}
-.share{gap:3px}.share b{width:44px;font-size:11px}}
+.share{gap:3px}.share b{width:44px;font-size:11px}
+.details .title{align-items:flex-start;flex-direction:column}.details .title h2{font-size:19px}
+.sheet{overflow-x:auto}.ledger{min-width:620px}.ledger th:first-child{position:sticky;left:0}
+.ledger tbody th{background:white}.ledger thead th:first-child:not(.scope){background:#f0f3fa}}
 @page{size:A4 portrait;margin:12mm 13mm}
 @media print{
 html,body{background:white;margin:0;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -177,6 +236,8 @@ section,aside,footer{margin-top:16px}dl{margin-top:14px}dl>div{margin:10px 0}
 .plot{height:115px}th,td{padding:5px 9px}
 .demo~section,.demo~aside,.demo~footer{margin-top:13px}.demo~section .plot{height:104px}
 section,dl,aside,footer,tr{break-inside:avoid}
+.details{padding:0;border:0;break-before:page;break-inside:auto}
+.details .title,thead{break-after:avoid}.sheet{margin-top:16px}.ledger th,.ledger td{padding:5px 7px}
 }";
     }
 }
