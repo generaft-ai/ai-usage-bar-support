@@ -140,6 +140,7 @@ namespace UsageSessions
         }
         static string AccountTag(Quota q){
             string s=ReportScope(q);
+            if(q.Provider=="Codex")return s;
             if(q.Provider=="Claude Code"){
                 if(s=="Opus（全モデル共通 7日）")return "Opus 全体7日";
                 if(s.StartsWith(Family+" 共通") || s.StartsWith("Fable/Mythos"))return "Fable/Mythos "+PeriodOf(q);
@@ -208,10 +209,23 @@ namespace UsageSessions
             if(main && h>=Math.Max(64,Math.Min(4,limits.Count)*21+20)){
                 var first=limits.OrderBy(q=>q.Remaining).First();
                 h-=19;
+                int stampY=y+h;
                 string when=first.ResetUtc==DateTime.MinValue?"観測 "+Time(first.Utc):"更新 "+Time(first.ResetUtc);
+                if(ai=="Codex" && first.ResetUtc!=DateTime.MinValue){
+                    string time=Time(first.ResetUtc);
+                    string title=limits.Count==1?"リセット予定":AccountTag(first)+" リセット";
+                    when="リセット "+time;
+                    if((limits.Count>1 || TextWidth(g,when,small)>span) && h>=limits.Count*21+22){
+                        h-=18;
+                        if(TextWidth(g,title,small)>span)title=MiniTag(title);
+                        TextAt(g,title,small,muted,pos,y+h,span,18);
+                        when=time;
+                    }
+                    else if(TextWidth(g,when,small)>span)when="更新 "+time;
+                }
                 string prediction=src==null?Desk.Estimate(first):"";
-                if(prediction.StartsWith("あと") && TextWidth(g,prediction+"   "+when,small)<=span)when=prediction+"   "+when;
-                TextAt(g,when,small,muted,pos,y+h,span,18);
+                if(stampY==y+h && prediction.StartsWith("あと") && TextWidth(g,prediction+"   "+when,small)<=span)when=prediction+"   "+when;
+                TextAt(g,when,small,muted,pos,stampY,span,18);
             }
             int lines=main?Math.Max(1,Math.Min(4,h/19)):1;
             if(limits.Count<=lines){

@@ -300,7 +300,7 @@ namespace UsageSessions
                             else if(v.Items.Any(x=>x.Provider==row.Provider && x.Kind=="quota")){
                                 var m=MemberUsage.Build(v.Peer,v.Items,v.Errors,now,fromMail:true);
                                 var q=TeamGrid.Primary(m.Cells.FirstOrDefault(c=>c.Provider==row.Provider),false,now);
-                                row.Quota=q==null?"—":(TeamGrid.Current(q,false,now)?"":"過去 ")+q.Label+" "+q.Percent;
+                                row.Quota=q==null?"—":(TeamGrid.Current(q,false,now)?"":"過去 ")+q.DisplayLabel+" "+q.Percent;
                             }
                         }
                         list.AddRange(lines);

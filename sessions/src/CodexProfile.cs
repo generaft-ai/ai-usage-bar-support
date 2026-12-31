@@ -113,7 +113,7 @@ namespace UsageSessions
             internal List<Quota> Query(string home,bool login,Action<string> open,Action<string> connected,out string status){
                 var empty=new List<Quota>();
                 status="Codex の専用ログイン設定を確認できません";
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.1"}});
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.2"}});
                 string actual=(Text(init,"codexHome")??"").Replace('/','\\');
                 if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
                 if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return empty;

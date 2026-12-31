@@ -112,15 +112,16 @@ namespace UsageSessions
         internal static bool Fits(string label,int kind){
             if(kind==0)return true;
             string v=label??"";
+            if(v.EndsWith(" (2)",StringComparison.Ordinal))v=v.Substring(0,v.Length-4);
             string end=v.Substring(v.LastIndexOf(' ')+1);
-            if(kind==1)return end=="5時間" || end=="5h";
-            if(kind==2)return end=="7日" || end=="週間" || end=="週" || end=="7日間";
+            if(kind==1)return end=="5時間" || end=="5h" || end=="5時間枠";
+            if(kind==2)return end=="7日" || end=="週間" || end=="週" || end=="7日間" || end=="週間枠";
             return end=="月間" || end=="月次";
         }
         // Preserve the original storage keys used by the forecast history. Only
         // sources that actually report the weekly scope can supply that suffix.
         internal static string Scope(Quota q){
-            string v=q.Label??"",d=q.Detail??"";
+            string v=q.DisplayLabel,d=q.Detail??"";
             if(q.Provider!="Claude Code")return v;
             bool measured=(d=="自動共有" && (v=="7日" || ModelOf(q)!="" || System.Text.RegularExpressions.Regex.IsMatch(v,@"\A(?:Sonnet|Haiku|Focus)(?: [0-9]+(?:\.[0-9]+)?)?\z"))) || d.StartsWith("Claude Code /usage",StringComparison.Ordinal) || d.StartsWith("Claude Web ",StringComparison.Ordinal);
             if(v=="7日" && (measured || d=="Claude statusLine" || d.StartsWith("Claude Desktop ",StringComparison.Ordinal)))return "全モデル 7日";
@@ -220,7 +221,7 @@ namespace UsageSessions
                 string text=(Current(q,p==null,now)?"":"過去  ")+ReportScope(q)+"   残り "+q.Percent+"  ・  使用 "+Percent(q,true);
                 text+="   "+Time(q.Utc)+" 観測";
                 if(p==null){
-                    if(q.ResetUtc!=DateTime.MinValue)text+="   "+Time(q.ResetUtc)+" 更新予定";
+                    if(q.ResetUtc!=DateTime.MinValue)text+="   "+Time(q.ResetUtc)+(q.Provider=="Codex"?" リセット予定":" 更新予定");
                     if(Current(q,true,now))text+="   "+Desk.Estimate(q);
                     if(full)text+="  "+Feeds.Clean(q.Detail,54);
                 }else text+="   "+q.Detail;
@@ -358,7 +359,7 @@ namespace UsageSessions
         string FitLabel(Graphics g,Quota q,int width){
             string name=Scope(q);
             if(TextWidth(g,name,small)<=width)return name;
-            string condensed=Short(name);
+            string condensed=q.Provider=="Codex"?MiniTag(name):Short(name);
             if(TextWidth(g,condensed,small)<=width)return condensed;
             return condensed.Replace(" 7日","7日").Replace(" 5h","5h").Replace("全体","全");
         }
@@ -477,7 +478,7 @@ namespace UsageSessions
                 bool recent=Current(item,true,now);
                 string value=Percent(item,Metric==1);
                 int valueWidth=TextWidth(g,value,skyline)+4;
-                string tag=recent?FitLabel(g,item,span-valueWidth):"過去 "+Short(Scope(item));
+                string tag=recent?FitLabel(g,item,span-valueWidth):"過去 "+(item.Provider=="Codex"?MiniTag(Scope(item)):Short(Scope(item)));
                 TextAt(g,tag,small,muted,start,top,span-valueWidth,unit);
                 TextAt(g,value,skyline,StateTone(item,recent),start+span-valueWidth,top,valueWidth,unit,true);
                 top+=unit;
