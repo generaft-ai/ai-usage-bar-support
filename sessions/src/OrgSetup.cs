@@ -46,7 +46,7 @@ namespace UsageSessions
         void Open(){
             Launch(microsoft?"https://entra.microsoft.com/":"https://console.cloud.google.com/auth/clients");
         }
-        void Manual(){Launch("https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.4.6/sessions/README.md#管理者接続の初期設定");}
+        void Manual(){Launch("https://github.com/generaft-ai/ai-usage-bar-support/blob/sessions-v1.4.7/sessions/README.md#管理者接続の初期設定");}
         void Launch(string url){
             try{using(Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}}
             catch{Warn("会社のブラウザーで次のページを開いてください。\n"+url);}

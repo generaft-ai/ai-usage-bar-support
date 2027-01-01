@@ -121,18 +121,23 @@ namespace UsageSessions
             bool[] web=new bool[11];
             foreach(var r in Personal)
                 if(r.Provider=="Muse" && r.Kind=="login" && r.Slot>=2 && r.Slot<=10)web[r.Slot]=true;
-            int linked=web.Count(v=>v);
+            int linked=web.Count(v=>v),webHeight=32;
             if(linked>0){
                 minimum=Math.Max(minimum,64);
                 int space=room-minimum;
                 if(space<linked*32+(9-linked)*17){
                     visibleAccounts=Math.Max(1,space/32);
                     accountRow=32;
+                }else if(linked<9 && space>=linked*48+(9-linked)*24){
+                    // Prioritize a third line for the per-account observation
+                    // time without hiding another row or shrinking a click target.
+                    webHeight=48;
+                    accountRow=Math.Min(48,(space-linked*webHeight)/(9-linked));
                 }else if(linked<9 && space<9*32)accountRow=(space-linked*32)/(9-linked);
                 else accountRow=Math.Min(48,space/9);
             }else visibleAccounts=Math.Max(1,Math.Min(9,(room-minimum)/accountRow));
             for(int i=2;i<=10;i++){
-                heights[i]=web[i]?Math.Max(32,accountRow):accountRow;
+                heights[i]=web[i]?Math.Max(webHeight,accountRow):accountRow;
                 if(i<=visibleAccounts+1)extras+=heights[i];
             }
             primaryHeight=Math.Max(minimum,Math.Min(114,room-extras));

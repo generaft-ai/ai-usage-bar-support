@@ -82,9 +82,20 @@ namespace UsageSessions
             }
         }
         internal Quota Latest(){
+            string status;
+            return Latest(out status);
+        }
+        internal Quota Latest(out string status){
+            status="";
             if(!Direct)return null;
-            var row=Main?null:book.View(DateTime.UtcNow).FirstOrDefault(x=>x.Provider=="Muse" && x.Slot==slot);
-            return Main?links.MuseSource.Values().FirstOrDefault():row==null?null:row.Quotas.FirstOrDefault();
+            if(Main){
+                var q=links.MuseSource.Values().FirstOrDefault();
+                if(q==null)status=links.MuseSource.Status;
+                return q;
+            }
+            var row=book.MuseView(slot,DateTime.UtcNow);
+            status=row==null?"連携を確認してください":row.Status;
+            return row==null?null:row.Quotas.FirstOrDefault();
         }
     }
 }
