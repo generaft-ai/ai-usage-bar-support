@@ -114,7 +114,7 @@ namespace UsageSessions
                     var x=new MemberCell{Provider=ai,Updated=s.Loaded.ToUniversalTime()};
                     x.Quotas=DisplayMeters(s.Quotas.Where(q=>q.Provider==ai)).OrderBy(q=>q.Remaining).ToList();
                     var a=accounts.FirstOrDefault(b=>b.Provider==ai && b.Month==periodKey);
-                    if(a!=null){x.Paid=a.Paid;x.Plan=a.Plan;planSources[ai]=a.Origin;}
+                    if(a!=null){x.Paid=a.Paid;x.Plan=a.Plan;planSources[ai]=a.AwaitWeb?"Web 確認待ち":a.Origin;}
                     if(ai=="Muse"){
                         var meters=x.Quotas.Where(q=>q.LocalMeter).ToList();
                         string plan=MeterPlan(meters,local.ToUniversalTime());

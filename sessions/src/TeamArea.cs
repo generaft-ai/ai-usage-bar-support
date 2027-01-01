@@ -42,7 +42,7 @@ namespace UsageSessions
         void InitMembers(){
             accounts.RetryCleanup();
             team=new TeamGrid(scale);Controls.Add(team);
-            duetFeed=new DuetFeed(accounts,OnPersonal);
+            duetFeed=new DuetFeed(accounts,OnPersonal){PlanUpdated=OnQuota};
             team.EditDuet=EditDuet;
             team.EditPersonal=EditPersonal;
             personalAdd=ToolButton("＋ ログイン",()=>EditPersonal(Math.Max(1,team.NextSlot()),""));
@@ -102,6 +102,7 @@ namespace UsageSessions
             if(quit || IsDisposed)return;
             if(update)duetFeed.Request(slot);
             SetPersonal();team.Rebuild();
+            if(slot==1)Scan();
         }
         void OnPersonal(){
             try{if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)delegate{

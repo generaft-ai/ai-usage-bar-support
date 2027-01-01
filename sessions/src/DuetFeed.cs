@@ -46,12 +46,14 @@ namespace UsageSessions
     internal interface IDuetReader : IDisposable {
         Task<DuetCredits> Fetch(string path,string expected);
         string Failure { get; }
+        string VerifiedPlan { get; }
     }
     // Run the WebView on the WinForms STA. Load only one web profile at a time
     // and release it after each read, including failed and cancelled refreshes.
     internal sealed class DuetFeed : IDisposable
     {
         internal readonly DuetStore Store;
+        internal Action PlanUpdated;
         readonly PersonalBook book;
         readonly Action refresh;
         readonly Func<int,PersonalEntry,string> ownerOf;
@@ -59,6 +61,7 @@ namespace UsageSessions
         IDuetReader active;
         bool busy,closed;
         int editing;
+        string planLink="";
         readonly HashSet<string> blocked=new HashSet<string>();
         internal DuetFeed(PersonalBook data,Action changed)
             :this(data,changed,Path.Combine(Feeds.Root,"DuetProfiles-v1"),(n,e)=>DuetOwner.Check(n,e,false),()=>new DuetSite(null)){}
@@ -67,10 +70,24 @@ namespace UsageSessions
             Store=new DuetStore(root);
             Store.CleanStaged();
             foreach(var x in Store.Rows.Values)if(x.Cli!="" || x.Principal!="")blocked.Add(x.Id);
+            BindPlan();
+        }
+        // Only an identified, dedicated primary WebView can supply the main
+        // subscription. An extra login, even in slot 01, is independent.
+        void BindPlan(){
+            var x=Store.Get(1);
+            bool main=!closed && !Store.Failed && !book.Failed && x!=null && !x.Retired &&
+                Claude(1)==null && x.Binding==Binding(1) && x.Cli!="" && x.Principal!="";
+            string id=main?x.Id:"";
+            if(planLink==id)return;
+            planLink=id;
+            PlanCache.BindClaude(id,main?x.Cli:"");
+            if(main)x.Due=DateTime.MinValue;
         }
         internal PersonalEntry Claude(int slot){return book.Get(slot,"Claude Code");}
         internal string Binding(int slot){return book.Failed?"":DuetStore.Bind(slot,Claude(slot));}
         internal List<DuetCell> View(){
+            BindPlan();
             var values=Store.View(Binding,DateTime.UtcNow);
             foreach(var c in values)if(blocked.Contains(Store.Get(c.Slot).Id))c.Value=null;
             return values;
@@ -81,6 +98,7 @@ namespace UsageSessions
             Tick(false);
         }
         internal void Tick(bool force){
+            BindPlan();
             if(closed || Store.Failed || book.Failed)return;
             if(force)foreach(var x in Store.Rows.Values)x.Due=DateTime.MinValue;
             if(!busy && Store.Rows.Count>0)Drain();
@@ -94,6 +112,7 @@ namespace UsageSessions
                         (v.Due<=now || v.Due>now.AddMinutes(6))).OrderBy(v=>v.Due).ThenBy(v=>v.Slot).FirstOrDefault();
                     if(x==null)return;
                     x.Due=now.AddMinutes(5);
+                    string plan="";
                     try{
                         var entry=Claude(x.Slot);
                         bool checkWeb;
@@ -114,6 +133,16 @@ namespace UsageSessions
                             }
                             var pair=await fetch;
                             if(closed || x.Retired || Store.Get(x.Slot)!=x || x.Binding!=Binding(x.Slot))continue;
+                            if(x.Id==planLink && checkWeb && !String.IsNullOrEmpty(site.VerifiedPlan) &&
+                                DuetOwner.SameWeb(x.Principal,DuetOwner.Email(owner))){
+                                string after=await Task.Run(()=>ownerOf(x.Slot,entry));
+                                if(closed || x.Retired || Store.Get(x.Slot)!=x || x.Binding!=Binding(x.Slot))continue;
+                                if(owner!=after){
+                                    blocked.Add(x.Id);x.Previous=true;x.State="Claude のアカウントを再確認してください";
+                                    x.Due=DateTime.UtcNow.AddMinutes(2);continue;
+                                }
+                                plan=site.VerifiedPlan;
+                            }
                             if(DuetHistory.Available(pair,DateTime.UtcNow)){
                                 blocked.Remove(x.Id);Store.Observe(x,pair);
                             }
@@ -125,7 +154,17 @@ namespace UsageSessions
                             }
                         }
                     }catch{if(!String.IsNullOrEmpty(x.Principal))blocked.Add(x.Id);x.State="接続を確認してください";x.Previous=true;}
-                    finally{active=null;if(!closed)refresh();}
+                    finally{
+                        active=null;
+                        BindPlan();
+                        if(!closed){
+                            if(x.Id==planLink){
+                                PlanCache.ClaudePage(x.Id,x.Cli,plan,DateTime.UtcNow);
+                                if(PlanUpdated!=null)PlanUpdated();
+                            }
+                            refresh();
+                        }
+                    }
                     if(!closed)await Task.Delay(800);
                 }
             }catch{}finally{busy=false;}
@@ -133,6 +172,7 @@ namespace UsageSessions
         static async void Watch(Task task){try{await task;}catch{}}
         public void Dispose(){
             closed=true;
+            BindPlan();
             if(active!=null)active.Dispose();
         }
     }

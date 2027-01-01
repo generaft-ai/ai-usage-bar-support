@@ -68,12 +68,15 @@ namespace UsageSessions
                 When(Reset(n,pass)),"$"+(used+1)+" / $75 USD 使用済み"}}),DateTime.UtcNow);
         }
         sealed class Browser : IDuetReader {
+            internal bool MissingCredits;
+            public string VerifiedPlan{get;private set;}
             public void Dispose(){}
             public string Failure{get{return "unverified";}}
             public Task<DuetCredits> Fetch(string path,string expected){
                 int n=browsers[path];
                 Interlocked.Increment(ref webCalls);
-                return Task.FromResult(DuetOwner.SameWeb(expected,Owner(10+n))?Credits(n,phase):null);
+                VerifiedPlan=DuetOwner.SameWeb(expected,Owner(10+n))?"Ultra":"";
+                return Task.FromResult(VerifiedPlan!="" && !MissingCredits?Credits(n,phase):null);
             }
         }
         static void Inspect(PersonalBook book,DuetFeed feed,int pass,DateTime after){
@@ -145,6 +148,36 @@ namespace UsageSessions
             Check(link.State=="unverified" && feed.View().Single(v=>v.Slot==4).Value==null &&
                 feed.View().Single(v=>v.Slot==5).Value.Used==15,"changed Web profile suppressed only for 04");
         }
+        static void PrimaryPlan(string folder){
+            string web=Path.Combine(folder,"MainWeb"),owner=Owner(11)+"\norg";
+            var book=new PersonalBook(Path.Combine(folder,"primary.bin"),null,Service);
+            var store=new DuetStore(web);
+            var x=store.New(1,DuetStore.Bind(1,null));
+            x.Cli=DuetStore.Hash(owner);
+            string path=store.Browser(x);
+            browsers.Add(path,1);
+            store.Save(x,Credits(1,0),DuetStore.Hash(Owner(11)));
+            int count=0,checks=0;
+            bool change=false;
+            Func<AccountData> read=()=>AccountData.Local("Claude Code",Activity.Period(DateTime.Now),new ReceiptCache());
+            using(var feed=new DuetFeed(book,()=>count++,web,(n,e)=>change && ++checks==2?Owner(12)+"\norg":owner,
+                ()=>new Browser{MissingCredits=true})){
+                Action poll=()=>{
+                    int prior=count;
+                    feed.Tick(true);
+                    var until=DateTime.UtcNow.AddSeconds(6);
+                    while(prior==count && DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(20);}
+                    Check(count==prior+1,"primary plan poll");
+                };
+                Check(read().AwaitWeb,"primary waiting");
+                poll();Check(read().Plan=="Ultra" && read().FromWeb,"independent of credits");
+                browsers[path]=2;poll();Check(read().Plan=="","different website account");
+                browsers[path]=1;poll();Check(read().Plan=="Ultra","same identity again");
+                change=true;poll();Check(read().Plan=="","CLI switched during refresh");
+                feed.Store.Remove(feed.Store.Get(1));feed.View();
+                Check(!read().AwaitWeb && read().Plan=="","detach clears badge");
+            }
+        }
         [STAThread]
         static int Main(string[] args){
             string old=ProfileRun.Root;
@@ -180,7 +213,10 @@ namespace UsageSessions
                     phase=1;
                     Cycle(book,feed,args.Contains("--timed"));
                     GuardCases(book,feed);
+                    Check(AccountData.Local("Claude Code",Activity.Period(DateTime.Now),new ReceiptCache()).Plan=="",
+                        "isolated 01-10 logins cannot populate primary plan");
                 }
+                PrimaryPlan(folder);
                 return 0;
             }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
             finally{

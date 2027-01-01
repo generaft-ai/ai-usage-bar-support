@@ -14,7 +14,7 @@ namespace UsageSessions
         readonly Label title,note;
         readonly DeskPanel overview,chart;
         readonly Button preview;
-        public Welcome():base("AI Usage Bar Sessions   /   1.4.13",848,552)
+        public Welcome():base("AI Usage Bar Sessions   /   1.4.14",848,552)
         {
             ShowInTaskbar=true;
             StartPosition=FormStartPosition.CenterScreen;
