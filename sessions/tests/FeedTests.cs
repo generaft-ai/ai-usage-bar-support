@@ -34,6 +34,18 @@ namespace UsageSessions
             Check(quotas.Count==1,"past reset");
             Feeds.Read(sample.Replace(":0}",":55.5,\"resetAt\":\""+now.AddHours(1).ToString("o")+"\"}"),now,rows,quotas,"JSON");
             Check(quotas.Count==2 && quotas.Last().Remaining==55.5,"future reset");
+            var snapshot=new Snapshot();
+            Check(snapshot.QuotaProviders.SequenceEqual(Feeds.Sources.Concat(new[]{"Muse"})) &&
+                !snapshot.Providers.Contains("Muse") && !Feeds.Sources.Contains("Muse"),"Muse is local usage only");
+            snapshot.Providers.AddRange(new[]{"Muse","Example"});
+            Check(snapshot.QuotaProviders.Count(x=>x=="Muse")==1 && snapshot.QuotaProviders.Last()=="Example","custom feed names");
+            var muse=new Quota{Provider="Muse",Label="週間枠",Remaining=65,Utc=now,ResetUtc=now.AddHours(5)};
+            Check(muse.LocalMeter && muse.Info.Contains("65%") && muse.Info.Contains(muse.ResetUtc.ToLocalTime().ToString("M/d HH:mm")+" リセット予定"),"Muse usage and local reset");
+            Check(!muse.Fresh(muse.ResetUtc) && !(new Quota{Provider="Muse",Detail="JSON"}).LocalMeter,"Muse expiry and independent feeds");
+            var localDate=new DateTime(2027,1,7);
+            var end=DateTime.SpecifyKind(localDate.AddDays(1),DateTimeKind.Local).ToUniversalTime();
+            var dated=new Quota{Provider="Muse",MuseTokens="29億",MuseResetDate=localDate,Utc=end.AddMinutes(-5)};
+            Check(dated.ResetUtc==DateTime.MinValue && dated.Fresh(end.AddSeconds(-1)) && !dated.Fresh(end),"date-only Muse reset expires after local day");
             Console.WriteLine("Feed fixtures passed");
         }
     }

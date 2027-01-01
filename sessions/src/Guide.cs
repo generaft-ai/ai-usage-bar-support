@@ -159,7 +159,7 @@ namespace UsageSessions {
         }
         L("自動で調べる AI",25,241,129,32,Strong);
         provider=Combo("残りを自動で調べる AI",158,244,176);
-        provider.Items.AddRange(new object[]{"Claude Code","Grok","Kimi","Antigravity","Sakana"});
+        provider.Items.AddRange(new object[]{"Claude Code","Grok","Kimi","Antigravity","Sakana","Muse"});
         provider.SelectedIndex=0;
         B("設定を見る",346,240,124,()=>Example(provider.Text+" をつないで",GuideChange.LinkIds[provider.SelectedIndex]));
         local=Add(new CheckBox{Text="迷ったら、この PC の AI も使う",Checked=true,Font=Small},490,240,323,34);

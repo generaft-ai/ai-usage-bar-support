@@ -17,12 +17,14 @@ namespace UsageSessions
         readonly CheckBox web=new CheckBox();
         readonly CheckBox duet=new CheckBox();
         readonly CheckBox codexLive=new CheckBox();
+        readonly CheckBox muse=new CheckBox();
         readonly Font emphasis, small, heading;
         readonly ToolTip tips=new ToolTip { AutoPopDelay=15000 };
         internal bool[] Selected { get { return boxes.Select(b=>b.Checked).Concat(new[]{web.Checked && boxes[0].Checked,duet.Checked && boxes[0].Checked}).ToArray(); } }
         internal bool CodexLive { get { return codexLive.Checked; } }
+        internal bool MuseEnabled { get { return muse.Checked; } }
 
-        internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh=null,bool masked=false)
+        internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh=null,bool masked=false,AutoQuota.Source museSource=null)
         {
             SuspendLayout();
             AutoScaleMode=AutoScaleMode.Dpi;
@@ -51,18 +53,14 @@ namespace UsageSessions
             ms.Enabled=gem.Enabled=admin.Enabled=!masked;
             LabelText(this,masked?"会社の AI を開くにはホームで「内容を隠す」を外してください。":"残量の自動確認は以下の AI を選んで「保存して再確認」を押します。",small,Muted,18,107,544,24);
             for(int i=0;i<boxes.Length;i++)
-                boxes[i]=Section(i,names[i],enabled[i],statuses[i],135+85*i);
-            codexLive.Checked=AutoQuota.Options.Read().CodexLive;
-            codexLive.Font=emphasis;
-            codexLive.Cursor=Cursors.Hand;
-            codexLive.AccessibleName=codexLive.Text="Codex 公式の利用枠を自動取得";
-            codexLive.AccessibleDescription="この PC の Codex でログイン中のアカウントに接続します。AI に質問は送りません。オフでもローカル履歴は確認します。";
-            tips.SetToolTip(codexLive,codexLive.AccessibleDescription);
-            var marker=new Panel { BackColor=CodexLive?Teal:Line };
-            codexLive.CheckedChanged+=delegate{marker.BackColor=CodexLive?Teal:Line;};
-            Place(this,marker,18,559,4,24);
-            Place(this,codexLive,33,559,237,24);
-            LabelText(this,"5時間枠・週間枠の残量とリセット日時を確認",small,Muted,270,559,292,24);
+                boxes[i]=Section(i,names[i],enabled[i],statuses[i],132+80*i);
+            var saved=AutoQuota.Options.Read();
+            Meter(codexLive,saved.CodexLive,533,"Codex 公式の利用枠を自動取得",
+                "5時間枠・週間枠の残量とリセット日時を確認",
+                "この PC の Codex でログイン中のアカウントに接続します。AI に質問は送りません。オフでもローカル履歴は確認します。");
+            Meter(muse,museSource==null?saved.Muse:museSource.Enabled,561,"Muse の残量・リセットを自動取得",
+                museSource!=null && museSource.Enabled?museSource.Status:"Muse の「設定 → 一般」を開いてください",
+                "Muse の「設定 → 一般」を開き、「保存して再確認」を押してください。\nWindows の文字認識で利用状況を読み取ります。画面の保存・送信は行いません。\n取得後は約4分ごとに確認します。前回の値は最大30分間、リセットされた場合はその時点まで表示します。");
             Place(this,new Panel { BackColor=Line },18,589,544,1);
             var cancel=ButtonFor(this,"キャンセル",282,601,113,false);
             var save=ButtonFor(this,"保存して再確認",405,601,157,true);
@@ -73,6 +71,20 @@ namespace UsageSessions
             ResumeLayout(true);
         }
 
+        void Meter(CheckBox box,bool enabled,int y,string title,string status,string hint)
+        {
+            box.Checked=enabled;
+            box.Font=emphasis;
+            box.Cursor=Cursors.Hand;
+            box.AccessibleName=box.Text=title;
+            box.AccessibleDescription=hint;
+            tips.SetToolTip(box,hint);
+            var marker=new Panel { BackColor=enabled?Teal:Line };
+            box.CheckedChanged+=delegate{marker.BackColor=box.Checked?Teal:Line;};
+            Place(this,marker,18,y,4,24);
+            Place(this,box,33,y,237,24);
+            LabelText(this,status,small,Muted,270,y,292,24);
+        }
         static void Place(Control owner,Control child,int x,int y,int width,int height)
         {
             child.SetBounds(x,y,width,height);

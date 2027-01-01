@@ -12,6 +12,7 @@ namespace UsageSessions
         internal sealed class Options
         {
             public bool CodexLive {get;set;}
+            public bool Muse {get;set;}
             public bool Claude {get;set;}
             public bool ClaudeWeb {get;set;}
             public bool ClaudeDuet {get;set;}
@@ -55,6 +56,7 @@ namespace UsageSessions
                 switch(Name)
                 {
                     case "Codex": return CodexProfile.MainLimits(out msg);
+                    case "Muse": return Muse.Probe(out msg);
                     case "Claude Code": return Allowance.Probe(true,out msg);
                     case "Grok": return Allowance.Probe(false,out msg);
                     case "Kimi": return Kimi.Probe(out msg);
@@ -72,6 +74,7 @@ namespace UsageSessions
                     {
                         if(!enabled)return "自動取得はオフです";
                         if(busy)return "利用枠を確認中…";
+                        if(Name=="Muse" && current.Count>0 && !MuseValues(current,DateTime.UtcNow).Any())return "Muse の設定 → 一般を開いてください";
                         if(Name=="Grok" && !Allowance.GrokConfigured())return Allowance.Executable(false)==null?"Grok CLI が見つかりません":Allowance.Login;
                         return status==""?"接続待ち":status;
                     }
@@ -81,7 +84,7 @@ namespace UsageSessions
             {
                 lock(gate)
                 {
-                    if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();if(Name!="Codex")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
+                    if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
                 }
             }
             internal void Schedule(bool force,Action changed)
@@ -99,9 +102,9 @@ namespace UsageSessions
                     {
                         status=Allowance.Login;next=DateTime.MinValue;current.Clear();return;
                     }
-                    if(Name=="Codex" && current.Any(q=>q.ResetUtc!=DateTime.MinValue && q.ResetUtc<=now))next=DateTime.MinValue;
+                    if((Name=="Codex" || Name=="Muse") && current.Any(q=>!q.Fresh(now)))next=DateTime.MinValue;
                     if(!force && now<next && next-now<=TimeSpan.FromMinutes(10))return;
-                    if(now>=started && now-started<TimeSpan.FromSeconds(Name=="Sakana"?4:25) && status!=Allowance.Trust && status!=Allowance.Login)return;
+                    if(Name!="Muse" && now>=started && now-started<TimeSpan.FromSeconds(Name=="Sakana"?4:25) && status!=Allowance.Trust && status!=Allowance.Login)return;
                     started=now;busy=true;id=generation;
                 }
                 ThreadPool.QueueUserWorkItem(delegate
@@ -113,7 +116,8 @@ namespace UsageSessions
                     lock(gate)
                     {
                         busy=false;
-                        if(generation==id && enabled)
+                        if(generation==id && enabled && Name=="Muse")UpdateMuse(items,msg,DateTime.UtcNow);
+                        else if(generation==id && enabled)
                         {
                             if(Name=="Sakana"){
                                 if(items.Count>0)previous=new List<Quota>(items);
@@ -124,16 +128,41 @@ namespace UsageSessions
                             next=DateTime.UtcNow.AddSeconds(Name=="Codex"?120:Name=="Sakana"?(SakanaLink.Registered?(items.Count>0?60:180):25):(msg==Allowance.Login || msg==Allowance.Trust)?60:
                                 (Name=="Claude Code" && items.Count==0)?120:600);
                         }
-                        else if(Name!="Codex")PlanCache.Clear(Name);
+                        else if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);
                     }
                     if(changed!=null)changed();
                 });
+            }
+            // Muse exposes its meter on the General settings page. Keep a single
+            // in-memory reading while that page is closed. Never move its timestamp.
+            static List<Quota> MuseValues(IEnumerable<Quota> readings,DateTime now){
+                return readings.Where(q=>q.LocalMeter && q.Utc<=now && q.Utc>now.AddMinutes(-30) && q.Fresh(now)).ToList();
+            }
+            internal static List<Quota> MusePrevious(List<Quota> last,string message,DateTime now){
+                if(message==Allowance.Login)return new List<Quota>();
+                return MuseValues(last,now).Select(q=>new Quota{
+                    Provider=q.Provider,Label=q.Label,Remaining=q.Remaining,ResetUtc=q.ResetUtc,Utc=q.Utc,
+                    MuseTokens=q.MuseTokens,MuseResetDate=q.MuseResetDate,
+                    Detail=(q.Detail??"").StartsWith("前回 ",StringComparison.Ordinal)?q.Detail:"前回 "+q.Detail
+                }).ToList();
+            }
+            void UpdateMuse(List<Quota> items,string message,DateTime now){
+                var live=MuseValues(items,now);
+                current=live.Count>0?live:MusePrevious(current,message,now);
+                next=now.AddSeconds(live.Count>0?240:30);
+                if(current.Count==0){
+                    status=items.Count>0 || String.IsNullOrWhiteSpace(message)?"Muse の設定 → 一般を開いてください":message;
+                    return;
+                }
+                string time=current.Max(q=>q.Utc).ToLocalTime().ToString("HH:mm");
+                status=live.Count>0?"取得済み  "+time+"  ・  "+live.Count+" 枠":"前回 "+time+"  ・  Muse の設定 → 一般で更新";
             }
             internal List<Quota> Values()
             {
                 lock(gate)
                 {
                     var now=DateTime.UtcNow;
+                    if(Name=="Muse")return enabled?MuseValues(current,now):new List<Quota>();
                     if(Name=="Sakana" && keyVersion!=SakanaLink.Version)return new List<Quota>();
                     if(Name=="Codex" && (!enabled || current.Any(q=>q.Utc<now.AddMinutes(-3))))return new List<Quota>();
                     return current.Where(x=>x.Utc>now.AddSeconds(Name=="Sakana"?(SakanaLink.Registered?-110:-70):-960) && x.Utc<=now.AddMinutes(1) && x.Fresh(now)).ToList();
@@ -149,6 +178,8 @@ namespace UsageSessions
         }
         internal readonly Source[] All;
         readonly Source codex;
+        // Keep quota-only switches separate from the legacy five providers and the two Claude flags.
+        internal readonly Source MuseSource;
         readonly ClaudeWeb web=new ClaudeWeb();
         readonly DuetMonitor duet=new DuetMonitor();
         bool allowBrowser,allowDesktop;
@@ -157,6 +188,7 @@ namespace UsageSessions
         {
             var opt=Options.Read();
             codex=new Source("Codex",opt.CodexLive);
+            MuseSource=new Source("Muse",opt.Muse);
             web.Set(allowBrowser=opt.Claude && opt.ClaudeWeb);
             duet.Set(allowDesktop=opt.Claude && opt.ClaudeDuet);
             All=new[]{new Source("Claude Code",opt.Claude),new Source("Grok",opt.Grok),
@@ -165,14 +197,16 @@ namespace UsageSessions
         internal bool[] Flags(){
             return All.Select(s=>s.Enabled).Concat(new[]{allowBrowser,allowDesktop}).ToArray();
         }
-        internal void Set(bool[] active,bool? codexLive=null)
+        internal void Set(bool[] active,bool? codexLive=null,bool? muse=null)
         {
             if(active.Length<All.Length || active.Length>All.Length+2)throw new ArgumentException();
             bool allowWeb=active[0] && active.Length>=All.Length+1 && active[All.Length];
             bool allowDuet=active[0] && active.Length==All.Length+2 && active[All.Length+1];
             bool live=codexLive??codex.Enabled;
-            new Options{CodexLive=live,Claude=active[0],ClaudeWeb=allowWeb,ClaudeDuet=allowDuet,Grok=active[1],Kimi=active[2],Antigravity=active[3],Sakana=active[4]}.Save();
+            bool enableMuse=muse??MuseSource.Enabled;
+            new Options{CodexLive=live,Muse=enableMuse,Claude=active[0],ClaudeWeb=allowWeb,ClaudeDuet=allowDuet,Grok=active[1],Kimi=active[2],Antigravity=active[3],Sakana=active[4]}.Save();
             codex.Set(live);
+            MuseSource.Set(enableMuse);
             web.Set(allowBrowser=allowWeb);
             duet.Set(allowDesktop=allowDuet);
             for(int i=0;i<All.Length;i++)All[i].Set(active[i]);
@@ -180,6 +214,7 @@ namespace UsageSessions
         internal void Poll(bool force,Action changed)
         {
             codex.Schedule(force,changed);
+            MuseSource.Schedule(force,changed);
             foreach(var source in All)source.Schedule(force,changed);
         }
         // The live pair is one snapshot of the active account. Never backfill an
@@ -191,9 +226,17 @@ namespace UsageSessions
                 (q.DisplayLabel=="週間枠" || q.DisplayLabel=="5時間枠" || q.Label=="primary" || q.Label=="secondary"));
             data.Quotas.InsertRange(0,live.OrderBy(q=>q.Label=="5時間"?0:1));
         }
+        // A previously configured manual or JSON feed named Muse belongs to
+        // the user's existing sharing rules. Only replace the local readings.
+        internal static void MergeMuse(Snapshot data,List<Quota> readings)
+        {
+            data.Quotas.RemoveAll(q=>q.LocalMeter);
+            data.Quotas.InsertRange(0,readings.Where(q=>q.LocalMeter));
+        }
         internal void Merge(Snapshot data)
         {
             MergeCodex(data,codex.Values());
+            MergeMuse(data,MuseSource.Values());
             var added=new List<Row>();
             foreach(var scan in new Func<List<Row>>[]{Kimi.Scan,Antigravity.Scan,SakanaSessions.Scan})
             {

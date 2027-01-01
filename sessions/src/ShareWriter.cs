@@ -154,7 +154,7 @@ namespace UsageSessions
                 }
                 else if(index==2)
                 {
-                    foreach(var q in snapshot.Quotas.Where(x=>x.Provider==provider && !ClaudeWeb.IsWeb(x) && !(x.Detail??"").StartsWith("Claude Desktop") && x.Fresh(DateTime.UtcNow)))
+                    foreach(var q in snapshot.Quotas.Where(x=>x.Provider==provider && !x.LocalMeter && !ClaudeWeb.IsWeb(x) && !(x.Detail??"").StartsWith("Claude Desktop") && x.Fresh(DateTime.UtcNow)))
                         list.Add(new PromptItem{Provider=provider,Utc=q.Utc,Kind="quota",Text=q.Label+"   残り "+q.Percent+"（"+q.Detail+"）"});
                 }
                 else if(selection!=null)

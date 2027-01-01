@@ -46,13 +46,17 @@ namespace UsageSessions
         }
         void OpenAccount(int slot,string ai){
             if(!Matrix || slot<1 || slot>10 || !OwnColumn(ai))return;
+            if(MuseUnavailable(slot,ai))return;
             ForgetHover();
             if(ai==DuetColumn){if(EditDuet!=null)EditDuet(slot);return;}
             if(EditPersonal!=null)EditPersonal(slot,ai);
         }
+        bool MuseUnavailable(int slot,string ai){
+            return ai=="Muse" && slot>1 && Account(slot,ai)==null;
+        }
         bool LoginCell(int slot,string ai){
             if(!Matrix || String.IsNullOrEmpty(ai) || !OwnColumn(ai))return false;
-            if(ai==DuetColumn || slot>1 || Account(1,ai)!=null)return true;
+            if(ai==DuetColumn || ai=="Muse" || slot>1 || Account(1,ai)!=null)return true;
             var c=Pick("",ai);
             return Feeds.Sources.Contains(ai) && (c==null || !c.Quotas.Any(q=>q.Fresh(DateTime.UtcNow)));
         }
@@ -60,6 +64,8 @@ namespace UsageSessions
             if(!Matrix)return "";
             if(ai==DuetColumn)return CreditHint(slot,DateTime.UtcNow);
             if(!OwnColumn(ai))return "メンバーだけが使っている AI です。";
+            if(MuseUnavailable(slot,ai))return "Muse はこの PC のメインアカウントだけに表示します。";
+            if(slot==1 && ai=="Muse")return Caption("",ai,true);
             if(slot==1 && !LoginCell(slot,ai))return ai==""?"01  メインの全利用枠とリセット時刻を確認":Caption("",ai,true);
             var r=Account(slot,ai);
             string prefix="自分 "+slot.ToString("00")+"  /  "+RowTitle(slot)+(ai==""?"":"  /  "+ai);
@@ -84,8 +90,12 @@ namespace UsageSessions
             var local=Pick("","Codex");
             var windows=primary!=null?primary.Quotas:local!=null?local.Quotas:null;
             bool dual=windows!=null && period.SelectedIndex==0 && CodexWindows(windows).Any(q=>q!=null);
-            if(dual)accountRow=Math.Max(17,Math.Min(accountRow,(room-64)/9));
-            primaryHeight=Math.Max(dual?64:18,Math.Min(114,room-9*accountRow));
+            int minimum=dual?64:18;
+            var muse=Pick("","Muse");
+            if(muse!=null && muse.Quotas.Any(q=>q.LocalMeter && Match(q) && q.Fresh(DateTime.UtcNow)))
+                minimum=Math.Max(minimum,64);
+            accountRow=Math.Max(17,Math.Min(accountRow,(room-minimum)/9));
+            primaryHeight=Math.Max(minimum,Math.Min(114,room-9*accountRow));
             int fixedHeight=head+primaryHeight+9*accountRow+duetHeight+3;
             int members=solo?0:Math.Min(shown.Count,Math.Max(1,(budget-fixedHeight)/41));
             row=members==0?44:Math.Max(41,Math.Min(49,(budget-fixedHeight)/members));
@@ -109,7 +119,7 @@ namespace UsageSessions
             if(x<0 || x>=rosterWidth || y<head || y>=SelfBottom-3 || accountRow==0 || CreditHit(y))return 0;
             if(x>=memberWidth){
                 if(CreditColumnHit(x))ai=DuetColumn;
-                else for(int i=0;i<6;i++)if(x>=Step(i) && x<ColumnEnd(i)){ai=LabelFor(i);break;}
+                else for(int i=0;i<ColumnsPerPage;i++)if(x>=Step(i) && x<ColumnEnd(i)){ai=LabelFor(i);break;}
                 if(ai=="" || !OwnColumn(ai))return 0;
             }
             return y<head+primaryHeight?1:2+(y-head-primaryHeight-duetHeight)/accountRow;
@@ -141,7 +151,7 @@ namespace UsageSessions
             accountFocus=peer>0?1:r;
             focusName=peer>0?shown[peer-1].Name:"";focusAI=columns[c];
             if(peer>0 && focusAI==DuetColumn)focusAI="Claude Code";
-            Page=(focusAI==DuetColumn?owner:Sources.IndexOf(focusAI))/6;
+            Page=(focusAI==DuetColumn?owner:Sources.IndexOf(focusAI))/ColumnsPerPage;
             if(Changed!=null)Changed();Describe();Invalidate();return true;
         }
         static string AccountTag(Quota q){
@@ -196,8 +206,41 @@ namespace UsageSessions
         internal static string CodexShortStatus(Quota weekly){
             return weekly!=null && weekly.WeeklyOnly?"対象外":"未取得";
         }
-        internal static string CodexReset(Quota q){
-            return q.ResetUtc==DateTime.MinValue?"未確認":q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+        internal static string ResetStamp(Quota q){
+            if(q.ResetUtc!=DateTime.MinValue)return q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+            // A date on its own does not mean midnight. Keep the local calendar day.
+            if(q.Provider=="Muse" && q.MuseResetDate!=DateTime.MinValue)return q.MuseResetDate.ToString("M/d",Activity.Iso);
+            return "未確認";
+        }
+        internal static string TokenBalance(Quota q){
+            return q.LocalMeter && !String.IsNullOrEmpty(q.MuseTokens)?"残り"+q.MuseTokens+"トークン":"";
+        }
+        void ResetLine(Graphics g,Quota q,int x,int y,int w){
+            string time=ResetStamp(q), text="リセット "+time;
+            if(TextWidth(g,text,small)>w)text="次回 "+time;
+            if(TextWidth(g,text,small)>w)text="次 "+time;
+            if(TextWidth(g,text,small)>w)text=time;
+            TextAt(g,text,small,muted,x,y,w,16);
+        }
+        internal static bool PreviousMuse(Quota q){
+            return q.LocalMeter && (q.Detail??"").StartsWith("前回 ",StringComparison.Ordinal);
+        }
+        void MuseBand(Graphics g,Quota q,int x,int y,int w,int h){
+            string tokens=TokenBalance(q);
+            int lines=tokens.Length==0?2:3;
+            int meter=Math.Min(28,h-lines*16);
+            int top=y+(h-meter-lines*16)/2;
+            AccountGauge(g,q,x,top,w,meter,true);
+            top+=meter;
+            if(tokens.Length>0){
+                if(TextWidth(g,tokens,small)>w)tokens=q.MuseTokens+"トークン";
+                if(TextWidth(g,tokens,small)>w)tokens="残り"+q.MuseTokens;
+                TextAt(g,tokens,small,ink,x,top,w,16);
+                top+=16;
+            }
+            ResetLine(g,q,x,top,w);
+            string stamp=(PreviousMuse(q)?"前回 ":"取得 ")+q.Utc.ToLocalTime().ToString("HH:mm",Activity.Iso);
+            TextAt(g,stamp,small,PreviousMuse(q)?amber:muted,x,top+16,w,16);
         }
         void CodexBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){
             if(q==null){
@@ -209,11 +252,7 @@ namespace UsageSessions
             y+=(h-block)/2;
             int meter=block-16;
             AccountGauge(g,q,x,y,w,meter,meter>=22);
-            string time=CodexReset(q);
-            string text="リセット "+time;
-            if(TextWidth(g,text,small)>w)text="次回 "+time;
-            if(TextWidth(g,text,small)>w)text="次 "+time;
-            TextAt(g,text,small,muted,x,y+meter,w,16);
+            ResetLine(g,q,x,y+meter,w);
         }
         bool CodexCell(Graphics g,List<Quota> limits,bool main,int x,int y,int w,int h){
             var pair=CodexWindows(limits);
@@ -235,6 +274,10 @@ namespace UsageSessions
             if(!main && known==2 && limits.Count==2){
                 string left="5h "+Percent(pair[0],Metric==1),right="週 "+Percent(pair[1],Metric==1);
                 int lw=TextWidth(g,left,small),rw=TextWidth(g,right,small);
+                if(lw+rw+3>w){
+                    left=left.Replace(" ","");right=right.Replace(" ","");
+                    lw=TextWidth(g,left,small);rw=TextWidth(g,right,small);
+                }
                 if(lw+rw+3>w)return false;
                 TextAt(g,left,small,StateTone(pair[0],true),x,y,lw,h);
                 TextAt(g,right,small,StateTone(pair[1],true),x+w-rw,y,rw,h,true);
@@ -248,7 +291,7 @@ namespace UsageSessions
             var src=Account(slot,ai);
             var c=main?Pick("",ai):null;
             bool hot=accountOver==slot && pointAI==ai;
-            if(!OwnColumn(ai)){
+            if(!OwnColumn(ai) || MuseUnavailable(slot,ai)){
                 TextAt(g,"—",small,muted,x+w/2-6,y,18,h);return;
             }
             if(!main && src==null){
@@ -275,9 +318,18 @@ namespace UsageSessions
                         return;
                     }
                 }
+                if(main && ai=="Muse" && !all.Any(q=>q.Fresh(now))){
+                    if(h>=34)TextAt(g,"未取得",small,muted,pos,y+h/2-17,span,17);
+                    TextAt(g,"接続設定",skyline,indigo,pos,h>=34?y+h/2:y,span,h>=34?17:h);
+                    return;
+                }
                 string caption=all.Any(q=>q.Fresh(now))?"対象外":src==null?Feeds.Sources.Contains(ai)?"＋ ログイン":"未取得":src.Status=="確認中"?"確認中":
                     src.Status=="期限切れ"?"期限切れ":(src.Status??"").Contains("待って")?"記録待ち":(src.Status??"").Contains("ログイン")?"再ログイン":"要確認";
                 TextAt(g,caption,small,caption=="要確認"?amber:muted,pos,y,span,h);
+                return;
+            }
+            if(main && ai=="Muse" && limits.Count==1 && limits[0].LocalMeter && h>=64){
+                MuseBand(g,limits[0],pos,y,span,h);
                 return;
             }
             if(ai=="Codex" && CodexCell(g,limits,main,pos,y,span,h))return;
@@ -325,7 +377,7 @@ namespace UsageSessions
             Box(g,1,1,width-2,head-1,9,soft,Color.Empty);
             TextAt(g,"期間",small,muted,7,0,29,head);
             if(CreditWidth>0)CreditHeader(g);
-            for(int j=0;j<6;j++){
+            for(int j=0;j<ColumnsPerPage;j++){
                 string ai=LabelFor(j);if(ai=="")continue;
                 int x=Step(j),w=ColumnEnd(j)-x;
                 bool selected=LocalFilter==ai || (overHeading && pointAI==ai);
@@ -335,6 +387,7 @@ namespace UsageSessions
                 int label=w-icon-15;
                 var f=TextWidth(g,ai,strong)<=label?strong:skyline;
                 string display=TextWidth(g,ai,f)<=label?ai:ai=="Claude Code"?"Claude":ai=="Antigravity"?"Antigrav.":ai;
+                if(ai=="Antigravity" && TextWidth(g,display,f)>label)display="AG";
                 TextAt(g,display,f,selected?indigo:ink,x+icon+10,0,label,head);
             }
             int y=head;
@@ -355,7 +408,7 @@ namespace UsageSessions
                 int line2=i==1 && h>=40?18:0;
                 TextAt(g,name,has?skyline:small,firstEmpty || hot?indigo:has?ink:muted,38,y,memberWidth-42,h-line2);
                 if(line2>0)TextAt(g,"全枠の詳細",small,indigo,38,y+h/2+2,memberWidth-39,line2);
-                for(int j=0;j<6;j++){
+                for(int j=0;j<ColumnsPerPage;j++){
                     string ai=LabelFor(j);if(ai=="")continue;
                     int x=Step(j),w=ColumnEnd(j)-x;
                     if((hot && pointAI==ai) || (focus && focusAI==ai))
@@ -366,7 +419,7 @@ namespace UsageSessions
                 y+=h+(i==1?duetHeight:0);
             }
             using(var pen=new Pen(line,Math.Max(1,D(1)))){
-                for(int j=0;j<6;j++)if(LabelFor(j)!="")g.DrawLine(pen,D(Step(j)),D(4),D(Step(j)),D(height-3));
+                for(int j=0;j<ColumnsPerPage;j++)if(LabelFor(j)!="")g.DrawLine(pen,D(Step(j)),D(4),D(Step(j)),D(height-3));
                 if(CreditWidth>0)g.DrawLine(pen,D(CreditLeft),D(4),D(CreditLeft),D(height-3));
             }
         }

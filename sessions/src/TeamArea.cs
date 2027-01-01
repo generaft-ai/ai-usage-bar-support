@@ -104,6 +104,7 @@ namespace UsageSessions
         }
         void EditPersonal(int slot,string ai){
             if(mask.Checked || slot<1 || slot>PersonalBook.Max || InPage)return;
+            if(ai=="Muse" && slot==1){Configure();return;}
             if(accounts.Failed){Inside.Say(this,"追加アカウントの設定を読み取れません。保存先と Windows のユーザーを確認してください。","自分のアカウント");return;}
             var providers=team.Sources.Where(x=>data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
             if(ai!="" && !providers.Contains(ai))return;
@@ -111,7 +112,7 @@ namespace UsageSessions
             using(var form=new ProfilePage(slot,ai,providers,accounts)){
                 if(Inside.Show(form,this)!=DialogResult.OK || form.Result==null)return;
                 SetPersonal();
-                team.Page=Math.Max(0,team.Sources.IndexOf(form.Result.Provider)/6);
+                team.Page=team.PageFor(form.Result.Provider);
                 team.period.SelectedIndex=0;
                 team.Rebuild();accounts.Poll(false,OnPersonal);
             }
@@ -167,6 +168,7 @@ namespace UsageSessions
         }
         void SyncTeam(){
             var status=links.All.ToDictionary(l=>l.Name,l=>l.Enabled?l.Status:"「AI をつなぐ」から設定できます");
+            status["Muse"]=links.MuseSource.Enabled?links.MuseSource.Status:"「AI をつなぐ」で Muse の自動取得をオンにしてください。";
             SetPersonal();
             team.SetLocal(data,teamAccounts,status,SelectedProvider);
         }

@@ -57,6 +57,7 @@ namespace UsageSessions {
             Link("link-kimi",@"kimi(?:code)?|キミ|キミー"),
             Link("link-antigravity",@"(?:google)?antigravity|アンチグラビティー?|アンティグラビティー?"),
             Link("link-sakana",@"sakana(?:ai)?|サカナ(?:ai)?|魚ai"),
+            Link("link-muse",@"(?:meta)?muse|ミューズ"),
             Link("connect",@"(?:(?:microsoft|マイクロソフト)?365|microsoft)?(?:copilot|コパイロット)|(?:google)?(?:gemini|ジェミニ)|ai|codex|コーデックス|使っているai|使いたいai"),
             new Rule("connect",@"つないで|つなぎたい|接続|連携|ログイン|最初にaiをつなぐ|(?:まず|最初に)?(?:何|なに)から(?:始める|はじめる|始めたらいい|はじめたらいい)|初期設定|はじめの設定|aiを使いたい"),
             new Rule("forecast",@"(?:(?:ai|codex|claude(?:code)?|クロード|grok|kimi|antigravity|sakana(?:ai)?)の)?"+Left+@"(?:"+Show+"|"+Ask+@"|の予測|はどれくらい|はどのくらい)?|あと(?:何時間|どれくらい|どのくらい|どれだけ|どのぐらい|どれぐらい)(?:使える|つかえる)(?:か見る|の|か|か教えて)?"),

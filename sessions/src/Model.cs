@@ -44,14 +44,23 @@ namespace UsageSessions
         // Only the official Codex account response can confirm weekly-only coverage.
         // Never infer it from a missing or expired short window in local logs.
         internal bool WeeklyOnly;
+        // Muse may show a local calendar date with no clock time. Keep it
+        // separate from ResetUtc to avoid inventing an exact reset instant.
+        internal DateTime MuseResetDate;
+        internal string MuseTokens="";
         public double Remaining;
         public DateTime ResetUtc, Utc;
         public bool Fresh(DateTime now)
         {
+            if(Provider=="Muse" && MuseResetDate!=DateTime.MinValue &&
+                now.ToLocalTime().Date>MuseResetDate.Date)return false;
             return Utc <= now.AddMinutes(2) && Utc > now.AddDays(-1) &&
                 (ResetUtc == DateTime.MinValue ? Utc > now.AddMinutes(-30) : ResetUtc > now);
         }
         public string Percent { get { return Remaining.ToString("0.#") + "%"; } }
+        // A pre-existing custom feed may have the same name as the local meter.
+        // It must not make the new app reading available to the share dialog.
+        internal bool LocalMeter { get { return Provider=="Muse" && Detail!="JSON" && Detail!="手動入力"; } }
         // Display only. Keep the original label for history, deduplication and sharing.
         public string DisplayLabel {
             get {
@@ -68,13 +77,16 @@ namespace UsageSessions
             }
         }
         public string Info { get { return DisplayLabel + "   残り " + Percent + "   " + (WeeklyOnly?"5時間枠は対象外です。 ":"") + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
-            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + (Provider=="Codex"?" リセット予定":" 更新予定")); } }
+            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + (Provider=="Codex" || Provider=="Muse"?" リセット予定":" 更新予定")); } }
     }
 
     // Each file is a snapshot. Never resolve a path, command, or URL from a feed.
     internal static class Feeds
     {
+        // Sources also gates sharing, sign-in, task dispatch and billing. Keep
+        // local usage-only providers out of those workflows.
         internal static readonly string[] Sources = {"Codex","Claude Code","Grok","Kimi","Antigravity","Sakana"};
+        internal static readonly string[] QuotaSources = Sources.Concat(new[]{"Muse"}).ToArray();
         internal static readonly string[] States = {"作業中","要確認","待機","中断","完了","不明"};
         internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIUsageBar","Sessions");
         internal static readonly string Folder = Path.Combine(Root,"feeds");
@@ -190,6 +202,7 @@ namespace UsageSessions
         internal List<Row> Rows = new List<Row>();
         internal List<Quota> Quotas = new List<Quota>();
         internal List<string> Providers = new List<string>(Feeds.Sources);
+        internal IEnumerable<string> QuotaProviders { get { return Feeds.QuotaSources.Concat(Providers).Distinct(); } }
         internal HashSet<string> Children = new HashSet<string>();
         internal HashSet<string> Live = new HashSet<string>();
         internal int Errors;

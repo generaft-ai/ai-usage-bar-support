@@ -212,9 +212,9 @@ namespace UsageSessions
             Check(TeamGrid.CodexShortStatus(week)=="未取得" && TeamGrid.CodexShortStatus(null)=="未取得","unknown short window");
             week.Label="週間";
             pair=TeamGrid.CodexWindows(new[]{week,model,fast});
-            Check(pair[0]==fast && pair[1]==week && TeamGrid.CodexReset(model)=="未確認","distinct windows and absent reset");
-            Check(TeamGrid.CodexReset(pair[0])==fast.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso)
-                && TeamGrid.CodexReset(pair[1])==week.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso),"both reset dates");
+            Check(pair[0]==fast && pair[1]==week && TeamGrid.ResetStamp(model)=="未確認","distinct windows and absent reset");
+            Check(TeamGrid.ResetStamp(pair[0])==fast.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso)
+                && TeamGrid.ResetStamp(pair[1])==week.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso),"both reset dates");
         }
         public static void Main(){
             string root=Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);

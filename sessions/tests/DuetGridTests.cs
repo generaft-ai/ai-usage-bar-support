@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -47,7 +48,7 @@ namespace UsageSessions
                 int band=(int)Field(t,"duetHeight"),left=(int)Field(t,"CreditLeft"),w=(int)Field(t,"CreditWidth");
                 Check((band>0)==(pc && links<10),"PC band");
                 Check(t.PersonalCount==Math.Min(10,links+1) && t.NextSlot()==(links==10?0:links+2),"Duet-only occupied rows");
-                Check(t.Sources.Count==6 && w>=104,"separate column");
+                Check(t.Sources.SequenceEqual(Feeds.QuotaSources) && w>=104,"separate column");
                 int x=px(left+w/2);
                 var hover=(ToolTip)Field(t,"hover");
                 for(int i=1;i<=10;i++){
@@ -122,9 +123,76 @@ namespace UsageSessions
                     (string)Run(t,"CreditHint",1,DateTime.UtcNow)=="","hidden");
             }
         }
+        static void MuseColumn(int width,float scale){
+            using(var t=new TeamGrid(scale)){
+                var s=new Snapshot{Loaded=DateTime.Now};
+                var q=new Quota{Provider="Muse",Label="週間枠",Remaining=100,MuseTokens="29億",Detail="前回 Muse",
+                    Utc=DateTime.UtcNow.AddMinutes(-8),MuseResetDate=DateTime.Today.AddDays(5)};
+                s.Quotas.Add(q);
+                var manual=new Quota{Provider="Muse",Label="手動枠",Remaining=7,Detail="手動入力",Utc=DateTime.UtcNow};
+                s.Quotas.Add(manual);
+                Check(TeamGrid.DisplayMeters(s.Quotas).Single()==q && s.Quotas.Contains(manual),"prefer app without removing custom feed");
+                Check(TeamGrid.DisplayMeters(new[]{manual}).Single()==manual,"keep manual fallback");
+                t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
+                Check(t.Pages==1 && t.Sources.Last()=="Muse" && t.PageFor("Muse",s)==0,"Muse on first page");
+                Check(TeamGrid.Fits(TeamGrid.Scope(q),2) && !TeamGrid.Fits(TeamGrid.Scope(q),1),"weekly filter");
+                var date=q.MuseResetDate.ToString("M/d",Activity.Iso);
+                Check(TeamGrid.ResetStamp(q)==date && !date.Contains(":"),"local date without invented time");
+                Func<int,int> px=v=>(int)Math.Round(v*scale);
+                var height=t.MeasureHeight(width,255,true);
+                t.Size=new Size(px(width),px(height));t.CreateControl();
+                int first=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight"),step=(int)Field(t,"accountRow");
+                int x=px(width-28),y=px(first+main/2);
+                string ai;
+                Check(main>=64 && height<=255 && t.AccountHit(new Point(x,y),out ai)==1 && ai=="Muse","Muse row hit");
+                Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,y,0));
+                var hover=(ToolTip)Field(t,"hover");
+                string text=hover.GetToolTip(t);
+                Check(text.Contains("残り29億トークン") && text.Contains("残り 100%") &&
+                      text.Contains("リセット "+date) && text.Contains("前回") &&
+                      text.Contains(q.Utc.ToLocalTime().ToString("HH:mm")),"date, tokens, percent and last read");
+                if(width==804){
+                    using(var mini=new Corner(()=>s,null,true)){
+                        var labels=mini.Controls.OfType<Label>().Select(l=>l.Text).ToList();
+                        Check(labels.Contains("Muse") && labels.Contains("100%") &&
+                            labels.Any(l=>l.Contains("前回値") && l.Contains("リセット "+date)),"tray mini");
+                    }
+                    using(var report=new QuotaReport(()=>s)){
+                        var rows=report.Controls.OfType<DataGridView>().Single().Rows.Cast<DataGridViewRow>();
+                        var item=rows.Single(r=>(string)r.Cells[0].Value=="Muse");
+                        Check(((string)item.Cells[1].Value).Contains("残り29億トークン") && (string)item.Cells[2].Value=="100%" &&
+                            (string)item.Cells[4].Value==date,"all quotas report");
+                    }
+                }
+                int edits=0;
+                t.EditPersonal=(slot,key)=>{Check(slot==1 && key=="Muse","configure local Muse");edits++;};
+                Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Enter));
+                y=px(first+main+step/2);
+                Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                Check(edits==1 && !t.AccessibleDescription.Contains("ログイン"),"no extra Muse login");
+                using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                q.MuseResetDate=DateTime.MinValue;q.MuseTokens="";
+                Check(TeamGrid.ResetStamp(q)=="未確認" && TeamGrid.TokenBalance(q)=="","no fabricated values");
+                q.ResetUtc=DateTime.UtcNow.AddHours(2);
+                Check(TeamGrid.ResetStamp(q)==q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso),"precise reset");
+                s.Providers.Add("Fixture");
+                Check(t.PageFor("Fixture",s)==1,"custom provider page before rendering");
+                t.Page=1;t.Rebuild();
+                Check(t.Pages==2 && (string)Run(t,"LabelFor",0)=="Fixture" && (int)Field(t,"CreditWidth")==0,
+                    "next page starts after Muse");
+                t.Metric=3;t.Rebuild();
+                Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",0)=="Fixture","quota only");
+            }
+        }
         [STAThread]
         static int Main(){
             try{
+                // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
+                typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
+                MuseColumn(804,1);
+                MuseColumn(1230,1.25f);
                 Test(1011,399,false,1,0,true);
                 Test(1011,399,false,1.25f,1,false);
                 Test(1011,399,false,1,10,true);
