@@ -11,6 +11,8 @@ foreach ($name in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinF
     }
 }
 $common=@('/nologo','/langversion:5','/codepage:65001','/utf8output','/optimize+','/r:System.Web.Extensions.dll','/r:System.Web.dll','/r:System.Security.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll')
+$common+=@('/r:System.Runtime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll','/r:System.Runtime.WindowsRuntime.dll')
+foreach($namespace in @("Foundation","Globalization","Graphics","Media","Storage")){$common+="/r:$env:SystemRoot\System32\WinMetadata\Windows.$namespace.winmd"}
 $wpf=Join-Path (Split-Path $csc) 'WPF'
 $common+=@('/r:bin\Microsoft.Web.WebView2.Core.dll','/r:bin\Microsoft.Web.WebView2.WinForms.dll')
 $common+=@("/r:$wpf\UIAutomationClient.dll","/r:$wpf\UIAutomationTypes.dll","/r:$wpf\WindowsBase.dll",'/r:Accessibility.dll')
@@ -26,7 +28,7 @@ if ($LASTEXITCODE) { throw 'Collector checks failed.' }
 if ($LASTEXITCODE) { throw 'Feed test build failed.' }
 & .\bin\FeedTests.exe
 if ($LASTEXITCODE) { throw 'Feed checks failed.' }
-foreach ($testName in 'AllowanceTests','ClaudeHistoryTests','KimiTests','AntigravityTests','SakanaSessionTests','SakanaTests','SakanaUsageTests','BackgroundTests','DuetCardTests','DuetStoreTests','DuetGridTests','DuetSiteTests','PersonalBookTests','ProfileSourceTests','AgProfileTests','CodexProfileTests','GrokProfileTests','KimiProfileTests','SakanaProfileTests','ProfileRunTests','ClaudeProfileTests','SharingTests','LocalPromptsTests','MorePromptsTests','InvitationTests','BillingTests','CodexPlanTests','MonthlyTests','AutoShareTests','ClaudeGrokPlanTests','AgSakanaPlanTests','KimiPlanTests','AccountTests','ShareProtectionTests','TeamBoardTests','TeamUsageTests','MailRelayTests','RelayHttpTests','InviteLinkTests','FinancePlusTests','ArtifactsTests','FindPromptsTests','DeskTests','GridPerfTests','GuideIntentTests','GuideLocalAITests','GuideTests','UsageReportTests','ReportRefreshTests','WorkUsageCsvTests','WorkGeminiTests','WorkAiTests','OrgOAuthTests','OrgCopilotTests','OrgWorkspaceTests','OrgSyncTests','OrgCatalogTests','OrgLoginTests','WelcomeTests') {
+foreach ($testName in 'MuseTests','MuseSettingsTests','AllowanceTests','ClaudeHistoryTests','KimiTests','AntigravityTests','SakanaSessionTests','SakanaTests','SakanaUsageTests','BackgroundTests','DuetCardTests','DuetStoreTests','DuetGridTests','DuetSiteTests','PersonalBookTests','ProfileSourceTests','AgProfileTests','CodexProfileTests','GrokProfileTests','KimiProfileTests','SakanaProfileTests','ProfileRunTests','ClaudeProfileTests','SharingTests','LocalPromptsTests','MorePromptsTests','InvitationTests','BillingTests','CodexPlanTests','MonthlyTests','AutoShareTests','ClaudeGrokPlanTests','AgSakanaPlanTests','KimiPlanTests','AccountTests','ShareProtectionTests','TeamBoardTests','TeamUsageTests','MailRelayTests','RelayHttpTests','InviteLinkTests','FinancePlusTests','ArtifactsTests','FindPromptsTests','DeskTests','GridPerfTests','GuideIntentTests','GuideLocalAITests','GuideTests','UsageReportTests','ReportRefreshTests','WorkUsageCsvTests','WorkGeminiTests','WorkAiTests','OrgOAuthTests','OrgCopilotTests','OrgWorkspaceTests','OrgSyncTests','OrgCatalogTests','OrgLoginTests','WelcomeTests') {
     & $csc @common /target:exe "/main:UsageSessions.$testName" "/out:bin\$testName.exe" src\*.cs "tests\$testName.cs"
     if ($LASTEXITCODE) { throw "Build failed for $testName" }
     & ".\bin\$testName.exe"

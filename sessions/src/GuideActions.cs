@@ -59,7 +59,7 @@ namespace UsageSessions {
         });
         return change;
     }
-    internal static readonly string[] LinkIds={"link-claude","link-grok","link-kimi","link-antigravity","link-sakana"};
+    internal static readonly string[] LinkIds={"link-claude","link-grok","link-kimi","link-antigravity","link-sakana","link-muse"};
     internal static GuideChange Create(string id,AutoQuota links,Action onQuota){
         switch(id){
           case "quiet":return Quiet(22,8);
@@ -107,16 +107,18 @@ namespace UsageSessions {
     static GuideChange Link(string id,AutoQuota links,Action onQuota){
         int index=Array.IndexOf(LinkIds,id);
         if(index<0 || links==null)return null;
-        var source=links.All[index];
+        bool muse=id=="link-muse";
+        var source=muse?links.MuseSource:links.All[index];
         var flags=links.Flags();
-        var desired=(bool[])flags.Clone();desired[index]=true;
+        var desired=(bool[])flags.Clone();
+        if(!muse)desired[index]=true;
         return new GuideChange{
             Title=source.Name+" の残りを自動で調べる",IsConnection=true,
-            Effect="この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
+            Effect=muse?"Muse の「設定 → 一般」を開いてください。Windows の文字認識で残量とリセットを読みます。画面の保存・送信はせず、前回の値は最大30分間表示します。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
             Before=Yes(source.Enabled),After=Yes(true),current=()=>Yes(source.Enabled),
             write=undo=>{
                 if(!links.Flags().SequenceEqual(undo?desired:flags))throw new InvalidOperationException();
-                links.Set(undo?flags:desired);
+                links.Set(undo?flags:desired,muse:muse?(bool?)!undo:null);
                 if(!undo && onQuota!=null)source.Schedule(true,onQuota);
                 if(onQuota!=null)onQuota();
             }

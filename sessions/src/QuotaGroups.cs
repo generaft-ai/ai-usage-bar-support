@@ -57,9 +57,13 @@ namespace UsageSessions
         // manufacture an independent Mythos balance from the Fable observation.
         internal static List<Quota> DisplayMeters(IEnumerable<Quota> source){
             var all=source.ToList();
+            // Older custom sources can also be named Muse. Prefer a current
+            // app reading here without altering what the user chose to share.
+            var now=DateTime.UtcNow;
+            if(all.Any(q=>q.LocalMeter && q.Fresh(now)))
+                all.RemoveAll(q=>q.Provider=="Muse" && !q.LocalMeter);
             var aliases=all.Where(q=>SharedFamily(q) && PeriodOf(q)!="").ToList();
             if(aliases.Count<2)return all;
-            var now=DateTime.UtcNow;
             foreach(var period in aliases.GroupBy(PeriodOf)){
                 var ordered=period.OrderByDescending(q=>Current(q,true,now)).ThenByDescending(q=>q.Utc)
                     .ThenBy(q=>ModelOf(q)==Allowance.JointClaudeScope?0:ModelOf(q)=="Fable"?1:2).ToList();
@@ -129,19 +133,19 @@ namespace UsageSessions
         // Insert one personal-only column after Claude. Logical provider indexes
         // stay the same, including paging, member headers and existing filters.
         int CreditAfter{get{
-            int i=Sources.IndexOf("Claude Code")-Page*6;
-            return Matrix && i>=0 && i<6?i:-1;
+            int i=Sources.IndexOf("Claude Code")-Page*ColumnsPerPage;
+            return Matrix && i>=0 && i<ColumnsPerPage?i:-1;
         }}
-        int CreditWidth{get{return CreditAfter<0?0:Math.Max(104,Math.Min(164,(rosterWidth-memberWidth)*16/100));}}
+        int CreditWidth{get{return CreditAfter<0?0:Math.Max(104,Math.Min(164,(rosterWidth-memberWidth)*14/100));}}
         int CreditLeft{get{return Step(CreditAfter+1)-CreditWidth;}}
         bool CreditColumnHit(int x){return CreditWidth>0 && x>=CreditLeft && x<CreditLeft+CreditWidth;}
         int ColumnEnd(int i){return Step(i+1)-(i==CreditAfter?CreditWidth:0);}
         int ColumnStep(int i){
             int available=rosterWidth-memberWidth-CreditWidth;
             int total=0,before=0;
-            for(int j=0;j<6;j++){
+            for(int j=0;j<ColumnsPerPage;j++){
                 string ai=LabelFor(j);
-                int weight=ai=="Claude Code"?124:ai=="Antigravity"?110:100;
+                int weight=ai=="Claude Code"?124:ai=="Antigravity" || ai=="Muse" || ai=="Codex"?110:ai=="Grok" || ai=="Kimi"?92:100;
                 if(j<i)before+=weight;
                 total+=weight;
             }

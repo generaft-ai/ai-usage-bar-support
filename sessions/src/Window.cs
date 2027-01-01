@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.3.0")]
-[assembly: AssemblyFileVersion("1.4.3.0")]
-[assembly: AssemblyInformationalVersion("1.4.3")]
+[assembly: AssemblyVersion("1.4.4.0")]
+[assembly: AssemblyFileVersion("1.4.4.0")]
+[assembly: AssemblyInformationalVersion("1.4.4")]
 namespace UsageSessions
 {
     internal static class Program
@@ -196,7 +196,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.3  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.4  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -220,7 +220,7 @@ namespace UsageSessions
             foreach(var box in new[]{provider,state,scope})
             {
                 box.DropDownStyle=ComboBoxStyle.DropDownList; box.IntegralHeight=true;
-                box.SelectedIndexChanged+=(s,e)=>{if(updating)return; if(box==provider && box.SelectedIndex>0)team.Page=(box.SelectedIndex-1)/6;Filter();};
+                box.SelectedIndexChanged+=(s,e)=>{if(updating)return; if(box==provider && box.SelectedIndex>0)team.Page=team.PageFor(SelectedProvider,data);Filter();};
             }
             provider.AccessibleName="AI で絞り込む"; state.AccessibleName="稼働"; scope.AccessibleName="対象";
             provider.Items.Add("すべての AI");provider.Items.AddRange(Feeds.Sources);provider.SelectedIndex=0;
@@ -507,10 +507,10 @@ namespace UsageSessions
         void RefreshAll(){duetFeed.Tick(true);if(!loading)MailRelay.Local.Tick(data,true);RefreshMembers();links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal);Scan();}
         void Configure()
         {
-            using(var f=new Connections(links.All.Select(x=>x.Name).ToArray(),links.All.Select(x=>x.Enabled).ToArray(),links.All.Select(x=>x.Status).ToArray(),OnQuota,mask.Checked))
+            using(var f=new Connections(links.All.Select(x=>x.Name).ToArray(),links.All.Select(x=>x.Enabled).ToArray(),links.All.Select(x=>x.Status).ToArray(),OnQuota,mask.Checked,links.MuseSource))
             {
                 if(Inside.Show(f,this)!=DialogResult.OK)return;
-                try{links.Set(f.Selected,f.CodexLive);RefreshAll();}
+                try{links.Set(f.Selected,f.CodexLive,f.MuseEnabled);RefreshAll();}
                 catch{Inside.Say(this,"設定を保存できません。保存先のアクセス権を確認してください。");}
             }
         }
@@ -524,7 +524,7 @@ namespace UsageSessions
             var old=loading?prefs.Provider:SelectedProvider;
             if(pendingProvider!=null && (pendingProvider=="" || result.Providers.Contains(pendingProvider)))
             {
-                old=pendingProvider;team.Page=Math.Max(0,result.Providers.IndexOf(old)/6);
+                old=pendingProvider;team.Page=team.PageFor(old,result);
                 pendingProvider=null;
             }
             updating=true;data=result;
@@ -534,7 +534,7 @@ namespace UsageSessions
                 finally{provider.EndUpdate();}
             }
             provider.SelectedIndex=1+data.Providers.IndexOf(old);
-            if(loading && provider.SelectedIndex>0)team.Page=(provider.SelectedIndex-1)/6;
+            if(loading && provider.SelectedIndex>0)team.Page=team.PageFor(old,result);
             loading=false; updating=false;
             var nowUtc=DateTime.UtcNow;
             var alert=watch.Step(data,Desk.Current,nowUtc);
@@ -547,7 +547,7 @@ namespace UsageSessions
             SyncTeam();
             ApplyFilter(true);
             string tip="作業中 "+data.Rows.Count(x=>x.State=="作業中")+"   要確認 "+data.Rows.Count(x=>x.State=="要確認");
-            foreach(string source in Feeds.Sources)
+            foreach(string source in Feeds.QuotaSources)
             {
                 var q=data.Quotas.FirstOrDefault(x=>x.Provider==source);
                 if(q!=null)tip+="\n"+(source=="Claude Code"?"Claude":source)+" "+q.DisplayLabel+" "+q.Percent;
@@ -555,11 +555,11 @@ namespace UsageSessions
             if(tip.Length>63)
             {
                 var parts=new List<string>();
-                string[] tags={"Codex","Claude","Grok","Kimi","AG","Sakana"};
-                for(int i=0;i<tags.Length;i++)
+                foreach(string source in Feeds.QuotaSources)
                 {
-                    var q=data.Quotas.FirstOrDefault(x=>x.Provider==Feeds.Sources[i]);
-                    if(q!=null)parts.Add(tags[i]+q.Percent);
+                    var q=data.Quotas.FirstOrDefault(x=>x.Provider==source);
+                    string tag=source=="Claude Code"?"Claude":source=="Antigravity"?"AG":source;
+                    if(q!=null)parts.Add(tag+q.Percent);
                 }
                 tip=String.Join(" ",parts);
             }
@@ -567,7 +567,7 @@ namespace UsageSessions
             if(autoStatus!="")tip=autoStatus+"  ・  "+tip;
             tray.Text=tip.Length<=63?tip:tip.Substring(0,60)+"…";
             subtitle.Text=(data.Errors>0?"一部取得できません":"自動更新  "+data.Loaded.ToString("HH:mm:ss"))+(autoStatus==""?"":"   "+autoStatus);
-            tips.SetToolTip(subtitle,"作業は10秒ごと、連携した AI の残量は約10分ごとに確認します。"+(data.Errors>0?" 読み取れなかった記録 "+data.Errors+"件":""));
+            tips.SetToolTip(subtitle,"作業は10秒ごと、連携した AI の残量はサービスごとに確認します。Codex は約2分、Muse は約4分ごとです。"+(data.Errors>0?" 読み取れなかった記録 "+data.Errors+"件":""));
         }
         internal void Filter(){ApplyFilter(false);}
         void ApplyFilter(bool refreshData)

@@ -8,8 +8,8 @@ namespace UsageSessions {
  internal sealed class Corner:ShareForm {
     readonly Func<Snapshot> read;
     readonly Action<string> go;
-    readonly Label[] names=new Label[6], amounts=new Label[6], time=new Label[6];
-    readonly Panel[] tracks=new Panel[6], bars=new Panel[6];
+    readonly Label[] names=new Label[Feeds.QuotaSources.Length], amounts=new Label[Feeds.QuotaSources.Length], time=new Label[Feeds.QuotaSources.Length];
+    readonly Panel[] tracks=new Panel[Feeds.QuotaSources.Length], bars=new Panel[Feeds.QuotaSources.Length];
     readonly Timer timer=new Timer{Interval=4000};
     readonly Label counts,cost;
     readonly bool hidden;
@@ -23,10 +23,10 @@ namespace UsageSessions {
         L("AI Usage Bar",18,10,215,36,Heading);
         var pin=Add(new CheckBox{Text="常に手前",Checked=TopMost},298,14,110,30);
         pin.CheckedChanged+=delegate{TopMost=pin.Checked;try{Desk.Change(s=>s.Pin=TopMost);}catch{Warn("最前面の設定を保存できませんでした。");}};
-        L("利用枠の最小残量　／　最近の消費ペースによる目安",19,49,395,24);
-        for(int i=0;i<6;i++){
-            int y=80+i*41;
-            names[i]=L(Feeds.Sources[i],19,y,116,30,Strong);
+        L("利用枠の最小残量　／　枯渇の目安、Muse はリセット予定",19,49,395,24);
+        for(int i=0;i<Feeds.QuotaSources.Length;i++){
+            int y=78+i*(321-78)/Feeds.QuotaSources.Length;
+            names[i]=L(Feeds.QuotaSources[i],19,y,116,30,Strong);
             tracks[i]=Add(new Panel{BackColor=Line},135,y+12,80,8);
             bars[i]=new Panel{BackColor=Teal,Height=D(8)};
             tracks[i].Controls.Add(bars[i]);
@@ -48,12 +48,16 @@ namespace UsageSessions {
     void RefreshRows(){
         var s=read();
         if(!hidden && due<=DateTime.Now){due=DateTime.Now.AddMinutes(1);string paid,forecast;FinancePlus.Summary(out paid,out forecast);cost.Text="今月の支払済み　"+paid+"\n翌月の目安　　　"+forecast;}
-        for(int i=0;i<6;i++){
-            var q=s.Quotas.Where(x=>x.Provider==Feeds.Sources[i]&&x.Fresh(DateTime.UtcNow)).OrderBy(x=>x.Remaining).FirstOrDefault();
+        var now=DateTime.UtcNow;
+        var quotas=TeamGrid.DisplayMeters(s.Quotas.Where(x=>x.Fresh(now)));
+        for(int i=0;i<Feeds.QuotaSources.Length;i++){
+            var q=quotas.Where(x=>x.Provider==Feeds.QuotaSources[i]).OrderBy(x=>x.Remaining).FirstOrDefault();
             bars[i].Width=q==null?0:(int)Math.Round(tracks[i].Width*q.Remaining/100.0);
             bars[i].BackColor=q!=null && q.Remaining<=Desk.Current.Threshold?Color.FromArgb(190,54,44):q!=null && (q.Remaining<=35 || watch!=null && watch.Risks.Contains(q.Provider))?Color.FromArgb(202,135,23):Teal;
             amounts[i].Text=q==null?"—":q.Percent;
-            time[i].Text=q==null?"取得待ち":Desk.Estimate(q);
+            if(q!=null && q.LocalMeter)
+                time[i].Text=(TeamGrid.PreviousMuse(q)?"前回値  ":"")+"リセット "+TeamGrid.ResetStamp(q);
+            else time[i].Text=q==null?"取得待ち":Desk.Estimate(q);
         }
         counts.Text="作業中 "+s.Rows.Count(r=>r.State=="作業中")+"　要確認 "+s.Rows.Count(r=>r.State=="要確認")+"　完了 "+s.Rows.Count(r=>r.State=="完了")+
             "\n承認・入力待ち "+s.Rows.Count(Watch.NeedsInput)+"　異常候補 "+(watch==null?"—":watch.Anomalies.Count.ToString());
@@ -212,7 +216,7 @@ namespace UsageSessions {
         read=source;
         L("すべての利用枠",20,10,290,38,Heading);
         L("15分以上で3回以上の観測から予測します。手入力や更新時刻が不明の画面値などを除きます。",20,52,989,29);
-        meters=Table("残量と予測",20,90,990,423,new[]{"AI","利用枠","残量","枯渇の目安","更新予定","観測"},new[]{140,0,97,172,141,141});
+        meters=Table("残量と予測",20,90,990,423,new[]{"AI","利用枠","残量","枯渇の目安","リセット・更新予定","観測"},new[]{140,0,97,172,141,141});
         meters.ShowCellToolTips=true;
         CancelButton=B("閉じる",874,534,136,Close);
         LoadRows();timer.Tick+=delegate{if(Enabled)LoadRows();};timer.Start();
@@ -220,11 +224,14 @@ namespace UsageSessions {
     void LoadRows(){
         int top=meters.FirstDisplayedScrollingRowIndex;
         var s=read();meters.Rows.Clear();
-        foreach(var p in s.Providers){
+        foreach(var p in s.QuotaProviders){
             var qs=TeamGrid.DisplayMeters(s.Quotas.Where(q=>q.Provider==p && q.Fresh(DateTime.UtcNow)));
             if(qs.Count==0)meters.Rows.Add(p,"連携待ち","—","—","—","—");
             foreach(var q in qs){
-                int n=meters.Rows.Add(p,TeamGrid.ReportScope(q),q.Percent,Desk.Estimate(q),q.ResetUtc==DateTime.MinValue?"—":q.ResetUtc.ToLocalTime().ToString("M/d HH:mm"),q.Utc.ToLocalTime().ToString("M/d HH:mm"));
+                string scope=TeamGrid.ReportScope(q);
+                if(q.LocalMeter)scope=(TeamGrid.PreviousMuse(q)?"前回 ":"")+scope+"  "+TeamGrid.TokenBalance(q);
+                string reset=q.LocalMeter || q.ResetUtc!=DateTime.MinValue?TeamGrid.ResetStamp(q):"—";
+                int n=meters.Rows.Add(p,scope,q.Percent,Desk.Estimate(q),reset,q.Utc.ToLocalTime().ToString("M/d HH:mm"));
                 meters.Rows[n].Cells[1].ToolTipText=q.Info;
             }
             if(p=="Claude Code" && s.ShowDuet){

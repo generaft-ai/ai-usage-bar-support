@@ -29,6 +29,8 @@ namespace UsageSessions
             data.Rows.Add(new Row{Id="hidden-id",Provider="Kimi",Title="private title",Utc=now});
             data.Quotas.Add(new Quota{Provider="Kimi",Label="internal data",Detail="private info",Remaining=42,Utc=now});
             data.Quotas.Add(new Quota{Provider="Grok",Label="other",Detail="other data",Remaining=15,Utc=now});
+            data.Quotas.Add(new Quota{Provider="Muse",Label="週間枠",Detail="Muse",Remaining=65,Utc=now});
+            Check(!AccountData.Select(data,new AutoLink{Providers=new[]{"Muse"},Quotas=true},cache).Any());
             var link=new AutoLink{Providers=new[]{"Kimi"},Plans=true};
             var plan=AccountData.Select(data,link,cache).Single();
             Check(plan.Text.Contains("Membership Plan") && !plan.Text.Contains("320") && AccountData.Parse(plan).PaidDay=="");
