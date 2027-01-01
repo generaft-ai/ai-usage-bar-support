@@ -48,7 +48,8 @@ namespace UsageSessions
             Check(DuetPage.Matches("",a,a));
             var link=new DuetLink{Cli=DuetStore.Hash(a+"\norg"),Principal=DuetStore.Hash(a)};
             bool web;
-            Check(DuetOwner.MayRead(link,a+"\norg",out web) && !web);
+            Check(DuetOwner.MayRead(link,a+"\norg",out web) && web);
+            Check(DuetOwner.MayRead(new DuetLink{Cli="",Principal=link.Principal},"",out web) && web);
             Check(!DuetOwner.MayRead(link,b+"\norg",out web) && !web);
             Check(!DuetOwner.MayRead(link,a+"\nchanged",out web) && !web);
             Check(DuetOwner.MayRead(link,"",out web) && web);

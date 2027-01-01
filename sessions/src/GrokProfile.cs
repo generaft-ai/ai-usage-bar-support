@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace UsageSessions
@@ -82,7 +83,7 @@ namespace UsageSessions
                 object reported=Feeds.Get(data,"period");
                 string period=reported as string;
                 if((reported!=null && period==null) || Feeds.Get(data,"partialFailure")!=null)return empty;
-                string caption=period=="weekly"?"週間":period=="monthly"?"月間":period==null?"契約枠":"";
+                string caption=period=="weekly"?"週間":period=="monthly"?"月間":period=="daily"?"日間":period==null?"契約枠":"";
                 if(caption=="")return empty;
                 double used=Feeds.Number(Feeds.Get(data,"usedPercent"));
                 if(used<0 || used>100)return empty;
@@ -91,9 +92,11 @@ namespace UsageSessions
                 if(stamp!=null){
                     DateTimeOffset when;
                     string iso=stamp as string;
-                    if(iso==null || (!iso.EndsWith("Z",StringComparison.Ordinal) && !iso.EndsWith("+00:00",StringComparison.Ordinal)) ||
-                        !DateTimeOffset.TryParseExact(iso,new[]{"yyyy-MM-dd'T'HH:mm:ssK","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"},
-                        CultureInfo.InvariantCulture,DateTimeStyles.None,out when) || when.Offset!=TimeSpan.Zero || when.UtcDateTime<=now)return empty;
+                    // Convert explicit offsets on the wire, never the PC's assumed zone.
+                    if(iso==null || !Regex.IsMatch(iso,@"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})\z"))return empty;
+                    iso=Regex.Replace(iso,@"(\.[0-9]{7})[0-9]+","$1");
+                    if(!DateTimeOffset.TryParseExact(iso,new[]{"yyyy-MM-dd'T'HH:mm:ssK","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"},
+                        CultureInfo.InvariantCulture,DateTimeStyles.None,out when) || when.UtcDateTime<=now)return empty;
                     reset=when.UtcDateTime;
                 }
                 status="Grok の利用枠を取得しました";

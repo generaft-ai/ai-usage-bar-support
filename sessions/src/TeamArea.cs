@@ -85,7 +85,6 @@ namespace UsageSessions
             if(duetFeed.Store.Failed || accounts.Failed){
                 Inside.Say(this,"連携設定を読み取れません。元の Windows ユーザーと保存先を確認してください。","Claude Duet");return;
             }
-            duetFeed.Editing(slot);
             bool update=false;
             try{
                 using(var page=new DuetPage(duetFeed,slot)){

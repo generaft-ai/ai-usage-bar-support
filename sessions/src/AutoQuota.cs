@@ -43,7 +43,7 @@ namespace UsageSessions
         {
             internal readonly string Name;
             readonly object gate=new object();
-            bool enabled,busy;
+            bool enabled,busy,codexMismatch;
             int generation;
             DateTime next,started;
             int keyVersion;
@@ -85,7 +85,7 @@ namespace UsageSessions
             {
                 lock(gate)
                 {
-                    if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
+                    if(active!=enabled){enabled=active;codexMismatch=false;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
                 }
             }
             // Display the verified sign-in reading immediately. Discard results
@@ -118,7 +118,7 @@ namespace UsageSessions
                     {
                         status=Allowance.Login;next=DateTime.MinValue;current.Clear();return;
                     }
-                    if((Name=="Codex" || Name=="Muse") && current.Any(q=>!q.Fresh(now)))next=DateTime.MinValue;
+                    if(current.Any(q=>!q.Fresh(now)))next=DateTime.MinValue;
                     if(!force && now<next && next-now<=TimeSpan.FromMinutes(10))return;
                     if(Name!="Muse" && now>=started && now-started<TimeSpan.FromSeconds(Name=="Sakana"?4:25) && status!=Allowance.Trust && status!=Allowance.Login)return;
                     started=now;busy=true;id=generation;
@@ -140,6 +140,10 @@ namespace UsageSessions
                             if(Name=="Sakana"){
                                 if(items.Count>0)previous=new List<Quota>(items);
                                 else if(SakanaLink.Registered || msg.StartsWith("複数"))previous.Clear();
+                            }
+                            if(Name=="Codex"){
+                                if(msg==Allowance.Login || msg==CodexProfile.NeedsLogin)codexMismatch=true;
+                                else if(items.Count>0)codexMismatch=false;
                             }
                             current=items;
                             status=items.Count>0 && Name!="Sakana"?"自動取得済み  "+DateTime.Now.ToString("HH:mm")+"  ・  "+items.Count+" 枠":msg;
@@ -188,6 +192,9 @@ namespace UsageSessions
                     if(Name=="Codex" && (!enabled || current.Any(q=>q.Utc<now.AddMinutes(-3))))return new List<Quota>();
                     return current.Where(x=>x.Utc>now.AddSeconds(Name=="Sakana"?(SakanaLink.Registered?-110:-70):-960) && x.Utc<=now.AddMinutes(1) && x.Fresh(now)).ToList();
                 }
+            }
+            internal void ApplyCodex(Snapshot target){
+                lock(gate)MergeCodex(target,Values(),codexMismatch);
             }
             internal List<Quota> LastConsole(){
                 lock(gate){
@@ -240,8 +247,14 @@ namespace UsageSessions
         }
         // The live pair is one snapshot of the active account. Never backfill an
         // absent window with a different account's local or expired history.
-        internal static void MergeCodex(Snapshot data,List<Quota> live)
+        internal static void MergeCodex(Snapshot data,List<Quota> live,bool accountChanged=false)
         {
+            if(accountChanged){
+                // A confirmed sign-out or account switch invalidates local
+                // history as a fallback until a verified reading arrives.
+                data.Quotas.RemoveAll(q=>q.Provider=="Codex" && q.Detail!="JSON" && q.Detail!="手動入力");
+                return;
+            }
             if(live.Count==0)return;
             data.Quotas.RemoveAll(q=>q.Provider=="Codex" &&
                 (q.DisplayLabel=="週間枠" || q.DisplayLabel=="5時間枠" || q.Label=="primary" || q.Label=="secondary"));
@@ -256,7 +269,7 @@ namespace UsageSessions
         }
         internal void Merge(Snapshot data)
         {
-            MergeCodex(data,codex.Values());
+            codex.ApplyCodex(data);
             MergeMuse(data,MuseSource.Values());
             var added=new List<Row>();
             foreach(var scan in new Func<List<Row>>[]{Kimi.Scan,Antigravity.Scan,SakanaSessions.Scan})

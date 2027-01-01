@@ -10,7 +10,7 @@ namespace UsageSessions
 {
     // A single site, a single dedicated user-data folder. WebView2 owns authentication.
     // No browser or CLI credentials, network responses or web storage are inspected.
-    internal sealed class DuetSite : IDisposable
+    internal sealed class DuetSite : IDuetReader
     {
         internal const string Usage="https://claude.ai/settings/usage";
         internal const string Account="https://claude.ai/settings/account";
@@ -172,7 +172,9 @@ namespace UsageSessions
             if(before!=sequence || !UsageAddress(Address) || Blocked || LoginNeeded)return null;
             return DuetCard.Parse(raw,DateTime.UtcNow);
         }
-        internal async Task<DuetCredits> Fetch(string path,string expected=""){
+        string IDuetReader.Failure {get{return LoginNeeded?"再ログインが必要です":Blocked?"接続を確認してください":
+            OwnerUnconfirmed?"Duet のアカウントを確認してください":"Duet の表示を確認してください";}}
+        public async Task<DuetCredits> Fetch(string path,string expected=""){
             await Open(path);
             for(int i=0;i<25 && !Closed && !LoginNeeded && !Blocked;i++){
                 await Task.Delay(640);
@@ -187,7 +189,10 @@ namespace UsageSessions
                     await Task.Delay(450);
                     if(Closed || LoginNeeded || Blocked)return null;
                     var email=await Principal();
-                    if(email=="")continue;
+                    if(email==""){
+                        if(step==11 && Address==StartPage && InAccount)GoSettings();
+                        continue;
+                    }
                     if(!InAccount || !DuetOwner.SameWeb(expected,email))return null;
                     OwnerUnconfirmed=false;
                     return d;

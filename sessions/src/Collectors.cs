@@ -37,6 +37,7 @@ namespace UsageSessions
             public bool Child, Running;
             public long Size;
             public DateTime Stamp;
+            public string LimitGroup;
             public List<Quota> Quotas;
         }
 
@@ -62,7 +63,7 @@ namespace UsageSessions
                 var rows = new Dictionary<string, Row>(IgnoreCase);
                 var children = new HashSet<string>(IgnoreCase);
                 var live = new HashSet<string>(IgnoreCase);
-                var quotas = new Dictionary<string, Quota>(IgnoreCase);
+                var samples = new Dictionary<string, Entry>(IgnoreCase);
                 DateTime now = DateTime.UtcNow;
                 foreach (Entry e in ReadCodex(codex, next).Concat(ReadClaude(claude, next)).Concat(ReadGrok(grok, next)))
                 {
@@ -72,19 +73,22 @@ namespace UsageSessions
                     if (!rows.TryGetValue(key, out prev) || prev.Utc <= r.Utc) rows[key] = r;
                     if (e.Child) children.Add(key);
                     if (e.Running) live.Add(key);
-                    if (e.Quotas == null) continue;
-                    foreach (Quota q in e.Quotas)
-                    {
-                        string k = q.Provider + "/" + q.Label;
-                        Quota before;
-                        if (!quotas.TryGetValue(k, out before) || before.Utc < q.Utc) quotas[k] = q;
-                    }
+                    // CodexTail returns one event. Select a whole event per limit_id,
+                    // never a five-hour window from a different session or sign-in.
+                    if (e.Quotas == null || e.Quotas.Count == 0) continue;
+                    var stamp = e.Quotas[0].Utc;
+                    if (stamp > now.AddMinutes(2)) continue;
+                    string group = r.Provider + "/" + e.LimitGroup;
+                    Entry before;
+                    if (!samples.TryGetValue(group, out before) || before.Quotas[0].Utc < stamp ||
+                        (before.Quotas[0].Utc == stamp && IgnoreCase.Compare(before.Item.Id, r.Id) < 0)) samples[group] = e;
                 }
                 Cache = next;
                 Children = children;
                 Live = live;
-                Limits = quotas.Values.Where(q => q.Utc <= now.AddMinutes(2) && q.Utc > now.AddDays(-1) &&
-                    (q.ResetUtc == DateTime.MinValue ? q.Utc > now.AddMinutes(-15) : q.ResetUtc > now)).ToList();
+                Limits = samples.Values.SelectMany(e=>e.Quotas).Where(q => q.Utc > now.AddDays(-1) &&
+                    (q.ResetUtc == DateTime.MinValue ? q.Utc > now.AddMinutes(-15) : q.ResetUtc > now))
+                    .GroupBy(q=>q.Label,IgnoreCase).Select(g=>g.First()).ToList();
                 return rows.Values.Select(r => {
                     Row copy = Copy(r);
                     if ((copy.State == "作業中" || copy.State == "要確認") && copy.Detail.StartsWith("履歴") &&
@@ -340,7 +344,7 @@ namespace UsageSessions
                 string name;
                 if (titles.TryGetValue(id,out name) && name!="") r.Title=name;
                 seen.Add(id);
-                yield return new Entry { Item=r, Child=m!=null && m.Child, Quotas=e.Quotas };
+                yield return new Entry { Item=r, Child=m!=null && m.Child, LimitGroup=e.LimitGroup, Quotas=e.Quotas };
             }
             foreach (var pair in meta) if (pair.Value!=null && !seen.Contains(pair.Key)) yield return pair.Value;
         }
@@ -369,13 +373,14 @@ namespace UsageSessions
                     if (limits!=null)
                     {
                         string limit=Short(Str(limits,"limit_id"));
+                        e.LimitGroup=IgnoreCase.Equals(limit,"codex")?"":limit;
                         foreach (string k in new[]{"primary","secondary"})
                         {
                             Map window=Get(limits,k) as Map;
                             double used=Num(window,"used_percent"), mins=Num(window,"window_minutes");
                             if (!(used>=0 && used<=100)) continue;
                             string label=mins>0 ? mins%1440==0 ? (mins/1440)+"日" : mins%60==0 ? (mins/60)+"時間" : mins+"分" : k;
-                            e.Quotas.Add(new Quota { Provider=Codex, Label=(limit!="" && limit!="codex" ? limit+" " : "")+label,
+                            e.Quotas.Add(new Quota { Provider=Codex, Label=(e.LimitGroup!="" ? e.LimitGroup+" " : "")+label,
                                 Remaining=100-used, ResetUtc=Unix(Num(window,"resets_at")), Utc=stamp, Detail="Codex のローカル履歴に記録された利用枠" });
                         }
                     }

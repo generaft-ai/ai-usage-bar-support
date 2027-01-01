@@ -40,12 +40,16 @@ namespace UsageSessions
 
         static string ResetString(string row)
         {
-            var m=Regex.Match(row,@"\bResets:?\s+((?:[A-Za-z]{3,9}\s+\d{1,2},?\s+)?\d{1,2}(?::\d\d)?(?:[ap]m)?(?:\s+\([A-Za-z_]+/[A-Za-z_]+\))?)",RegexOptions.IgnoreCase);
+            var m=Regex.Match(row,@"\AResets:?\s+((?:[A-Za-z]{3,9}\s+\d{1,2},?\s+)?\d{1,2}(?::\d\d)?(?:[ap]m)?(?:\s+\([A-Za-z_]+(?:/[A-Za-z_]+)?\))?)\z",RegexOptions.IgnoreCase);
             return m.Success?" ・ リセット "+m.Groups[1].Value:"";
         }
         // Use a countdown only when the CLI spells out a known time zone. Other
         // locales/DST-sensitive zones keep their original label without a guess.
         internal static DateTime ClaudeReset(string row,DateTime now)
+        {
+            return CalendarReset(row,now,TimeSpan.FromHours(169));
+        }
+        static DateTime CalendarReset(string row,DateTime now,TimeSpan maximum)
         {
             var m=Regex.Match(row??"",@"(?i)^Resets:?\s+(?:([A-Za-z]{3,9})\s+([0-9]{1,2}),?\s+)?([0-9]{1,2})(?::([0-9]{2}))?(am|pm)?\s+\((Asia/Tokyo|UTC|Etc/UTC)\)$");
             if(!m.Success)return DateTime.MinValue;
@@ -71,9 +75,41 @@ namespace UsageSessions
                 if(!DateTime.TryParseExact(y.ToString(CultureInfo.InvariantCulture)+" "+m.Groups[1].Value+" "+m.Groups[2].Value,
                     new[]{"yyyy MMM d","yyyy MMMM d"},CultureInfo.InvariantCulture,DateTimeStyles.None,out day))continue;
                 var reset=DateTime.SpecifyKind(day.AddHours(hour).AddMinutes(minutes),DateTimeKind.Utc);
-                if(reset>local && reset-local<=TimeSpan.FromHours(169))return reset.AddHours(-offset);
+                if(reset>local && reset-local<=maximum)return reset.AddHours(-offset);
             }
             return DateTime.MinValue;
+        }
+        // Grok /usage and Kimi Code can give a countdown, a zoned time,
+        // or no reset at all. Interpret just the current meter's own suffix.
+        // An unlabeled clock or a date without a time zone is never a UTC instant.
+        internal static DateTime WindowReset(string row,DateTime now,string label)
+        {
+            if(String.IsNullOrWhiteSpace(row) || row.Length>128)return DateTime.MinValue;
+            row=row.Trim(' ','\t','·','•','|','│');
+            if(row.StartsWith("(") && row.EndsWith(")"))row=row.Substring(1,row.Length-2).Trim();
+            var maximum=TimeSpan.FromHours(label=="5時間"?6:label=="日間"?25:label=="週間" || label=="7日"?169:745);
+            const RegexOptions flags=RegexOptions.IgnoreCase|RegexOptions.CultureInvariant;
+            bool chinese=row.EndsWith("后重置",StringComparison.Ordinal);
+            var interval=chinese?row.Substring(0,row.Length-3).TrimEnd():Regex.Replace(row,@"\Aresets?:?\s+in\s+","",flags);
+            var duration=Regex.Match(interval,@"\A"+
+                @"(?:([0-9]{1,2})\s*(?:days?|d|天)\s*)?(?:([0-9]{1,3})\s*(?:hours?|h|小时)\s*)?"+
+                @"(?:([0-9]{1,4})\s*(?:minutes?|mins?|m|分钟)\s*)?(?:([0-9]{1,4})\s*(?:seconds?|secs?|s|秒)\s*)?\z",flags);
+            if(interval!=row && duration.Success){
+                var part=duration.Groups;
+                Func<int,int> value=i=>part[i].Success?Int32.Parse(part[i].Value,CultureInfo.InvariantCulture):0;
+                int d=value(1),h=value(2),m=value(3),s=value(4);
+                if((part[1].Success && h>=24) || ((part[1].Success || part[2].Success) && m>=60) ||
+                    ((part[1].Success || part[2].Success || part[3].Success) && s>=60))return DateTime.MinValue;
+                var span=new TimeSpan(d,h,m,s);
+                return span>TimeSpan.Zero && span<=maximum?now.Add(span):DateTime.MinValue;
+            }
+            var stamp=Regex.Match(row,@"\A(?:resets?:?\s+(?:at\s+)?|重置时间[:：]\s*)([0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,7})?)?(?:Z|[+-][0-9]{2}:[0-9]{2}))\z",flags);
+            DateTimeOffset when;
+            if(stamp.Success && DateTimeOffset.TryParseExact(stamp.Groups[1].Value.Replace(' ','T'),
+                new[]{"yyyy-MM-dd'T'HH:mmK","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"},CultureInfo.InvariantCulture,DateTimeStyles.None,out when))
+                return when.UtcDateTime>now && when.UtcDateTime-now<=maximum?when.UtcDateTime:DateTime.MinValue;
+            var calendar=CalendarReset(row,now,maximum);
+            return calendar>now && calendar-now<=maximum?calendar:DateTime.MinValue;
         }
         static string Plain(string s)
         {
@@ -148,11 +184,12 @@ namespace UsageSessions
                 if(!Double.TryParse(pct.Groups[1].Value,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out use) || use<0 || use>100) continue;
                 if(list.Any(x=>String.Equals(x.Label,label,StringComparison.OrdinalIgnoreCase)))continue;
                 string resetLine=meter+1<lines.Length?lines[meter+1]:"";
-                string reset=ResetString(resetLine);
                 bool left=claude && !String.Equals(pct.Groups[2].Value,"used",StringComparison.OrdinalIgnoreCase);
                 DateTime stamp=DateTime.UtcNow;
+                var when=claude?ClaudeReset(resetLine,stamp):WindowReset(resetLine,stamp,label);
+                string reset=(claude || when==DateTime.MinValue)?ResetString(resetLine):"";
                 list.Add(new Quota{Provider=claude?"Claude Code":"Grok",Label=label,Remaining=left?use:100-use,
-                    Utc=stamp,ResetUtc=claude?ClaudeReset(resetLine,stamp):DateTime.MinValue,Detail=(claude?"Claude Code":"Grok Build")+" /usage の表示値から計算"+reset});
+                    Utc=stamp,ResetUtc=when,Detail=(claude?"Claude Code":"Grok Build")+" /usage の表示値から計算"+reset});
             }
             return list;
         }

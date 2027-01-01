@@ -17,6 +17,7 @@ namespace UsageSessions
         readonly Button submit,start,unlink,back;
         readonly Label status,info,siteLabel;
         readonly Timer timer=new Timer{Interval=1000};
+        Label detail;
         DuetLink stage;
         DuetSite site;
         bool closed,busy,checking,autoMoved;
@@ -35,27 +36,33 @@ namespace UsageSessions
             back=B("戻る",548,600,100,()=>{DialogResult=DialogResult.Cancel;});
             submit=B("今すぐ更新",658,600,190,Submit,true);
             CancelButton=back;
-            timer.Tick+=delegate{Inspect();};
+            timer.Tick+=delegate{if(detail!=null)UpdateReading();else Inspect();};
             Shown+=delegate{if(saved==null)Begin();else Summary();};
             FormClosing+=delegate{Stop();};
         }
         void Summary(){
-            var row=feed.View().First(c=>c.Slot==slot);
+            detail=new Label{Dock=DockStyle.Fill,Font=Strong,TextAlign=ContentAlignment.MiddleCenter,ForeColor=Ink};
+            surface.Controls.Add(detail);
+            UpdateReading();timer.Start();
+        }
+        void UpdateReading(){
+            var row=feed.View().FirstOrDefault(c=>c.Slot==slot);
+            if(row==null || closed)return;
             var d=row.Value;
             status.Text=row.Status;
             info.Text="この行の専用接続です。Claude アプリを閉じても、Sessions の起動中は約5分ごとに確認します。";
-            var title=d==null?"残高を確認できません":(d.Previous?"前回の記録   ":"確認時刻   ")+d.Seen.ToLocalTime().ToString("M/d HH:mm");
+            var title=d==null?"残高を確認できません":(d.Previous?"前回の記録   ":"確認時刻   ")+d.Seen.ToLocalTime().ToString("M/d HH:mm:ss");
             var body=d==null?"「今すぐ更新」で再確認できます。\nログインが切れたときやアカウントを変えたときは「再ログイン」を押してください。":
-                AmountLine("週間",d.Used,d.Limit,d.Reset)+"\n\n"+(d.DayLimit>0?AmountLine("24 時間",d.DayUsed,d.DayLimit,d.DayReset):"24 時間枠の表示なし");
-            surface.Controls.Add(new Label{Dock=DockStyle.Fill,Text=title+"\n\n"+body+"\n\n2つの期間は重なるため、合算しません。",Font=Strong,TextAlign=ContentAlignment.MiddleCenter,ForeColor=Ink});
+                AmountLine("週間",d.Used,d.Limit,d.Reset,d.Seen)+"\n\n"+(d.DayLimit>0?AmountLine("24 時間",d.DayUsed,d.DayLimit,d.DayReset,d.Seen):"24 時間枠の表示なし");
+            detail.Text=title+"\n\n"+body+"\n\n2つの期間は重なるため、合算しません。";
             siteLabel.Text="自分のホーム専用  ・  メンバーには共有しません";
             submit.Enabled=binding==saved.Binding;
         }
-        static string AmountLine(string period,decimal used,decimal limit,string reset){
-            return period+"    残り "+DuetCredits.Amount(limit-used)+"  /  "+DuetCredits.Amount(limit)+"       使用 "+DuetCredits.Amount(used)+"       "+reset+" 更新";
+        static string AmountLine(string period,decimal used,decimal limit,string reset,DateTime observed){
+            return period+"    残り "+DuetCredits.Amount(limit-used)+"  /  "+DuetCredits.Amount(limit)+"       使用 "+DuetCredits.Amount(used)+"       "+DuetHistory.ResetAt(reset,observed).ToLocalTime().ToString("M/d HH:mm")+" リセット予定";
         }
         void Drop(){
-            timer.Stop();
+            timer.Stop();detail=null;
             if(site!=null){site.Dispose();site=null;}
             if(stage!=null){feed.Store.Discard(stage);stage=null;}
         }
@@ -77,7 +84,9 @@ namespace UsageSessions
         async void Begin(){
             if(closed || busy || checking)return;
             busy=true;
+            feed.Editing(slot);
             try{
+                if(detail!=null)detail.Dispose();
                 Drop();surface.Enabled=true;surface.Controls.Clear();owner=email="";value=null;autoMoved=false;
                 start.Visible=unlink.Visible=false;submit.Text="使用量を開く";submit.Enabled=false;
                 status.Text="この行専用の Claude ログインを準備中です。";

@@ -19,6 +19,31 @@ namespace UsageSessions
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             File.WriteAllText(file,data,new UTF8Encoding(false));
         }
+        static void QuotaSamples(string root)
+        {
+            var now=DateTime.UtcNow.AddMinutes(-1);
+            string logs=Path.Combine(root,"snapshots","sessions");
+            Action<DateTime,string> sample=(at,windows)=>Write(Path.Combine(logs,"rollout-"+Guid.NewGuid()+".jsonl"),
+                "{\"type\":\"event_msg\",\"timestamp\":\""+at.ToString("o")+"\",\"payload\":{\"type\":\"token_count\",\"rate_limits\":{"+windows+"}}}\n");
+            const string shortWindow="\"primary\":{\"used_percent\":18,\"window_minutes\":300}";
+            const string weekly="\"secondary\":{\"used_percent\":67,\"window_minutes\":10080}";
+            sample(now.AddTicks(-1),shortWindow+","+weekly.Replace("67","19"));
+            sample(now,"\"limit_id\":\"codex\","+weekly);
+            sample(now.AddSeconds(-1),"\"limit_id\":\"codex-spark\","+shortWindow+","+weekly);
+            sample(now.AddHours(1),shortWindow);
+            var home=Path.Combine(root,"snapshots");
+            Collectors.ScanRoots(home,home,home);
+            var limits=Collectors.Quotas();
+            Check(limits.Count==3 && limits.Single(q=>q.Label=="7日").Remaining==33 &&
+                !limits.Any(q=>q.Label=="5時間") && limits.Count(q=>q.Label.StartsWith("codex-spark "))==2,
+                "the newest event replaces a different session's pair, not the other limit group");
+            sample(now,shortWindow);
+            Collectors.ScanRoots(home,home,home);
+            Check(Collectors.Quotas().Count==3,"equal timestamps in separate files are not one event");
+            sample(now.AddSeconds(1),shortWindow+","+weekly);
+            Collectors.ScanRoots(home,home,home);
+            Check(Collectors.Quotas().Count==4,"both windows in a single sample are retained");
+        }
         static void Main(string[] args)
         {
             if (args.Contains("--local-counts"))
@@ -85,6 +110,7 @@ namespace UsageSessions
                 Check(rows.Any(r=>r.Provider=="Grok" && r.State=="不明"),"stale");
                 Check(rows.Any(r=>r.Provider=="Codex" && r.State=="中断"),"refresh");
                 Check(Collectors.ScanRoots(root,root,root).Count==0 && Collectors.Quotas().Count==0,"cleared");
+                QuotaSamples(root);
                 Console.WriteLine("Collector fixtures passed");
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root,true); }

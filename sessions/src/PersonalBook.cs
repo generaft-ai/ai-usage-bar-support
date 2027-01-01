@@ -55,7 +55,7 @@ namespace UsageSessions
             if(Quotas.Count!=0 && copy.Quotas.Count==0)copy.Status="期限切れ";
             return copy;
         }
-        internal static PersonalReading Read(PersonalEntry e,DateTime now,bool pending=false,ProfileRun.ReadMuse readMuse=null){
+        internal static PersonalReading Read(PersonalEntry e,DateTime now,bool pending=false,ProfileRun.ReadMuse readMuse=null,ProfileRun.ReadLimits readLimits=null){
             var r=new PersonalReading{Slot=e.Slot,Name=e.Name,Provider=e.Provider,Kind=e.Kind,Status="確認中"};
             if(e.Kind=="manual"){
                 foreach(var f in e.Manual){
@@ -66,7 +66,7 @@ namespace UsageSessions
                 r.Status=r.Quotas.Count>0?"手入力":"期限切れ";
             }else if(!pending){
                 try{
-                    if(e.Kind=="login")return new ProfileRun(e,false).Fetch(readMuse);
+                    if(e.Kind=="login")return new ProfileRun(e,false).Fetch(readMuse,readLimits);
                     if(e.Kind=="sakana"){
                         string msg;
                         r.Quotas=SakanaUsage.Fetch(e.Key,out msg);
@@ -86,6 +86,7 @@ namespace UsageSessions
         static JavaScriptSerializer Codec(){return new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=10};}
         readonly string file;
         readonly ProfileRun.ReadMuse readMuse;
+        readonly ProfileRun.ReadLimits readLimits;
         readonly object gate=new object();
         List<PersonalEntry> items=new List<PersonalEntry>();
         readonly Dictionary<PersonalEntry,PersonalReading> latest=new Dictionary<PersonalEntry,PersonalReading>();
@@ -93,9 +94,9 @@ namespace UsageSessions
         readonly HashSet<PersonalEntry> pending=new HashSet<PersonalEntry>();
         internal bool Failed {get;private set;}
         internal PersonalBook():this(Path.Combine(Feeds.Root,"personal-usage-v1.bin")){}
-        internal PersonalBook(string location,ProfileRun.ReadMuse readMuse=null){
+        internal PersonalBook(string location,ProfileRun.ReadMuse readMuse=null,ProfileRun.ReadLimits readLimits=null){
             file=location;
-            this.readMuse=readMuse;
+            this.readMuse=readMuse;this.readLimits=readLimits;
             try{
                 var f=new FileInfo(file);
                 if(!f.Exists)return;
@@ -214,7 +215,7 @@ namespace UsageSessions
                     var added=Find(input.Slot,input.Provider);
                     latest[added]=input.Initial.At(DateTime.UtcNow);latest[added].Name=added.Name;added.Initial=null;
                     due[added]=added.MuseLogin?ObserveMuse(latest[added],null,DateTime.UtcNow):
-                        DateTime.UtcNow.AddSeconds(input.Initial.Quotas.Count>0?300:60);
+                        NextRead(latest[added],DateTime.UtcNow,input.Initial.Quotas.Count>0?300:60);
                 }
             }
         }
@@ -241,18 +242,23 @@ namespace UsageSessions
         internal PersonalReading MuseView(int slot,DateTime now){
             lock(gate){
                 var entry=Find(slot,"Muse");
-                if(entry==null || !entry.MuseLogin)return null;
-                PersonalReading r;
-                return latest.TryGetValue(entry,out r)?r.At(now):PersonalReading.Read(entry,now,true);
+                return entry==null || !entry.MuseLogin?null:Reading(entry,now);
+            }
+        }
+        PersonalReading Reading(PersonalEntry entry,DateTime now){
+            PersonalReading r;
+            return latest.TryGetValue(entry,out r)?r.At(now):PersonalReading.Read(entry,now,true);
+        }
+        internal PersonalReading View(int slot,string service,DateTime now){
+            lock(gate){
+                var entry=Find(slot,service);
+                return entry==null?null:Reading(entry,now);
             }
         }
         internal List<PersonalReading> View(DateTime now){
             lock(gate){
                 var result=new List<PersonalReading>();
-                foreach(var e in items){
-                    PersonalReading r;
-                    result.Add(latest.TryGetValue(e,out r)?r.At(now):PersonalReading.Read(e,now,true));
-                }
+                foreach(var e in items)result.Add(Reading(e,now));
                 return result;
             }
         }
@@ -268,6 +274,14 @@ namespace UsageSessions
             var next=now.AddSeconds(live?240:login?600:120);
             if(result.Quotas.Count>0 && result.Quotas[0].ResetUtc<next)next=result.Quotas[0].ResetUtc;
             return next;
+        }
+        // The normal interval is an upper bound. Recheck at the first
+        // reported reset even if another bucket still has time left.
+        internal static DateTime NextRead(PersonalReading r,DateTime now,int seconds){
+            var next=now.AddSeconds(seconds);
+            foreach(var q in r.Quotas)
+                if(q.ResetUtc!=DateTime.MinValue && q.ResetUtc<next)next=q.ResetUtc;
+            return next<now.AddSeconds(10)?now.AddSeconds(10):next;
         }
         // Independent bounded workers. Completion is accepted only for the same
         // saved entry. Removing or replacing a source invalidates an in-flight read.
@@ -285,7 +299,7 @@ namespace UsageSessions
                     if(!force && due.TryGetValue(e,out next) && next>now && next<now.AddMinutes(15))continue;
                     pending.Add(e);
                     ThreadPool.QueueUserWorkItem(delegate{
-                        var result=PersonalReading.Read(e,DateTime.UtcNow,false,readMuse);
+                        var result=PersonalReading.Read(e,DateTime.UtcNow,false,readMuse,readLimits);
                         lock(gate){
                             pending.Remove(e);
                             if(items.Contains(e)){
@@ -293,7 +307,7 @@ namespace UsageSessions
                                     PersonalReading previous;
                                     latest.TryGetValue(e,out previous);
                                     due[e]=ObserveMuse(result,previous,DateTime.UtcNow);
-                                }else due[e]=DateTime.UtcNow.AddSeconds(e.Kind=="login"?(result.Quotas.Count>0?300:180):
+                                }else due[e]=NextRead(result,DateTime.UtcNow,e.Kind=="login"?(result.Quotas.Count>0?300:180):
                                     e.Kind=="sakana"?(result.Quotas.Count>0?60:180):e.Kind=="json"?10:30);
                                 latest[e]=result;
                             }

@@ -13,7 +13,8 @@ namespace UsageSessions
     internal sealed class ProfilePage:ShareForm
     {
         readonly ComboBox ai,number;
-        readonly TextBox alias;
+        readonly TextBox alias,details;
+        readonly System.Windows.Forms.Timer meterTimer=new System.Windows.Forms.Timer{Interval=1000};
         readonly Label caption,state,note,code;
         readonly Button login,remove,more,open,cancel,rename;
         readonly PersonalBook book;
@@ -44,6 +45,10 @@ namespace UsageSessions
             state.BackColor=Color.FromArgb(243,245,253);
             code=L("",24,259,418,37,Strong);
             open=B("ログイン画面を開く",453,259,223,Open);
+            details=BodyBox("この番号の残量とリセット予定",24,179,652,116);
+            details.BackColor=state.BackColor;
+            details.Visible=false;
+            meterTimer.Tick+=delegate{UpdateReading();};
             note=L("",24,300,652,63);
             remove=B("登録を外す",24,394,112,Unlink);
             more=B("その他の方法",144,394,133,Other);
@@ -60,9 +65,27 @@ namespace UsageSessions
             FormClosing+=delegate{closing=true;if(run!=null)run.Cancelled=true;};
         }
         protected override void Dispose(bool disposing){
+            if(disposing)meterTimer.Dispose();
             closing=true;if(run!=null)run.Cancelled=true;base.Dispose(disposing);
         }
+        void StopReading(){
+            meterTimer.Stop();
+            details.Visible=false;details.Clear();
+            state.Visible=code.Visible=true;
+        }
+        void UpdateReading(){
+            if(closing || run!=null || IsDisposed)return;
+            var r=book.View(Slot,Service,DateTime.UtcNow);
+            string body=r==null?"この番号の登録がありません。":r.Status;
+            if(r!=null && r.Quotas.Count!=0){
+                body=String.Join("\r\n",r.Quotas.Select(q=>q.DisplayLabel+"　残り "+q.Percent+
+                    (q.ResetUtc==DateTime.MinValue?"　リセット日時の提供なし":"　リセット予定 "+q.ResetUtc.ToLocalTime().ToString("M/d HH:mm:ss"))+
+                    "　取得 "+q.Utc.ToLocalTime().ToString("M/d HH:mm:ss")));
+            }
+            if(details.Text!=body)details.Text=body;
+        }
         void LoadCell(){
+            StopReading();
             if(Slot<1 || Service=="")return;
             var old=book.Get(Slot,Service);
             bool known=Feeds.Sources.Contains(Service);
@@ -92,8 +115,13 @@ namespace UsageSessions
                 return;
             }
             if(old!=null){
-                var r=book.View(DateTime.UtcNow).FirstOrDefault(x=>x.Slot==Slot && x.Provider==Service);
-                if(r!=null)code.Text=r.Quotas.Count>0?"残り　"+String.Join("    ",r.Quotas.Select(x=>x.DisplayLabel+" "+x.Percent)):r.Status;
+                if(old.Kind=="login"){
+                    state.Visible=code.Visible=false;details.Visible=true;
+                    UpdateReading();meterTimer.Start();
+                }else{
+                    var r=book.View(Slot,Service,DateTime.UtcNow);
+                    if(r!=null)code.Text=r.Quotas.Count>0?"残り　"+String.Join("    ",r.Quotas.Select(x=>x.DisplayLabel+" "+x.Percent)):r.Status;
+                }
             }
             note.Text=Service=="Sakana"?"公式画面で API キーの発行を許可します。キーは有料の処理にも使えますが、本アプリでは残量の照会だけに使います。登録を外した後の無効化は Sakana Console で行います。":
                 "ブラウザーのログイン先をご確認ください。同じ契約を複数の行に登録しても、利用枠は増えません。各社の公式ツールがこの PC の専用フォルダーにログイン情報を保存します。";
@@ -146,6 +174,7 @@ namespace UsageSessions
             var item=new PersonalEntry{Slot=Slot,Name=Slot==1?"":alias.Text.Trim(),Provider=Service};
             try{run=new ProfileRun(item,true);}
             catch{Warn("専用の保存先を作れません。Windows のローカルフォルダーを確認してください。");return;}
+            StopReading();
             var current=run;
             ai.Enabled=number.Enabled=alias.Enabled=false;
             login.Enabled=false;remove.Visible=more.Visible=rename.Visible=false;
@@ -180,7 +209,7 @@ namespace UsageSessions
                             item.Initial=r;
                             if(Commit(item,false)){keep=committed;return;}
                         }
-                        LoadCell();
+                        LoadCell();StopReading();
                         caption.Text=Service+"  ・  "+Slot.ToString("00")+"    接続を確認してください";
                         state.Text=r.Quotas.Count>0?"新しい接続を保存できませんでした。":r.Status;
                         code.Text="登録内容は変更していません。";

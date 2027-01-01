@@ -11,6 +11,16 @@ namespace UsageSessions
             screen.Feed("untrusted \u001b]52;x;abc\u0007\u001b[2J\u001b[1;1HUsage limit\r\nWeekly limit (SuperGrok)\r\n\u001b[36m"+new string('█',15)+new string('░',15)+"  50%\u001b[0m\r\nResets: May 29, 00:00");
             var g=Allowance.Parse(false,screen.Text);
             Check(g.Count==1 && g[0].Remaining==50 && g[0].Label=="週間" && g[0].Detail.Contains("May 29, 00:00"),"Grok allowance");
+            var grok=Allowance.Parse(false,screen.Text.Replace("May 29, 00:00","in 3d 2h 5m")).Single();
+            Check(grok.ResetUtc==grok.Utc.AddDays(3).AddMinutes(125),"Grok countdown");
+            Check(g[0].ResetUtc==DateTime.MinValue,"Grok unzoned time remains text");
+            var stamp=DateTime.UtcNow.AddHours(20);
+            var grokPair=Allowance.Parse(false,"Usage limit\nDaily limit\n"+new string('░',30)+" 10%\nResets: "+
+                stamp.ToString("o",System.Globalization.CultureInfo.InvariantCulture)+"\nWeekly limit\n"+new string('█',30)+" 58%\nResets in 2d");
+            Check(grokPair.Count==2 && grokPair[0].ResetUtc==stamp && grokPair[1].ResetUtc==grokPair[1].Utc.AddDays(2),
+                "distinct Grok instants and countdowns");
+            Check(Allowance.Parse(false,screen.Text.Replace("May 29, 00:00","in 8d")).Single().ResetUtc==DateTime.MinValue,
+                "reject impossible Grok countdown");
             screen.Feed("\u001b[3;33H100%");
             Check(Allowance.Parse(false,screen.Text).Single().Remaining==0,"Grok redraw");
             Check(!screen.Text.Contains("abc"),"skip terminal controls");
