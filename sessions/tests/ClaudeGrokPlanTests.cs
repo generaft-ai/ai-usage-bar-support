@@ -12,6 +12,9 @@ namespace UsageSessions
         {
             const string json="{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"subscriptionType\":\"max\",\"other\":\"ignored\"}";
             Check(ClaudeGrokPlans.Claude(json)=="Max","signed-in subscription");
+            Check(ClaudeGrokPlans.Badge("\"Ultra\"")=="Ultra" && ClaudeGrokPlans.Badge("\"Max\"")=="Max","usage heading badge");
+            foreach(var v in new[]{null,"","null","Ultra","\"Upgrade to Ultra\"","\"Max Ultra\"","{\"plan\":\"Ultra\"}","\"Free \":1"})
+                Check(ClaudeGrokPlans.Badge(v)=="","reject unrelated text");
             Check(ClaudeGrokPlans.Claude(json.Replace("true","false"))=="","signed out");
             Check(ClaudeGrokPlans.SignedOut("{\"loggedIn\":false,\"authMethod\":\"none\"}"),"exit 1 signed out");
             Check(!ClaudeGrokPlans.SignedOut(json) && !ClaudeGrokPlans.SignedOut("{\"loggedIn\":\"false\"}") &&

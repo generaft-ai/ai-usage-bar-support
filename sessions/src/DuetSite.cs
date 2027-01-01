@@ -20,6 +20,7 @@ namespace UsageSessions
         readonly Panel host;
         readonly bool owned;
         internal bool Closed,LoginNeeded,Blocked,OwnerUnconfirmed;
+        public string VerifiedPlan {get;private set;}
         internal string Origin="";
         int sequence,menuOpened=-1;
         CoreWebView2 core;
@@ -175,12 +176,20 @@ namespace UsageSessions
         string IDuetReader.Failure {get{return LoginNeeded?"再ログインが必要です":Blocked?"接続を確認してください":
             OwnerUnconfirmed?"Duet のアカウントを確認してください":"Duet の表示を確認してください";}}
         public async Task<DuetCredits> Fetch(string path,string expected=""){
+            VerifiedPlan="";
             await Open(path);
             for(int i=0;i<25 && !Closed && !LoginNeeded && !Blocked;i++){
                 await Task.Delay(640);
+                int before=sequence;
                 var d=await Read();
-                if(d==null)continue;
-                if(expected=="")return d;
+                if(Closed || before!=sequence || !UsageAddress(Address) || Blocked || LoginNeeded)continue;
+                if(expected==""){if(d!=null)return d;continue;}
+                // A missing or changed credit card must not hide the plan badge.
+                // Give both parts of the page time to load independently.
+                if(d==null && i<24)continue;
+                string plan=ClaudeGrokPlans.Badge(await core.ExecuteScriptAsync(ClaudeGrokPlans.UsageBadge));
+                if(Closed || before!=sequence || !UsageAddress(Address) || Blocked || LoginNeeded)continue;
+                if(plan=="" && (d==null || i<5))continue;
                 // Use only this row's authenticated WebView. The observed amounts
                 // stay local to this call until the displayed identity matches.
                 OwnerUnconfirmed=true;
@@ -193,8 +202,9 @@ namespace UsageSessions
                         if(step==11 && Address==StartPage && InAccount)GoSettings();
                         continue;
                     }
-                    if(!InAccount || !DuetOwner.SameWeb(expected,email))return null;
+                    if(Closed || !InAccount || !DuetOwner.SameWeb(expected,email))return null;
                     OwnerUnconfirmed=false;
+                    VerifiedPlan=plan;
                     return d;
                 }
                 return null;

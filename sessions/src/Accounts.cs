@@ -16,13 +16,41 @@ namespace UsageSessions
         static readonly Dictionary<string,AccountData> Values=new Dictionary<string,AccountData>();
         static DateTime next;
         static bool codexLive;
+        static string claudeLink="",claudeOwner="",claudeBadge="";
+        static DateTime claudeSeen;
         static AccountData Get(string provider)
         {
             AccountData x;
             if(!Values.TryGetValue(provider,out x))Values.Add(provider,x=new AccountData{Provider=provider});
             return x;
         }
-        internal static void Clear(string provider){lock(Gate)Values.Remove(provider);}
+        internal static void Clear(string provider){
+            lock(Gate){
+                Values.Remove(provider);
+                if(provider=="Claude Code")claudeBadge="";
+            }
+        }
+        // The CLI reports the Code entitlement. A linked primary account uses
+        // its verified usage-page subscription even if auth status finishes later.
+        internal static void BindClaude(string link,string owner){
+            lock(Gate){
+                if(claudeLink==link && claudeOwner==owner)return;
+                claudeLink=link;claudeOwner=owner;claudeBadge="";
+            }
+        }
+        internal static void ClaudeCli(string label,string owner){
+            lock(Gate){
+                if(owner!=claudeOwner)claudeBadge="";
+                Values.Remove("Claude Code");
+                if(label!="")Observe("Claude Code",label);
+            }
+        }
+        internal static void ClaudePage(string link,string owner,string label,DateTime seen){
+            lock(Gate){
+                if(link=="" || link!=claudeLink || owner=="" || owner!=claudeOwner)return;
+                claudeBadge=ClaudeGrokPlans.ClaudeTier(label);claudeSeen=seen;
+            }
+        }
         internal static void Observe(string provider,string plan,bool fromApi=false)
         {
             if(!Feeds.Sources.Contains(provider) || !AccountData.ValidPlan(plan))return;
@@ -72,8 +100,15 @@ namespace UsageSessions
         internal static void Fill(AccountData to)
         {
             lock(Gate){
-                AccountData x;if(!Values.TryGetValue(to.Provider,out x))return;
                 var now=DateTime.UtcNow;
+                if(to.Provider=="Claude Code" && claudeLink!="" && to.Month==Activity.Period(now.ToLocalTime())){
+                    to.AwaitWeb=true;
+                    if(claudeBadge!="" && claudeSeen<=now && claudeSeen>now.AddMinutes(-10)){
+                        to.Plan=claudeBadge;to.PlanAt=claudeSeen;to.FromWeb=true;to.AwaitWeb=false;
+                    }
+                    return;
+                }
+                AccountData x;if(!Values.TryGetValue(to.Provider,out x))return;
                 if(x.Plan!="" && x.PlanAt>now.AddMinutes(x.FromCli?-3:x.Provider=="Codex"?-10080:x.Provider=="Sakana"?-2:-18) &&
                     x.PlanAt<=now.AddMinutes(2) && Activity.Period(x.PlanAt.ToLocalTime())==to.Month)
                 {to.Plan=x.Plan;to.PlanAt=x.PlanAt;to.FromApi=x.FromApi;to.FromCli=x.FromCli;}
@@ -144,7 +179,7 @@ namespace UsageSessions
     internal sealed class AccountData
     {
         internal string Provider="",Month="",Plan="",PaidDay="";
-        internal bool FromReceipt,FromApi,FromCli;
+        internal bool FromReceipt,FromApi,FromCli,FromWeb,AwaitWeb;
         internal DateTime PlanAt,MeterAt,Stamp;
         internal decimal? Jpy,Usd,Meter;
         internal bool Empty{get{return Plan=="" && !Jpy.HasValue && !Usd.HasValue && !Meter.HasValue;}}
@@ -153,7 +188,7 @@ namespace UsageSessions
             return !String.IsNullOrEmpty(plan) && plan==plan.Trim() &&
                 Regex.IsMatch(plan,@"\A[A-Za-z0-9][A-Za-z0-9 +()_./-]{0,47}\z");
         }
-        internal string Origin{get{return Plan==""?"":FromReceipt?"領収書":FromApi?"公式 API":FromCli?"公式 CLI":Provider=="Codex"?"端末記録":Provider=="Sakana"?"請求画面":"公式 CLI";}}
+        internal string Origin{get{return Plan==""?"":FromReceipt?"領収書":FromWeb?"公式 Web":FromApi?"公式 API":FromCli?"公式 CLI":Provider=="Codex"?"端末記録":Provider=="Sakana"?"請求画面":"公式 CLI";}}
         internal static AccountData Local(string provider,string month,ReceiptCache cache)
         {
             var a=new AccountData{Provider=provider,Month=month,Stamp=DateTime.UtcNow};
@@ -163,7 +198,7 @@ namespace UsageSessions
                 a.PaidDay=paid.First().Day.ToString("yyyy-MM-dd",Activity.Iso);
                 if(paid.Any(p=>p.Currency=="USD"))a.Usd=paid.Where(p=>p.Currency=="USD").Sum(p=>p.Amount);
                 if(paid.Any(p=>p.Currency=="JPY"))a.Jpy=paid.Where(p=>p.Currency=="JPY").Sum(p=>p.Amount);
-                if(a.Plan=="" && paid.Select(p=>p.Plan).Distinct().Count()==1 && paid[0].Plan!=""){
+                if(a.Plan=="" && !a.AwaitWeb && paid.Select(p=>p.Plan).Distinct().Count()==1 && paid[0].Plan!=""){
                     a.Plan=paid[0].Plan;a.FromReceipt=true;
                 }
             }
@@ -204,6 +239,8 @@ namespace UsageSessions
                 PaidDay=part(5,"最終支払日 "),Meter=Value(part(6,"当月の追加利用 USD "))};
             a.FromApi=a.Provider=="Sakana" && part(2,"取得元 ")=="公式 API";
             a.FromCli=a.Provider=="Codex" && part(2,"取得元 ")=="公式 CLI";
+            a.FromWeb=a.Provider=="Claude Code" && part(2,"取得元 ")=="公式 Web";
+            if(a.FromWeb && ClaudeGrokPlans.ClaudeTier(a.Plan)!=a.Plan)throw new FormatException();
             if(a.Plan=="—")a.Plan="";
             if(a.PaidDay=="—")a.PaidDay="";
             DateTime month,day;

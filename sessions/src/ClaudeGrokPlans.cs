@@ -15,6 +15,35 @@ namespace UsageSessions
     internal static class ClaudeGrokPlans
     {
         static readonly string[] ClaudeLabels={"Free","Pro","Max","Ultra","Team","Enterprise"};
+        // Only the subscription badge next to the usage heading. Do not search
+        // upgrade buttons, the sidebar, user content or the credit amounts.
+        internal const string UsageBadge=@"(()=>{
+  'use strict';
+  try {
+    if (window.top!==window || !['https://claude.ai/settings/usage','https://claude.ai/settings/usage?',
+      'https://claude.ai/settings/usage/','https://claude.ai/new#settings/usage'].includes(location.href) ||
+      document.querySelector('input[type=password],form[action*=login i],[data-testid=login-form]')) return null;
+    const visible=e=>e && !e.closest('nav,aside,form,button,a,[hidden],[inert],[aria-hidden=true],[aria-busy=true],[contenteditable=true]') &&
+      e.getClientRects().length && (!e.checkVisibility || e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
+    const text=e=>(e.innerText||'').trim().replace(/\s+/g,' ');
+    const titles=[...document.querySelectorAll('h1,h2,h3,[role=heading]')].filter(e=>visible(e) &&
+      /^(?:ご利用状況|利用状況|使用状況|Usage|Plan usage|Your usage|Usage limits)$/i.test(text(e)));
+    if (titles.length!==1) return null;
+    const h=titles[0], box=h.parentElement, tag=h.nextElementSibling;
+    if (!visible(box) || !visible(tag) || !tag.matches('span,div,strong') || box.children.length!==2 ||
+        box.firstElementChild!==h || box.querySelector('button,a,input,select,textarea,[role=button],[contenteditable=true]') ||
+        [...box.childNodes].some(n=>n.nodeType===3 && n.nodeValue.trim())) return null;
+    const value=text(tag);
+    return /^(?:Free|Pro|Max|Ultra|Team|Enterprise)$/i.test(value)?value:null;
+  } catch (_) { return null; }
+})()";
+        internal static string Badge(string json)
+        {
+            if(String.IsNullOrEmpty(json) || json.Length>16 || json.Length<3 ||
+                json[0]!='"' || json[json.Length-1]!='"')return "";
+            return ClaudeTier(json.Substring(1,json.Length-2));
+        }
+        internal static string ClaudeTier(string name){return Known(ClaudeLabels,name);}
         static readonly string[] GrokLabels={
             "Free","Plus","Premium","Super","Ultra","Pro","Pro+","Teams","Enterprise",
             "SuperGrok","SuperGrok Plus","SuperGrok Heavy","SuperGrok Lite","X Premium+",
@@ -115,7 +144,10 @@ namespace UsageSessions
                     }
                     if (proc.ExitCode!=0) return false;
                     string label=Claude(output.Result);
-                    if (label!="") PlanCache.Observe("Claude Code",label);
+                    string owner;
+                    bool identified=ClaudeProfile.Status(output.Result,Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".claude"),true,out owner);
+                    PlanCache.ClaudeCli(label,identified?DuetStore.Hash(owner):"");
                 }
             }
             catch (Exception) { } // An optional plan observation must never block the quota reader.

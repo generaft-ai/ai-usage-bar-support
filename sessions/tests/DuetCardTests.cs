@@ -21,6 +21,24 @@ namespace UsageSessions
             Check(d!=null && d.Seen==now && !d.Previous && !d.Desktop && d.WebProfile && d.Reset=="木曜 6:15" &&
                 d.DayReset=="月曜 13:20" && d.Used==12.25m && d.Limit==125 && d.DayUsed==0 && d.DayLimit==18,"JP fields");
             Check(!DuetHistory.Available(d,now.AddMinutes(80)),"daily reset drops the pair");
+            const string clockOnly="8:07にリセットされます";
+            var afterMidnight=new DateTime(2026,12,29,0,1,0,DateTimeKind.Local).ToUniversalTime();
+            var nextMorning=new DateTime(2026,12,29,8,7,0,DateTimeKind.Local).ToUniversalTime();
+            foreach(var observed in new[]{now,afterMidnight}){
+                var clock=DuetCard.Parse(Data(week,amount,clockOnly,daily),observed);
+                Check(clock!=null && clock.DayReset=="火曜 8:07" && clock.Reset=="木曜 6:15" &&
+                    DuetHistory.ResetAt(clock.DayReset,observed)==nextMorning &&
+                    !DuetHistory.Available(clock,nextMorning),"daily clock resolves consistently across midnight");
+            }
+            var atReset=DuetCard.Parse(Data(week,amount,"08：07にリセットされます",daily),nextMorning);
+            Check(atReset!=null && DuetHistory.ResetAt(atReset.DayReset,nextMorning)==nextMorning.AddHours(24),
+                "next occurrence may be exactly 24 hours away");
+            Check(DuetCard.Parse(Data(clockOnly,amount,day,daily),now)==null &&
+                DuetCard.Parse(Data(clockOnly,amount).Replace("duet","weeklyDuet"),now)==null,
+                "never infer the weekly date");
+            foreach(string bad in new[]{"8:07","8:07リセットされます","24:00にリセットされます","8:60にリセットされます",
+                "8:7にリセットされます","残り8:07にリセットされます","8:07にリセットされますUTC"})
+                Check(DuetCard.Parse(Data(week,amount,bad,daily),now)==null,"invalid daily clock or extra text");
             var siblings=Data("ResetsThu6:15am","$12.25 of $125 USD used","ResetsMon1:20pm","$0 / $18 USD used");
             var same=DuetCard.Parse(siblings,now);
             Check(same!=null && same.WebProfile && DuetHistory.Same(d,same),"sibling rows retain the same two balances");

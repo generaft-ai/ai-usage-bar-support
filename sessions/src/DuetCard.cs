@@ -17,6 +17,7 @@ namespace UsageSessions
         const string JapaneseDate=@"(?:([0-9]{4})年)?([0-9]{1,2})月([0-9]{1,2})日";
         const string JapaneseTime=@"([0-9]{1,2})[:：]([0-9]{2})";
         const string Japanese=JapaneseTime+JapaneseDay+@"にリセット";
+        const string DailyJapanese=JapaneseTime+@"にリセットされます";
         const string DatedJapanese=JapaneseDate+"(?:"+JapaneseDay+")?"+JapaneseTime+@"にリセット";
         const string EnglishDay=@"(Sun(?:day)?|Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?)";
         const string EnglishTime=@"([0-9]{1,2})(?::([0-9]{2}))?(am|pm)?";
@@ -42,16 +43,17 @@ namespace UsageSessions
     const day = /24\s*(?:時間の上限|[-‐‑–]?\s*hour\s*limit)/i;
     const start = /^("+Amount+@")/i, end = /("+Amount+@")$/i;
     const reset = /^(?:"+Japanese+"|"+DatedJapanese+"|"+English+"|"+TimeFirst+"|"+DatedEnglish+@")$/i;
+    const dailyClock = /^"+DailyJapanese+@"$/;
     const visible = el => el && !el.closest('[hidden],[aria-hidden=true],[inert],form,[contenteditable=true]') &&
       el.getClientRects().length && (!el.checkVisibility || el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
     const text = el => (el.innerText || '').trim().replace(/\s+/g,' ');
     const named = el => name.test((el.getAttribute('aria-label') || '').trim());
     const meters = el => Array.from(el.querySelectorAll('[role=progressbar],progress')).filter(visible);
-    function row(s, bar) {
+    function row(s, bar, daily = false) {
       const a = start.exec(s), b = end.exec(s);
       if (!!a === !!b) return null;
       const m = a || b, r = (a ? s.slice(a[0].length) : s.slice(0,b.index)).replace(/\s/g,'');
-      if (!reset.test(r)) return null;
+      if (!reset.test(r) && !(daily && dailyClock.test(r))) return null;
       if (bar && bar.hasAttribute('aria-valuenow')) {
         const n = bar.getAttribute('aria-valuenow');
         if (!/^[0-9]{1,3}(?:\.[0-9]+)?$/.test(n) || +n > 100 ||
@@ -74,7 +76,7 @@ namespace UsageSessions
       if ((caption && (!a || a[0]!==caption)) || (!a && !b) || (b && b.index!==0)) return null;
       const bars = meters(next);
       if (bars.length!==barCount) return null;
-      const d = row(b ? s.slice(b[0].length).trim() : s,bars[0]);
+      const d = row(b ? s.slice(b[0].length).trim() : s,bars[0],true);
       return d ? {duet:w.concat(d)} : null;
     }
     function card(el, label) {
@@ -104,7 +106,7 @@ namespace UsageSessions
             Array.from(parent.children).some(x => x!==el && daily(x))) return null;
         return {weeklyDuet:w};
       }
-      const d = row(parts[1].trim(),bars[1]);
+      const d = row(parts[1].trim(),bars[1],true);
       return d ? {duet:w.concat(d)} : null;
     }
     const groups = Array.from(document.querySelectorAll('[role=group],fieldset,section')).filter(el => named(el) && visible(el));
@@ -135,12 +137,15 @@ namespace UsageSessions
             for(int i=0;i<7;i++)if(value.StartsWith(Inv.DateTimeFormat.AbbreviatedDayNames[i],StringComparison.OrdinalIgnoreCase))return i;
             return -1;
         }
-        static bool Reset(string value,DateTime now,out string label){
+        static bool Reset(string value,DateTime now,bool daily,out string label){
             label=null;
+            bool clockOnly=false;
             int day=-1,month=0,date=0,year=0,clock;
             Match m;
             if((m=Full(Japanese,value)).Success){
                 day=Weekdays.IndexOf(m.Groups[3].Value,StringComparison.Ordinal);clock=1;
+            }else if(daily && (m=Full(DailyJapanese,value)).Success){
+                clockOnly=true;clock=1;
             }else if((m=Full(DatedJapanese,value)).Success){
                 year=Number(m.Groups[1]);month=Number(m.Groups[2]);date=Number(m.Groups[3]);clock=5;
                 if(month==0 || date==0 || (m.Groups[1].Success && year==0))return false;
@@ -162,7 +167,17 @@ namespace UsageSessions
             }else if(!m.Groups[clock+1].Success)return false;
             if(h>23 || min>59)return false;
             DateTime exact=DateTime.MinValue;
-            if(month!=0 || date!=0 || year!=0){
+            if(clockOnly){
+                // Only the labelled 24-hour row can omit the date. Reject a
+                // nonexistent or ambiguous local clock at a DST transition.
+                var local=now.ToLocalTime();
+                exact=new DateTime(local.Year,local.Month,local.Day,h,min,0,DateTimeKind.Unspecified);
+                if(exact<=local)exact=exact.AddDays(1);
+                if(TimeZoneInfo.Local.IsInvalidTime(exact) || TimeZoneInfo.Local.IsAmbiguousTime(exact))return false;
+                var delta=exact.ToUniversalTime()-now.ToUniversalTime();
+                if(delta<=TimeSpan.Zero || delta>TimeSpan.FromHours(24))return false;
+                day=(int)exact.DayOfWeek;
+            }else if(month!=0 || date!=0 || year!=0){
                 var local=now.ToLocalTime();
                 if(year==0)year=local.Year+(month<local.Month?1:0);
                 exact=new DateTime(year,month,date,h,min,0,DateTimeKind.Local);
@@ -173,11 +188,11 @@ namespace UsageSessions
             label=Weekdays[day]+"曜 "+h.ToString(Inv)+":"+min.ToString("00",Inv);
             return exact==DateTime.MinValue || DuetHistory.ResetAt(label,now)==exact.ToUniversalTime();
         }
-        static bool Row(string reset,string amount,DateTime now,out string label,out decimal used,out decimal limit){
+        static bool Row(string reset,string amount,DateTime now,bool daily,out string label,out decimal used,out decimal limit){
             used=limit=0;label=null;
             if(String.IsNullOrEmpty(amount) || amount.Length>90 || String.IsNullOrEmpty(reset) || reset.Length>65)return false;
             var m=Full(Amount,amount);
-            if(!m.Success || !Reset(reset,now,out label))return false;
+            if(!m.Success || !Reset(reset,now,daily,out label))return false;
             used=decimal.Parse(m.Groups[1].Value,Inv);limit=decimal.Parse(m.Groups[2].Value,Inv);
             return true;
         }
@@ -190,8 +205,8 @@ namespace UsageSessions
                 if(!weekly)values=data["duet"];
                 if(values==null || values.Length!=(weekly?2:4))return null;
                 var d=new DuetCredits{Seen=now,WebProfile=true,DayReset=""};
-                return Row(values[0],values[1],now,out d.Reset,out d.Used,out d.Limit) &&
-                    (weekly || Row(values[2],values[3],now,out d.DayReset,out d.DayUsed,out d.DayLimit)) &&
+                return Row(values[0],values[1],now,false,out d.Reset,out d.Used,out d.Limit) &&
+                    (weekly || Row(values[2],values[3],now,true,out d.DayReset,out d.DayUsed,out d.DayLimit)) &&
                     DuetHistory.Available(d,now)?d:null;
             }catch(ArgumentException){return null;}
             catch(InvalidOperationException){return null;}
