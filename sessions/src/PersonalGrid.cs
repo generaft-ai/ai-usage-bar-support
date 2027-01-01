@@ -140,6 +140,7 @@ namespace UsageSessions
                 int count=AccountLimits("Antigravity",buckets,DateTime.UtcNow).Count;
                 if(count>=2 && count<=4)minimum=Math.Max(minimum,32*count);
             }
+            if(Credit(1)!=null && room>=122)minimum=Math.Max(minimum,90);
             accountRow=Math.Max(17,Math.Min(accountRow,(room-minimum)/9));
             // Keep reset times on their own line. Grow just the linked rows on
             // short displays. Scroll the extra accounts only if they cannot fit.
@@ -447,9 +448,11 @@ namespace UsageSessions
                     int meter=Math.Min(30,h-32),top=y+(h-meter-32)/2;
                     AccountGauge(g,q,pos,top,span,meter,meter>=22);
                     string label="リセット "+q.GrokResetClock;
-                    if(TextWidth(g,label,small)>span)label="次 "+q.GrokResetClock;
+                    if(TextWidth(g,label,small)+4>span)label="次 "+q.GrokResetClock;
+                    if(TextWidth(g,label,small)+4>span)label=q.GrokResetClock;
                     TextAt(g,label,small,muted,pos,top+meter,span,16);
-                    TextAt(g,"公式表示・時差不明",small,muted,pos,top+meter+16,span,16);
+                    string zone=TextWidth(g,"公式表示・時差不明",small)+4<=span?"公式表示・時差不明":"時差不明";
+                    TextAt(g,zone,small,muted,pos,top+meter+16,span,16);
                 }else AccountBand(g,q,q.DisplayLabel,pos,y,span,h);
                 return;
             }
