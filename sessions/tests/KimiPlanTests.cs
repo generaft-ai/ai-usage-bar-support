@@ -54,8 +54,20 @@ namespace UsageSessions
             var ambiguous=Kimi.ReadStable(()=>null,usage,()=>{throw new Exception();});
             Check(ambiguous.Items.Count==1 && ambiguous.Stamp==null && ambiguous.Plan=="" &&
                 !ambiguous.Dollars.HasValue,"no profile inference");
-            var partial=Kimi.ReadStable(()=>identity,usage,()=>"");
-            Check(partial.Items.Count==1 && partial.Plan=="" && partial.Items[0].LocalPlan=="","preserve verified meters");
+            int tries=0;
+            var late=Kimi.ReadStable(()=>identity,usage,()=>++tries==1?"":"Ultra");
+            Check(tries==2 && late.Plan=="Ultra" && late.Items[0].LocalPlan=="Ultra" &&
+                late.Dollars==8 && reads==8,"retry membership before publishing a partial observation");
+            tries=0;
+            var partial=Kimi.ReadStable(()=>identity,usage,()=>{tries++;return "";});
+            Check(tries==2 && partial.Items.Count==1 && partial.Plan=="" && partial.Items[0].LocalPlan=="",
+                "preserve verified meters with bounded retries");
+            var rebound=Kimi.ReadStable(()=>identity,usage,()=>{
+                if(identity=="third")return "Plus";
+                identity="third";return "";
+            });
+            Check(rebound.Plan=="Plus" && rebound.Items[0].Remaining==11 && rebound.Dollars==11,
+                "read new usage if login changes during an empty membership response");
             var direct=Kimi.ReadStable(()=>identity,()=>{var r=usage();r.Plan="Max";return r;},()=>{throw new Exception();});
             Check(direct.Items[0].LocalPlan=="Max","status already contains a plan");
         }

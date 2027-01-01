@@ -328,7 +328,18 @@ namespace UsageSessions
                 if(r.Items.Count==0)return new Reading{Status=r.Status};
                 if(before!=stamp())continue;
                 if(before==null)return new Reading{Items=r.Items,Status=r.Status};
-                if(String.IsNullOrEmpty(r.Plan))r.Plan=membership();
+                // A freshly rotated login can return usage before its membership
+                // is available. Retry only the short-lived lookup, off the UI
+                // thread, before publishing this sample. Never reuse an old tier.
+                if(String.IsNullOrEmpty(r.Plan)){
+                    r.Plan=membership();
+                    if(String.IsNullOrEmpty(r.Plan)){
+                        if(before!=stamp())continue;
+                        Thread.Sleep(1500);
+                        if(before!=stamp())continue;
+                        r.Plan=membership();
+                    }
+                }
                 if(before!=stamp())continue;
                 r.Stamp=before;
                 foreach(var q in r.Items)q.LocalPlan=r.Plan;
