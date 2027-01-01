@@ -66,6 +66,36 @@ namespace UsageSessions
             Check(items.Count==2 && items[0].ResetUtc==DateTime.MinValue && items[1].ResetUtc==Now.Date.AddDays(3) &&
                 items.All(q=>q.Remaining==100) && !SakanaUsage.BalanceOnly(status),"independent resets on two full meters");
 
+            Check(items[0].SakanaAwaitingStart && !items[1].SakanaAwaitingStart &&
+                TeamGrid.ResetStamp(items[0])=="初回利用で開始","idle 5h, independently scheduled week");
+            var copy=new PersonalReading{Slot=2,Provider="Sakana",Kind="login",Quotas=items}.At(Now);
+            Check(copy.Quotas[0].SakanaAwaitingStart,"per-account copy preserves idle window");
+            foreach(var json in new[]{@"{""window_usage"":{""usage_percent"":0}}",
+                @"{""window_usage"":{""usage_percent"":0.001,""reset_at"":null}}",
+                @"{""weekly_usage"":{""usage_percent"":0,""reset_at"":null}}"}){
+                var unknown=SakanaUsage.Parse(json,Now,out status).Single();
+                Check(!unknown.SakanaAwaitingStart && TeamGrid.ResetStamp(unknown)=="未提供","do not invent an idle window");
+            }
+            const string active=@"{""window_seconds"":18000,
+                ""window_usage"":{""usage_percent"":0.00012,""reset_at"":""2026-11-20T14:00:42Z""},
+                ""weekly_usage"":{""usage_percent"":0.00005,""reset_at"":""2026-11-23T00:00:00Z""}}";
+            var until=Now.AddHours(5).AddSeconds(42);
+            foreach(var at in new[]{Now.AddMinutes(1),Now.AddMinutes(2),until.AddSeconds(-1)}){
+                var both=SakanaUsage.Parse(active,at,out status);
+                Check(both.Count==2 && both[0].ResetUtc==until && both[0].Utc==at && both[1].ResetUtc==Now.Date.AddDays(3),
+                    "subsequent polls do not move either reset");
+                Check(!both[0].SakanaAwaitingStart && both[0].Percent=="100%" && both[0].DisplayPercent(false)==">99.9%" && both[0].DisplayPercent(true)=="<0.1%",
+                    "a small amount is not zero");
+                Check(!both[0].Fresh(until) && both[1].Fresh(until),"independent expiration");
+            }
+            Check(SakanaUsage.Parse(active,until,out status).Single().Label=="週間","expired short window disappears");
+            var idle=SakanaUsage.Parse(@"{""window_usage"":{""usage_percent"":0,""reset_at"":null}}",until,out status).Single();
+            Check(idle.SakanaAwaitingStart && idle.Percent=="100%" && idle.DisplayPercent(true)=="0%","idle again");
+            var again=SakanaUsage.Parse(@"{""window_usage"":{""usage_percent"":0,""reset_at"":""2026-11-20T20:10:15Z""}}",
+                until.AddHours(1),out status).Single();
+            Check(!again.SakanaAwaitingStart && again.ResetUtc==Now.Date.AddHours(20).AddMinutes(10).AddSeconds(15),
+                "official time wins even when usage rounds to zero");
+
             foreach(string value in new[]{"null","-1","101","true","\"30\"","[]","{}","1e999","NaN","Infinity"})
                 Reject("{\"window_usage\":{\"usage_percent\":"+value+"}}","non-percentage");
             foreach(string reset in new[]{"PRIVATE","2026-11-21","2026-11-21T00:00:00","2026-11-31T00:00:00Z","0001-01-01T00:00:00Z"})

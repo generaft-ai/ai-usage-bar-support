@@ -78,8 +78,9 @@ namespace UsageSessions
             var r=book.View(Slot,Service,DateTime.UtcNow);
             string body=r==null?"この番号の登録がありません。":r.Status;
             if(r!=null && r.Quotas.Count!=0){
-                body=String.Join("\r\n",r.Quotas.Select(q=>q.DisplayLabel+"　残り "+q.Percent+
-                    (q.GrokResetClock!=""?"　リセット "+TeamGrid.ResetStamp(q):
+                body=String.Join("\r\n",r.Quotas.Select(q=>q.DisplayLabel+"　残り "+q.DisplayPercent(false)+
+                    (q.SakanaAwaitingStart?"　初回利用で開始。リセット日時は利用後に自動表示":
+                    q.GrokResetClock!=""?"　リセット "+TeamGrid.ResetStamp(q):
                     q.ResetUtc==DateTime.MinValue?"　リセット日時の提供なし":"　リセット予定 "+q.ResetUtc.ToLocalTime().ToString("M/d HH:mm:ss"))+
                     "　取得 "+q.Utc.ToLocalTime().ToString("M/d HH:mm:ss")));
             }

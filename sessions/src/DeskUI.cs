@@ -249,7 +249,7 @@ namespace UsageSessions {
                 if(q.LocalMeter)scope=(TeamGrid.PreviousMuse(q)?"前回 ":"")+scope+"  "+TeamGrid.TokenBalance(q);
                 string reset=q.LocalMeter || q.GrokResetClock!="" || q.ResetUtc!=DateTime.MinValue ||
                     TeamGrid.MissingOfficialReset(q)?TeamGrid.ResetStamp(q):"—";
-                int n=meters.Rows.Add(p,scope,q.Percent,Desk.Estimate(q),reset,q.Utc.ToLocalTime().ToString("M/d HH:mm"));
+                int n=meters.Rows.Add(p,scope,q.DisplayPercent(false),Desk.Estimate(q),reset,q.Utc.ToLocalTime().ToString("M/d HH:mm"));
                 meters.Rows[n].Cells[1].ToolTipText=q.Info;
             }
             if(p=="Claude Code" && s.ShowDuet){

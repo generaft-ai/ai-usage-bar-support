@@ -150,6 +150,7 @@ namespace UsageSessions
             DateTime reset=Reset(stamp);
             if(stamp!=null && reset<=now)return;
             items.Add(new Quota {Provider="Sakana",Label=label,Remaining=100-used,Utc=now,
+                SakanaAwaitingStart=label=="5時間" && used==0 && stamp==null && section.Element("reset_at")!=null,
                 ResetUtc=reset,Detail="Sakana API ・ プラン共通の利用枠"});
         }
 

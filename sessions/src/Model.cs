@@ -60,6 +60,22 @@ namespace UsageSessions
             return Utc <= now.AddMinutes(2) && Utc > now.AddDays(-1) &&
                 (ResetUtc == DateTime.MinValue ? Utc > now.AddMinutes(-30) : ResetUtc > now);
         }
+        // An idle subscription window has no start instant yet. Only an
+        // explicit null with zero usage from the official 5h meter sets this.
+        internal bool SakanaAwaitingStart;
+        internal bool SakanaApi {get{return Provider=="Sakana" && Detail=="Sakana API ・ プラン共通の利用枠";}}
+        internal string ResetLocal {get{return ResetUtc.ToLocalTime().ToString(
+            SakanaApi && Label=="5時間"?"M/d HH:mm:ss":"M/d HH:mm",CultureInfo.InvariantCulture);}}
+        internal string DisplayPercent(bool used){
+            double n=used?100-Remaining:Remaining;
+            if(SakanaApi){
+                // A short request can start the window while still rounding to 0.0%.
+                if(n>0 && n<0.1)return "<0.1%";
+                if(n>99.9 && n<100)return ">99.9%";
+            }
+            return n.ToString("0.#")+"%";
+        }
+        // The shared quota format is numeric. Keep comparison signs local to the UI.
         public string Percent { get { return Remaining.ToString("0.#") + "%"; } }
         // A pre-existing custom feed may have the same name as the local meter.
         // It must not make the new app reading available to the share dialog.
@@ -79,8 +95,9 @@ namespace UsageSessions
                 return window.Substring(0,start)+period+suffix;
             }
         }
-        public string Info { get { return DisplayLabel + "   残り " + Percent + "   " + (WeeklyOnly?"5時間枠は対象外です。 ":"") + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
-            (ResetUtc == DateTime.MinValue ? "" : "   " + ResetUtc.ToLocalTime().ToString("M/d HH:mm") + (Provider=="Codex" || Provider=="Muse"?" リセット予定":" 更新予定")); } }
+        public string Info { get { return DisplayLabel + "   残り " + DisplayPercent(false) + "   " + (WeeklyOnly?"5時間枠は対象外です。 ":"") + Detail + "   " + Utc.ToLocalTime().ToString("M/d HH:mm") + " 観測" +
+            (ResetUtc == DateTime.MinValue ? (SakanaAwaitingStart?"   初回利用で5時間枠が始まります":"") :
+            "   " + ResetLocal + (Provider=="Codex" || Provider=="Muse" || SakanaApi?" リセット予定":" 更新予定")); } }
     }
 
     // Each file is a snapshot. Never resolve a path, command, or URL from a feed.
