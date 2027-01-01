@@ -136,9 +136,18 @@ namespace UsageSessions
             if(p.Cancelled || !HasProfile(p.Home))return empty;
             if(p.Login)p.Connected=true;
             if(p.Login)p.Show("Kimi の利用枠を確認しています。","","");
+            var result=Kimi.ReadStable(()=>Kimi.ProfileStamp(dir),()=>{
+                var x=new Kimi.Reading();
+                x.Items=ReadUsage(p,exe,out x.Status);
+                return x;
+            },()=>p.Cancelled?"":KimiMembership.Read(exe,p.Work,EnvironmentFor(p.Env,p.Home,false)));
+            status=result.Status;
+            return p.Cancelled?empty:result.Items;
+        }
+        static List<Quota> ReadUsage(ProfileRun p,string exe,out string status){
+            var empty=new List<Quota>();
             status=NoUsage;
-            if(!SafeFolder(p.Work) || Directory.EnumerateFileSystemEntries(p.Work).Any())return empty;
-            string stamp=Kimi.ProfileStamp(dir);
+            if(p.Cancelled || !HasProfile(p.Home) || !SafeFolder(p.Work) || Directory.EnumerateFileSystemEntries(p.Work).Any())return empty;
             using(var term=new QuotaTerminal(exe,"",p.Work,EnvironmentFor(p.Env,p.Home,true))){
                 var clock=Stopwatch.StartNew();
                 var screen=new QuotaScreen();
@@ -167,11 +176,6 @@ namespace UsageSessions
                         if(list.Count==0)continue;
                         if(first==0)first=now;
                         if(now-first>=850 && !p.Cancelled && HasProfile(p.Home)){
-                            if(stamp!=null && stamp==Kimi.ProfileStamp(dir)){
-                                string plan=KimiMembership.Read(exe,p.Work,EnvironmentFor(p.Env,p.Home,false));
-                                if(p.Cancelled || stamp!=Kimi.ProfileStamp(dir))return empty;
-                                foreach(var item in list)item.LocalPlan=plan;
-                            }
                             status="Kimi Code ・ 自動取得";return list;
                         }
                     }

@@ -25,6 +25,42 @@ namespace UsageSessions
         }
         static void Run()
         {
+            ProfileChanges();
+            ParseScreens();
+        }
+        static void ProfileChanges()
+        {
+            string identity="first";
+            int reads=0,lookups=0;
+            Func<Kimi.Reading> usage=()=>{
+                reads++;
+                var r=new Kimi.Reading{Status="ok",Dollars=reads};
+                r.Items.Add(new Quota{Provider="Kimi",Remaining=reads});
+                if(reads==1)identity="refreshed";
+                return r;
+            };
+            var fresh=Kimi.ReadStable(()=>identity,usage,()=>{lookups++;return "Ultra";});
+            Check(reads==2 && lookups==1 && fresh.Stamp=="refreshed" && fresh.Items[0].Remaining==2 &&
+                fresh.Dollars==2 && fresh.Items[0].LocalPlan=="Ultra","re-read both after rotation during usage");
+            var switched=Kimi.ReadStable(()=>identity,usage,()=>{
+                if(identity=="refreshed"){identity="second";return "Ultra";}
+                return "Plus";
+            });
+            Check(switched.Stamp=="second" && switched.Plan=="Plus" && switched.Items[0].LocalPlan=="Plus" &&
+                switched.Items[0].Remaining==4 && switched.Dollars==4,"never join different logins");
+            var moving=Kimi.ReadStable(()=>identity,usage,()=>{identity+="x";return "Ultra";});
+            Check(reads==6 && moving.Items.Count==0 && moving.Status==Kimi.ProfileChanged &&
+                moving.Plan=="" && !moving.Dollars.HasValue,"bounded retry on repeated changes");
+            var ambiguous=Kimi.ReadStable(()=>null,usage,()=>{throw new Exception();});
+            Check(ambiguous.Items.Count==1 && ambiguous.Stamp==null && ambiguous.Plan=="" &&
+                !ambiguous.Dollars.HasValue,"no profile inference");
+            var partial=Kimi.ReadStable(()=>identity,usage,()=>"");
+            Check(partial.Items.Count==1 && partial.Plan=="" && partial.Items[0].LocalPlan=="","preserve verified meters");
+            var direct=Kimi.ReadStable(()=>identity,()=>{var r=usage();r.Plan="Max";return r;},()=>{throw new Exception();});
+            Check(direct.Items[0].LocalPlan=="Max","status already contains a plan");
+        }
+        static void ParseScreens()
+        {
             const string menu="│ > /status   │\n→ /status   Show current session and runtime status";
             Check(Kimi.StatusMenu(menu),"guarded status command");
             Check(Kimi.StatusMenu(menu.Replace("→ /status","│   → status").Replace("Show current session and runtime status","查看当前会话和运行状态")),"Chinese command");

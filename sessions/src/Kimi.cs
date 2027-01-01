@@ -311,25 +311,51 @@ namespace UsageSessions
             }
             return result;
         }
+        internal const string ProfileChanged="Kimi のログイン情報が更新されました。再確認します";
+        internal sealed class Reading
+        {
+            internal List<Quota> Items=new List<Quota>();
+            internal string Status="",Plan="",Stamp;
+            internal decimal? Dollars;
+        }
+        // Starting the CLI can rotate the login. Treat that exactly like an
+        // account switch: discard the whole observation, then try once afresh.
+        internal static Reading ReadStable(Func<string> stamp,Func<Reading> usage,Func<string> membership)
+        {
+            for(int attempt=0;attempt<2;attempt++){
+                string before=stamp();
+                var r=usage();
+                if(r.Items.Count==0)return new Reading{Status=r.Status};
+                if(before!=stamp())continue;
+                if(before==null)return new Reading{Items=r.Items,Status=r.Status};
+                if(String.IsNullOrEmpty(r.Plan))r.Plan=membership();
+                if(before!=stamp())continue;
+                r.Stamp=before;
+                foreach(var q in r.Items)q.LocalPlan=r.Plan;
+                return r;
+            }
+            return new Reading{Status=ProfileChanged};
+        }
         internal static List<Quota> Probe(out string status)
         {
             lock(windows)
             {
-                string before=ProfileStamp();
-                List<Quota> result=null;
+                Reading r=null;
                 try {
-                    string plan;
-                    decimal? dollars;
-                    result=ReadUsage(out status,out plan,out dollars);
-                    if(result.Count>0 && plan=="" && before!=null && before==ProfileStamp())
-                        plan=KimiMembership.Read(Executable(),DirectoryFor(),null);
-                    if(result.Count>0 && before!=null && before==ProfileStamp()){
-                        foreach(var q in result)q.LocalPlan=plan;
-                        PlanCache.ReplaceKimi(plan,dollars);
-                    }else PlanCache.Clear("Kimi");
-                    return result;
+                    r=ReadStable(()=>ProfileStamp(),()=>{
+                        var x=new Reading();
+                        x.Items=ReadUsage(out x.Status,out x.Plan,out x.Dollars);
+                        return x;
+                    },()=>KimiMembership.Read(Executable(),DirectoryFor(),null));
+                    status=r.Status;
+                    if(r.Stamp!=null)PlanCache.ReplaceKimi(r.Plan,r.Dollars);
+                    else PlanCache.Clear("Kimi");
+                    return r.Items;
                 }
-                finally { windows.Observe(result??new List<Quota>(),before!=null && before==ProfileStamp()?before:null); }
+                finally {
+                    if(r==null)PlanCache.Clear("Kimi");
+                    windows.Observe(r==null?new List<Quota>():r.Items,r==null?null:r.Stamp);
+                }
             }
         }
         static List<Quota> ReadUsage(out string status,out string plan,out decimal? dollars)
