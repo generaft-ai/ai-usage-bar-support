@@ -227,6 +227,59 @@ namespace UsageSessions
                 }
             }
         }
+        // Only the main CLI probe participates in desk history. Separate logins
+        // also parse /usage but must never join the main account's time series.
+        sealed class Countdown : Quota
+        {
+            internal DateTime Anchor;
+            internal string Period;
+        }
+        internal static string Period(Quota q)
+        {
+            var item=q as Countdown;
+            return item==null?null:item.Period;
+        }
+        // Metadata only, never credential contents or account identifiers.
+        // Ambiguous or changing profiles disable countdown matching.
+        static string ProfileStamp()
+        {
+            try
+            {
+                string dir=Environment.GetEnvironmentVariable("KIMI_CODE_HOME");
+                if(String.IsNullOrEmpty(dir))dir=Path.Combine(Home,".kimi-code");
+                string folder=Path.Combine(dir,"credentials");
+                var config=new FileInfo(Path.Combine(dir,"config.toml"));
+                if(!Local(dir) || !KimiProfile.SafeFolder(folder) || !Regular(config))return null;
+                var files=new DirectoryInfo(folder).EnumerateFiles("kimi-code*.json").Take(2).ToArray();
+                if(files.Length!=1 || !Regular(files[0]))return null;
+                return config.LastWriteTimeUtc.Ticks+"/"+files[0].CreationTimeUtc.Ticks+"/"+files[0].LastWriteTimeUtc.Ticks;
+            }
+            catch(Exception){return null;}
+        }
+        internal sealed class MainWindows
+        {
+            List<Countdown> previous=new List<Countdown>();
+            string profile;
+            internal void Observe(List<Quota> items,string stamp)
+            {
+                if(stamp==null || stamp!=profile)previous.Clear();
+                profile=stamp;
+                var next=items.OfType<Countdown>().ToList();
+                foreach(var q in next)
+                {
+                    // The absolute reset remains the latest estimate. Only its
+                    // history and alert identity survive minute rounding jitter.
+                    var last=previous.FirstOrDefault(x=>x.Label==q.Label && x.Utc<q.Utc &&
+                        q.Utc-x.Utc<=TimeSpan.FromHours(2) && x.ResetUtc>q.Utc && x.Anchor>q.Utc &&
+                        q.Remaining<=x.Remaining && Math.Abs((x.Anchor-q.ResetUtc).TotalSeconds)<60 &&
+                        Math.Abs((x.ResetUtc-q.ResetUtc).TotalSeconds)<60);
+                    q.Anchor=last==null?q.ResetUtc:last.Anchor;
+                    q.Period=last==null?Guid.NewGuid().ToString("N"):last.Period;
+                }
+                previous=next;
+            }
+        }
+        static readonly MainWindows windows=new MainWindows();
         internal static List<Quota> Parse(string screen)
         {
             return Parse(screen,DateTime.UtcNow);
@@ -246,15 +299,29 @@ namespace UsageSessions
                 string name=match.Groups[1].Value;
                 string label=name.StartsWith("5")?"5時間":name=="Weekly limit" || name=="每周限额"?"7日":"月間";
                 int used=Int32.Parse(match.Groups[2].Value+match.Groups[3].Value,CultureInfo.InvariantCulture);
-                if (used<0 || used>100 || result.Any(q=>q.Label==label)) continue;
+                if (used<0 || used>100 || result.Any(item=>item.Label==label)) continue;
                 string suffix=row.Substring(match.Length).Trim();
                 if(suffix=="" && i+1<lines.Length)suffix=lines[i+1].Trim(' ','\t','\r','│','┃','|','║','\u00a0');
-                result.Add(new Quota { Provider="Kimi",Label=label,Remaining=100-used,Utc=now,
-                    ResetUtc=Allowance.WindowReset(suffix,now,label),Detail="Kimi Code /usage の契約枠から計算" });
+                var reset=Allowance.WindowReset(suffix,now,label);
+                bool rounded=reset>now && Regex.IsMatch(suffix,@"(?i)(?:resets?:?\s+in\s+.*\d\s*(?:minutes?|mins?|m)|\d\s*分钟后重置)[\s)·•|│]*$");
+                Quota q=rounded?new Countdown():new Quota();
+                q.Provider="Kimi";q.Label=label;q.Remaining=100-used;q.Utc=now;q.ResetUtc=reset;
+                q.Detail="Kimi Code /usage の契約枠から計算"+(rounded?"（リセットは目安）":"");
+                result.Add(q);
             }
             return result;
         }
         internal static List<Quota> Probe(out string status)
+        {
+            string before=ProfileStamp();
+            lock(windows)
+            {
+                List<Quota> result=null;
+                try { return result=ReadUsage(out status); }
+                finally { windows.Observe(result??new List<Quota>(),before!=null && before==ProfileStamp()?before:null); }
+            }
+        }
+        static List<Quota> ReadUsage(out string status)
         {
             status="利用枠を取得できませんでした";
             var empty=new List<Quota>();

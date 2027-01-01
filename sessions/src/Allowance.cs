@@ -43,6 +43,18 @@ namespace UsageSessions
             var m=Regex.Match(row,@"\AResets:?\s+((?:[A-Za-z]{3,9}\s+\d{1,2},?\s+)?\d{1,2}(?::\d\d)?(?:[ap]m)?(?:\s+\([A-Za-z_]+(?:/[A-Za-z_]+)?\))?)\z",RegexOptions.IgnoreCase);
             return m.Success?" ・ リセット "+m.Groups[1].Value:"";
         }
+        // The shell route prints "Resets: January 5, 09:45" without any
+        // time zone or year. Validate the calendar on a leap year and carry
+        // only the month, day and time, even on machines in a different zone.
+        static string GrokClock(string row)
+        {
+            var m=Regex.Match(row,@"\AResets:?\s+([A-Za-z]{3,9}\s+[0-9]{1,2},\s+[0-9]{1,2}:[0-9]{2})\z",
+                RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            DateTime display;
+            return m.Success && DateTime.TryParseExact("2000 "+m.Groups[1].Value,
+                new[]{"yyyy MMM d, H:mm","yyyy MMMM d, H:mm"},CultureInfo.InvariantCulture,DateTimeStyles.AllowInnerWhite,out display)
+                ? display.ToString("M/d HH:mm",CultureInfo.InvariantCulture) : "";
+        }
         // Use a countdown only when the CLI spells out a known time zone. Other
         // locales/DST-sensitive zones keep their original label without a guess.
         internal static DateTime ClaudeReset(string row,DateTime now)
@@ -188,8 +200,10 @@ namespace UsageSessions
                 DateTime stamp=DateTime.UtcNow;
                 var when=claude?ClaudeReset(resetLine,stamp):WindowReset(resetLine,stamp,label);
                 string reset=(claude || when==DateTime.MinValue)?ResetString(resetLine):"";
+                string clock=!claude && when==DateTime.MinValue?GrokClock(resetLine):"";
+                if(clock!="")reset+="（タイムゾーンの記載なし）";
                 list.Add(new Quota{Provider=claude?"Claude Code":"Grok",Label=label,Remaining=left?use:100-use,
-                    Utc=stamp,ResetUtc=when,Detail=(claude?"Claude Code":"Grok Build")+" /usage の表示値から計算"+reset});
+                    Utc=stamp,ResetUtc=when,GrokResetClock=clock,Detail=(claude?"Claude Code":"Grok Build")+" /usage の表示値から計算"+reset});
             }
             return list;
         }

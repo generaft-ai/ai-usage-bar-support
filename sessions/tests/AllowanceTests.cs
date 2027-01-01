@@ -14,6 +14,18 @@ namespace UsageSessions
             var grok=Allowance.Parse(false,screen.Text.Replace("May 29, 00:00","in 3d 2h 5m")).Single();
             Check(grok.ResetUtc==grok.Utc.AddDays(3).AddMinutes(125),"Grok countdown");
             Check(g[0].ResetUtc==DateTime.MinValue,"Grok unzoned time remains text");
+            Check(TeamGrid.ResetStamp(g[0])=="5/29 00:00 時差不明","Grok screen clock without a guessed date or offset");
+            var clock=Allowance.Parse(false,screen.Text.Replace("May 29, 00:00","January 5, 09:45")).Single();
+            var fresh=new PersonalReading{Provider="Grok",Slot=2,Kind="login",Quotas={clock}}.At(clock.Utc);
+            Check(clock.ResetUtc==DateTime.MinValue && clock.Detail.Contains("タイムゾーンの記載なし") &&
+                TeamGrid.ResetStamp(fresh.Quotas.Single())=="1/5 09:45 時差不明" &&
+                PersonalBook.NextRead(fresh,clock.Utc,300)==clock.Utc.AddSeconds(300),"Grok per-account copy, not a scheduler instant");
+            foreach(string bad in new[]{"February 30, 14:00","January 15, 24:00","May 29, 10:60","January 5, 09:45 unrelated","09:45"})
+                Check(Allowance.Parse(false,screen.Text.Replace("May 29, 00:00",bad)).Single().GrokResetClock=="","invalid Grok clock "+bad);
+            var clocks=Allowance.Parse(false,"Usage limit\nDaily limit\n"+new string('░',30)+" 10%\nResets: June 3, 07:28\n"+
+                "Weekly limit\n"+new string('█',30)+" 58%\nResets: June 8, 20:03");
+            Check(clocks.Count==2 && clocks[0].GrokResetClock=="6/3 07:28" && clocks[1].GrokResetClock=="6/8 20:03" &&
+                clocks.All(q=>q.ResetUtc==DateTime.MinValue),"distinct Grok clocks without time zones");
             var stamp=DateTime.UtcNow.AddHours(20);
             var grokPair=Allowance.Parse(false,"Usage limit\nDaily limit\n"+new string('░',30)+" 10%\nResets: "+
                 stamp.ToString("o",System.Globalization.CultureInfo.InvariantCulture)+"\nWeekly limit\n"+new string('█',30)+" 58%\nResets in 2d");

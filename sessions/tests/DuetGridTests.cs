@@ -304,7 +304,7 @@ namespace UsageSessions
                 case "Claude Code": labels=new[]{"5時間","7日","Fable"};break;
                 case "Kimi": labels=new[]{"5時間","7日","月間"};break;
                 case "Grok": labels=new[]{"週間"};break;
-                case "Antigravity": labels=new[]{"Gemini 5時間","Gemini 週間","Claude/GPT 週間"};break;
+                case "Antigravity": labels=new[]{"Gemini 5時間","Gemini 週間","Claude/GPT 5時間","Claude/GPT 週間"};break;
                 default: labels=new[]{"5時間","週間"};break;
             }
             var r=new PersonalReading{Slot=slot,Provider=provider,Name="テスト "+slot,Kind="login",Status="確認済み"};
@@ -314,6 +314,12 @@ namespace UsageSessions
                     Detail=provider=="Claude Code"?"Claude Code /usage":provider=="Sakana"?"Sakana API":"テスト",
                     ResetUtc=now.AddHours(2+k*24+generation*3).AddMinutes(id),
                     Remaining=(id+generation*7+k*13)%99+1});
+            // Dashboard clocks without an offset in pass 0 must be replaced
+            // by the precise CLI timestamps in pass 1, independently per slot.
+            if(provider=="Grok" && generation==0){
+                r.Quotas[0].ResetUtc=DateTime.MinValue;
+                r.Quotas[0].GrokResetClock="6/18 14:"+slot.ToString("00");
+            }
             return r;
         }
         // Change every number and time, including the non-default 01 login.
@@ -341,6 +347,11 @@ namespace UsageSessions
                     t.SetPersonal(readings,false);t.Rebuild();
                     t.Size=new Size(1450,t.MeasureHeight(1450,550,false));t.CreateControl();
                     Check((int)Field(t,"visibleAccounts")==9,"all ten accounts visible");
+                    Check((int)Field(t,"primaryHeight")>=128,"four Antigravity clocks visible");
+                    Check(TeamGrid.ResetStamp(new Quota{Provider="Antigravity",Label="Claude/GPT 週間",Detail="agy usage 公式の残量"})=="未提供",
+                        "absent AG clock never copied from Gemini");
+                    Check(TeamGrid.ResetStamp(new Quota{Provider="Antigravity",Label="Gemini 週間",Detail="手動入力"})=="未確認",
+                        "unknown custom clock not labeled as missing from service");
                     int top=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight");
                     var heights=(int[])Field(t,"heights");
                     for(int slot=1;slot<=10;slot++){

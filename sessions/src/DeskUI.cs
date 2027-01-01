@@ -247,7 +247,8 @@ namespace UsageSessions {
             foreach(var q in qs){
                 string scope=TeamGrid.ReportScope(q);
                 if(q.LocalMeter)scope=(TeamGrid.PreviousMuse(q)?"前回 ":"")+scope+"  "+TeamGrid.TokenBalance(q);
-                string reset=q.LocalMeter || q.ResetUtc!=DateTime.MinValue?TeamGrid.ResetStamp(q):"—";
+                string reset=q.LocalMeter || q.GrokResetClock!="" || q.ResetUtc!=DateTime.MinValue ||
+                    (q.Provider=="Antigravity" && q.Detail=="agy usage 公式の残量")?TeamGrid.ResetStamp(q):"—";
                 int n=meters.Rows.Add(p,scope,q.Percent,Desk.Estimate(q),reset,q.Utc.ToLocalTime().ToString("M/d HH:mm"));
                 meters.Rows[n].Cells[1].ToolTipText=q.Info;
             }

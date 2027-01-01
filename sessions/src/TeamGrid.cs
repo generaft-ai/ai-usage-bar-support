@@ -253,8 +253,10 @@ namespace UsageSessions
                         text+="   "+TokenBalance(q)+"   リセット "+ResetStamp(q);
                     }
                     else if(q.ResetUtc!=DateTime.MinValue)text+="   "+Time(q.ResetUtc)+(q.Provider=="Codex"?" リセット予定":" 更新予定");
+                    else if(q.GrokResetClock!="")text+="   リセット "+ResetStamp(q);
+                    else if(q.Provider=="Antigravity" && q.Detail=="agy usage 公式の残量")text+="   リセット日時は未提供";
                     if(Current(q,true,now))text+="   "+Desk.Estimate(q);
-                    if(full && !q.LocalMeter)text+="  "+Feeds.Clean(q.Detail,54);
+                    if(full && !q.LocalMeter)text+="  "+(q.GrokResetClock!=""?"Grok Build /usage":Feeds.Clean(q.Detail,54));
                 }else text+="   "+q.Detail;
                 entries.Add(text);
             }
@@ -527,7 +529,7 @@ namespace UsageSessions
             if(estimateHeight>0){
                 Divider(g,start,bodyY,span);
                 TextAt(g,fresh?Desk.Estimate(q):"—",small,muted,start,bodyY+4,span,unit);
-                TextAt(g,q.ResetUtc==DateTime.MinValue?"—":q.ResetUtc.ToLocalTime().ToString("M/d HH:mm"),small,muted,start,bodyY+4+unit,span,unit);
+                TextAt(g,q.ResetUtc==DateTime.MinValue && q.GrokResetClock==""?"—":ResetStamp(q),small,muted,start,bodyY+4+unit,span,unit);
             }
         }
         void MemberRow(Graphics g,int r,DateTime now){

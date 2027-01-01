@@ -81,6 +81,7 @@ namespace UsageSessions
                 Check(blocked);
             }finally{if(File.Exists(file))File.Delete(file);}
         }
+        [STAThread]
         static void Main(){
             string req=Post(9293,Body);
             Check(Read(req)==200 && Read(Options(9293))==204);
@@ -99,6 +100,15 @@ namespace UsageSessions
                 Body.Replace("grant","error"),Body.Substring(0,Body.Length-1)+",}","not-json",Body.Replace("\""+Marker+"\"","1234567890123")})
                 Check(Read(Post(9293,badBody))>=400);
             TestStore();TestSocket();
+            using(var dialog=new SakanaKeyForm()){
+                int buttons=0,masked=0;
+                foreach(System.Windows.Forms.Control c in dialog.Controls){
+                    if(c.Text=="公式ログインで連携" && c.Enabled)buttons++;
+                    var input=c as System.Windows.Forms.TextBox;
+                    if(input!=null && input.UseSystemPasswordChar && input.Text=="")masked++;
+                }
+                Check(buttons==1 && masked==1 && !dialog.Changed);
+            }
             Console.WriteLine("Sakana login: "+count+" offline checks passed.");
         }
     }

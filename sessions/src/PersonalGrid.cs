@@ -99,9 +99,10 @@ namespace UsageSessions
             var limits=AccountLimits(ai,r.Quotas,now);
             var lines=new List<string>();
             foreach(var q in limits.OrderBy(OrderInCell)){
-                string reset=q.ResetUtc==DateTime.MinValue?"リセット時刻は未確認":"リセット "+ResetStamp(q);
+                string reset=q.Provider=="Antigravity" && q.Detail=="agy usage 公式の残量"?"リセット "+ResetStamp(q):
+                    q.ResetUtc==DateTime.MinValue && q.GrokResetClock==""?"リセット時刻は未確認":"リセット "+ResetStamp(q);
                 lines.Add(ReportScope(q)+"   残り "+q.Percent+"   使用 "+Percent(q,true)+"   "+reset+
-                    "   "+Time(q.Utc)+" 観測   "+q.Detail+(q.WeeklyOnly?"   5時間枠は対象外です。":""));
+                    "   "+Time(q.Utc)+" 観測   "+(q.GrokResetClock!=""?"Grok Build /usage":q.Detail)+(q.WeeklyOnly?"   5時間枠は対象外です。":""));
             }
             if(lines.Count==0 && r.Quotas.Count>0){
                 var fresh=r.Quotas.Where(q=>q.Provider==ai && q.Fresh(now));
@@ -130,6 +131,15 @@ namespace UsageSessions
             var muse=Pick("","Muse");
             if(muse!=null && muse.Quotas.Any(q=>q.LocalMeter && Match(q) && q.Fresh(DateTime.UtcNow)))
                 minimum=Math.Max(minimum,64);
+            // Four Antigravity meters each need their own caption and clock.
+            // Reserve two lines per meter, keeping a selectable extra row.
+            var ag=Account(1,"Antigravity");
+            var agDefault=Pick("","Antigravity");
+            var buckets=ag!=null?ag.Quotas:agDefault!=null?agDefault.Quotas:null;
+            if(buckets!=null && room>=160){
+                int count=AccountLimits("Antigravity",buckets,DateTime.UtcNow).Count;
+                if(count>=2 && count<=4)minimum=Math.Max(minimum,32*count);
+            }
             accountRow=Math.Max(17,Math.Min(accountRow,(room-minimum)/9));
             // Keep reset times on their own line. Grow just the linked rows on
             // short displays. Scroll the extra accounts only if they cannot fit.
@@ -282,6 +292,8 @@ namespace UsageSessions
         }
         internal static string ResetStamp(Quota q){
             if(q.ResetUtc!=DateTime.MinValue)return q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+            if(q.Provider=="Grok" && q.GrokResetClock!="")return q.GrokResetClock+" 時差不明";
+            if(q.Provider=="Antigravity" && q.Detail=="agy usage 公式の残量")return "未提供";
             // A date on its own does not mean midnight. Keep the local calendar day.
             if(q.Provider=="Muse" && q.MuseResetDate!=DateTime.MinValue)return q.MuseResetDate.ToString("M/d",Activity.Iso);
             return "未確認";
@@ -294,6 +306,7 @@ namespace UsageSessions
             if(TextWidth(g,text,small)>w)text="次回 "+time;
             if(TextWidth(g,text,small)>w)text="次 "+time;
             if(TextWidth(g,text,small)>w)text=time;
+            if(q.GrokResetClock!="" && TextWidth(g,text,small)>w)text="公式 "+q.GrokResetClock;
             return text;
         }
         void ResetLine(Graphics g,Quota q,int x,int y,int w){
@@ -428,6 +441,18 @@ namespace UsageSessions
                 return;
             }
             if(ai=="Codex" && main && CodexCell(g,limits,true,pos,y,span,h))return;
+            if(main && limits.Count==1 && limits[0].GrokResetClock!="" && h>=32){
+                var q=limits[0];
+                if(h>=48){
+                    int meter=Math.Min(30,h-32),top=y+(h-meter-32)/2;
+                    AccountGauge(g,q,pos,top,span,meter,meter>=22);
+                    string label="リセット "+q.GrokResetClock;
+                    if(TextWidth(g,label,small)>span)label="次 "+q.GrokResetClock;
+                    TextAt(g,label,small,muted,pos,top+meter,span,16);
+                    TextAt(g,"公式表示・時差不明",small,muted,pos,top+meter+16,span,16);
+                }else AccountBand(g,q,q.DisplayLabel,pos,y,span,h);
+                return;
+            }
             // A single unlabeled date under several balances looked like the
             // reset for every window. Only pair a date with its own reading.
             if(h>=32*limits.Count && (!main || limits.Count>1)){
