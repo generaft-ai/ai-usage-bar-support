@@ -127,7 +127,7 @@ namespace UsageSessions
                 return String.IsNullOrWhiteSpace(email) ? null : "email:"+email.Trim().ToLowerInvariant();
             }
             bool Initialize(string home){
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.10"}});
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.11"}});
                 string actual=(Text(init,"codexHome")??"").Replace('/','\\');
                 if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
                 if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return false;

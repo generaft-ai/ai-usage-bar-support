@@ -100,6 +100,7 @@ namespace UsageSessions
         readonly Button connect,save,remove,manage;
         readonly Label progress;
         volatile bool stopped;
+        volatile int attempt;
         internal SakanaKeyForm():base("Sakana の残量キー",610,424){
             L("Sakana の残量を自動で確認",20,14,564,39,Heading);
             L("01 のアカウントでログインし、公式サイトでキーの発行を許可してください。接続後はブラウザーを閉じても約 1 分ごとに確認できます。",20,57,564,48);
@@ -109,7 +110,7 @@ namespace UsageSessions
                 try{using(Process.Start(new ProcessStartInfo(Keys){UseShellExecute=true})){}}
                 catch{Warn("Sakana AI Console で「APIキー」を開いてください。");}
             });
-            L("発行済みのキーを使う場合のみ下に入力",237,168,350,35);
+            L("自動送信できない場合は、発行済みキーを下に入力",237,168,350,35);
             input=Add(new TextBox{UseSystemPasswordChar=true,MaxLength=4096,ShortcutsEnabled=true},
                 20,218,565,32,"残量確認用の Sakana API キー");
             L("この Windows ユーザー用に暗号化し、残量の照会だけに使います。キー自体は有料の実行もできる場合があります。共同依頼のキーとは別です。",20,256,567,45);
@@ -121,47 +122,65 @@ namespace UsageSessions
             B("戻る",311,364,120,Close);
             save=B("保存",442,364,144,delegate{
                 if(!SakanaLink.Valid(input.Text.Trim())){Warn("入力した API キーを確認してください。");return;}
-                Store(input.Text.Trim());
+                ValidateKey(input.Text.Trim(),++attempt,SakanaLink.Version);
             });
             FormClosing+=delegate{stopped=true;};
             Disposed+=delegate{stopped=true;};
         }
+        bool Active(int id){return !stopped && id==attempt && !IsDisposed;}
+        void Ready(){
+            connect.Enabled=manage.Enabled=save.Enabled=input.Enabled=true;
+            remove.Enabled=SakanaLink.Registered;
+        }
+        // The console can display a one-time key when the browser cannot
+        // reach loopback. Let the user paste it without requesting another key.
+        internal void WaitForConsole(){
+            connect.Enabled=manage.Enabled=remove.Enabled=false;
+            input.Enabled=save.Enabled=true;
+            progress.Text="公式サイトで 5 分以内に許可。キーが表示されたら下に貼り付けて「保存」。";
+        }
         async void Connect(){
             if(!connect.Enabled || stopped || !Confirm(
-                "公式サイトを開いて新しい API キーの発行を申請します。キーは有料の処理にも使える場合があります。Sessions はこの PC に暗号化して保存し、残量の照会だけに使います。"+
-                (SakanaLink.Registered?"成功すると登録先を変更します。古いキーは発行元では失効しません。":"")+
-                "続けますか？"))return;
-            int version=SakanaLink.Version;
-            connect.Enabled=manage.Enabled=save.Enabled=remove.Enabled=input.Enabled=false;
-            progress.Text="公式画面で本人のアカウントを確認し、5 分以内に許可してください。";
+                "公式サイトで新しい API キーの発行を申請します。同じ接続名で発行済みのキーは置き換わる場合があります。キー自体は有料処理にも使える場合がありますが、Sessions はこの PC に暗号化して保存し、残量の照会だけに使います。続けますか？"))return;
+            int id=++attempt,version=SakanaLink.Version;
+            input.Clear();
+            WaitForConsole();
+            string key=null;
             try{
-                string key=await Task.Run(()=>SakanaProfile.Authorize(url=>{
-                    if(!stopped)using(Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}
-                },()=>stopped,300000));
-                if(stopped || IsDisposed)return;
-                if(!SakanaLink.Valid(key) || version!=SakanaLink.Version){
-                    progress.Text="連携を確認できませんでした。もう一度お試しください。";
-                    return;
-                }
-                progress.Text="利用枠を確認しています…";
+                key=await Task.Run(()=>SakanaProfile.Authorize(url=>{
+                    if(!stopped && id==attempt)using(Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}
+                },()=>stopped || id!=attempt,300000));
+            }catch(Exception){}
+            if(!Active(id))return;
+            if(!SakanaLink.Valid(key) || version!=SakanaLink.Version){
+                progress.Text="受信できませんでした。発行済みのキーがあれば下に貼り付けてください。";
+                Ready();
+                return;
+            }
+            ValidateKey(key,id,version);
+        }
+        // Manual submission supersedes any pending callback. Both paths must
+        // verify an actual usage response before replacing the active key.
+        async void ValidateKey(string key,int id,int version){
+            if(!Active(id))return;
+            connect.Enabled=manage.Enabled=save.Enabled=remove.Enabled=input.Enabled=false;
+            progress.Text="利用枠を確認しています…";
+            try{
                 bool valid=await Task.Run(()=>{
                     string status;
                     var quotas=SakanaUsage.Fetch(key,out status);
-                    return quotas.Count>0 || status.StartsWith("Sakana API ・ プラン枠は未取得",StringComparison.Ordinal);
+                    return quotas.Count>0 || SakanaUsage.BalanceOnly(status);
                 });
-                if(stopped || IsDisposed)return;
+                if(!Active(id))return;
                 if(!valid || version!=SakanaLink.Version){
-                    progress.Text="照会できず保存しませんでした。公式画面で不要なキーを削除できます。";
+                    progress.Text="照会できず保存しませんでした。入力と通信を確認して再度保存してください。";
                     return;
                 }
                 Store(key);
             }catch(Exception){
-                if(!stopped && !IsDisposed)progress.Text="接続できません。公式画面でキーの発行状況を確認してください。";
+                if(Active(id))progress.Text="接続できません。公式画面でキーの発行状況を確認してください。";
             }finally{
-                if(!stopped && !IsDisposed){
-                    connect.Enabled=manage.Enabled=save.Enabled=input.Enabled=true;
-                    remove.Enabled=SakanaLink.Registered;
-                }
+                if(Active(id))Ready();
             }
         }
         void Store(string value){

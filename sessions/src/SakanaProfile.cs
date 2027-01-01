@@ -201,7 +201,7 @@ namespace UsageSessions
             p.Identify(key);
             var values=SakanaUsage.Fetch(key,out status);
             if(p.Cancelled)return none;
-            bool balanceOnly=values.Count==0 && status.StartsWith("Sakana API ・ プラン枠は未取得",StringComparison.Ordinal);
+            bool balanceOnly=values.Count==0 && SakanaUsage.BalanceOnly(status);
             if(p.Login && (values.Count>0 || balanceOnly))Store(file,key);
             if(balanceOnly)p.Connected=true;
             return values;
