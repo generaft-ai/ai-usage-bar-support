@@ -49,6 +49,7 @@ namespace UsageSessions
         readonly Color page=Color.FromArgb(244,246,251),tint=Color.FromArgb(239,238,255);
         int memberWidth,head,row,foot,extra,slots,rosterWidth;
         string focusName="",focusAI="",pointName=null,pointAI="";
+        Point accountPointer;
         bool compact;
         int D(int v){return (int)Math.Round(factor*v);}
         int W{get{return (int)Math.Round(Width/factor);}}
@@ -115,7 +116,11 @@ namespace UsageSessions
                     mine[ai]=x;
                 }
                 Rebuild();
-            }else Invalidate();
+            }else{
+                // Personal and Duet updates may arrive independently of the
+                // current local snapshot.
+                RefreshAccountHint();Describe();Invalidate();
+            }
         }
         internal static bool Current(Quota q,bool own,DateTime now){
             return q!=null && (own?q.Fresh(now):q.Utc<=now.AddMinutes(2) && q.Utc>=now.AddMinutes(-30));
@@ -158,7 +163,7 @@ namespace UsageSessions
             return p.Cells.Any(c=>c.Quotas.Any(q=>Match(q) && Current(q,false,now) && q.Remaining<=15));
         }
         internal void Rebuild(){
-            ForgetHover();
+            if(accountOver==0)ForgetHover();
             var now=DateTime.UtcNow;
             Sources.Clear();
             Sources.AddRange(Displayed(last));
@@ -172,7 +177,7 @@ namespace UsageSessions
             if(!Matrix)accountFocus=1;
             if(!Sources.Skip(Page*ColumnsPerPage).Take(ColumnsPerPage).Contains(focusAI) && !(focusAI==DuetColumn && CreditAfter>=0))focusAI="";
             if(Changed!=null)Changed();
-            Describe();Invalidate();
+            RefreshAccountHint();Describe();Invalidate();
         }
         internal int MeasureHeight(int width,int maxHeight,bool tight){
             compact=tight;
@@ -622,10 +627,20 @@ namespace UsageSessions
             pointName=null;pointAI="";overHeading=false;accountOver=0;
             hover.Hide(this);hover.SetToolTip(this,"");Cursor=Cursors.Default;Invalidate();
         }
+        // A periodic refresh must not clear the explanation under a stationary
+        // pointer, or carry the old slot's figures across a layout change.
+        void RefreshAccountHint(){
+            if(accountOver==0)return;
+            string ai;
+            if(AccountHit(accountPointer,out ai)!=accountOver || ai!=pointAI){ForgetHover();return;}
+            string text=AccountHint(accountOver,ai);
+            if(text!=hover.GetToolTip(this))hover.SetToolTip(this,text);
+        }
         protected override void OnMouseMove(MouseEventArgs e){
             base.OnMouseMove(e);string ai;bool heading;
             int account=AccountHit(e.Location,out ai);
             if(account>0){
+                accountPointer=e.Location;
                 if(accountOver==account && pointAI==ai)return;
                 ForgetHover();accountOver=account;pointAI=ai;Cursor=Cursors.Hand;
                 hover.SetToolTip(this,AccountHint(account,ai));return;

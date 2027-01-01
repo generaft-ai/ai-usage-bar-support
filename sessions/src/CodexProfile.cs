@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -19,6 +20,7 @@ namespace UsageSessions
     {
         const string Failed="Codex の利用枠を取得できません";
         static readonly DateTime Epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
+        internal const string NeedsLogin="Codex で ChatGPT にログインしてください";
         static string Text(Map m,string key){return Feeds.Get(m,key) as string;}
         static Map Child(Map m,string key){return Feeds.Get(m,key) as Map;}
 
@@ -116,8 +118,16 @@ namespace UsageSessions
                 return Wait(null);
             }
             Map Account(){return Call("account/read",new{refreshToken=false});}
+            static string Owner(Map reply){
+                var account=Child(reply,"account");
+                if(Text(account,"type")!="chatgpt")return null;
+                string id=Text(reply,"userId");
+                if(!String.IsNullOrWhiteSpace(id))return id;
+                string email=Text(account,"email");
+                return String.IsNullOrWhiteSpace(email) ? null : "email:"+email.Trim().ToLowerInvariant();
+            }
             bool Initialize(string home){
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.7"}});
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.8"}});
                 string actual=(Text(init,"codexHome")??"").Replace('/','\\');
                 if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
                 if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return false;
@@ -129,9 +139,10 @@ namespace UsageSessions
                 status=Failed;
                 var empty=new List<Quota>();
                 if(!Initialize(home))return empty;
-                var account=Child(Account(),"account");
-                if(Text(account,"type")!="chatgpt"){status="Codex で ChatGPT にログインしてください";return empty;}
+                var user=Owner(Account());
+                if(user==null){status=NeedsLogin;return empty;}
                 var limits=Call("account/rateLimits/read",new{});
+                if(Owner(Account())!=user){status=Allowance.Login;return empty;}
                 var items=Parse(limits,DateTime.UtcNow);
                 // Keep historical keys for forecasts, alerts and existing sharing formats.
                 var result=new List<Quota>();
@@ -162,25 +173,52 @@ namespace UsageSessions
                     account=Account();
                 }
                 status="Codex の再ログインが必要です";
-                if(Text(Child(account,"account"),"type")!="chatgpt")return empty;
-                string user=Text(account,"userId");
-                string email=Text(Child(account,"account"),"email");
-                if(String.IsNullOrWhiteSpace(user) && !String.IsNullOrWhiteSpace(email))
-                    user="email:"+email.Trim().ToLowerInvariant();
-                connected(user??"");
+                var user=Owner(account);
+                if(user==null)return empty;
+                connected(user);
                 status=Failed;
                 var limits=Call("account/rateLimits/read",new{});
+                if(Owner(Account())!=user){status=Allowance.Login;return empty;}
                 var result=Parse(limits,DateTime.UtcNow);
                 if(result.Count>0)status="Codex の利用枠を取得しました";
                 return result;
             }
+        }
+        // Sessions can start at Windows sign-in with neither the Codex app nor
+        // its temporary PATH. Query only the registered Store family for this
+        // user. Do not enumerate WindowsApps, launch the GUI, or search for CLIs.
+        [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+        static extern int GetPackagesByPackageFamily(string family,ref int count,[Out] IntPtr[] names,ref int length,StringBuilder buffer);
+        [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+        static extern int GetPackagePathByFullName(string package,ref int length,StringBuilder buffer);
+        internal static string PackagePath(string package,string location){
+            if(!Regex.IsMatch(package??"",@"\AOpenAI\.Codex_[0-9]+(?:\.[0-9]+){3}_(?:x64|arm64)__2p2nqsd0c76g0\z"))return null;
+            var program=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            if(String.IsNullOrEmpty(program))return null;
+            string expected=Path.Combine(program,"WindowsApps",package);
+            return String.Equals(expected,location,StringComparison.OrdinalIgnoreCase)?
+                Path.Combine(expected,@"app\resources\codex.exe"):null;
+        }
+        internal static string RegisteredTool(){
+            try{
+                int count=1,length=256;
+                var name=new StringBuilder(length);
+                if(GetPackagesByPackageFamily("OpenAI.Codex_2p2nqsd0c76g0",ref count,new IntPtr[1],ref length,name)!=0 || count!=1)return null;
+                length=1024;
+                var path=new StringBuilder(length);
+                if(GetPackagePathByFullName(name.ToString(),ref length,path)!=0)return null;
+                string exe=PackagePath(name.ToString(),path.ToString());
+                if(exe==null)return null;
+                var file=new FileInfo(exe);
+                return file.Exists && (file.Attributes&FileAttributes.ReparsePoint)==0 && PlainPath(file.Directory)?exe:null;
+            }catch(Exception){return null;}
         }
         // Only use the installed Codex binary, in a private empty working directory.
         // The signed-in app owns its normal credential store and serves the read-only RPCs.
         internal static List<Quota> MainLimits(out string status){
             status=Failed;
             var empty=new List<Quota>();
-            var exe=Dispatch.Tool("Codex");
+            var exe=Dispatch.Tool("Codex")??RegisteredTool();
             if(exe==null){status="Codex アプリを起動してください";return empty;}
             string user=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var home=Environment.GetEnvironmentVariable("CODEX_HOME");
@@ -215,7 +253,7 @@ namespace UsageSessions
         internal static List<Quota> Run(ProfileRun p,out string status){
             var empty=new List<Quota>();
             status="Codex アプリを起動してください";
-            var exe=Dispatch.Tool("Codex");
+            var exe=Dispatch.Tool("Codex")??RegisteredTool();
             if(exe==null || p.Cancelled)return empty;
             status="Codex の専用フォルダーを確認できません";
             if(Directory.EnumerateFileSystemEntries(p.Work).Any())return empty;

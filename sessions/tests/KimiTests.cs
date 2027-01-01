@@ -37,7 +37,22 @@ namespace UsageSessions
             Check(!Kimi.Parse("Plan usage\n5h limit  ████  41% left\nMonthly limit ██ -2% used").Any(),"ambiguous or negative");
             var vt=new QuotaScreen();
             vt.Feed("\x1b[1mPlan usage\x1b[0m\r\n  5h limit  ██████████░░░░░░░░░░  50% used  resets in 2h 5m\r\n");
-            Check(Kimi.Parse(vt.Text).Single().Remaining==50,"terminal");
+            var expected=Kimi.Parse(vt.Text).Single();
+            Check(expected.Remaining==50 && expected.ResetUtc==expected.Utc.AddMinutes(125),"terminal countdown");
+            DateTime now=new DateTime(2026,12,31,23,5,1,DateTimeKind.Utc);
+            var intervals=Kimi.Parse("Plan usage\n5h limit ██ 60% used (resets in 2h 5m)\n"+
+                "Weekly limit █░ 1% used\n│ resets in 3 days 1 hour 1 minute 5 seconds │\n"+
+                "Monthly limit ░░ 0% used  resets at 2027-01-20T08:10:00+09:00",now);
+            Check(intervals.Select(q=>q.ResetUtc).SequenceEqual(new[]{now.AddMinutes(125),now.AddDays(3).AddSeconds(3665),
+                new DateTime(2027,1,19,23,10,0,DateTimeKind.Utc)}),"three periods including wrap and UTC offset");
+            Check(Kimi.Parse("套餐用量\n每周限额 ██ 已用 54% 1天2小时4分钟后重置",now).Single().ResetUtc==
+                now.AddDays(1).AddMinutes(124),"Chinese countdown");
+            var sparse=Kimi.Parse("Plan usage\n5h limit █░ 41% used\nWeekly limit ██ 92% used  resets in 1d",now);
+            Check(sparse[0].ResetUtc==DateTime.MinValue && sparse[1].ResetUtc==now.AddDays(1),"never steal next reset");
+            foreach(string suffix in new[]{"","resets in 0m","resets in 1h 79m","2h","resets in -1h","resets in 7h",
+                "resets at 2027-01-01T01:10:00","resets at 2026-12-31T23:05:00Z","resets in 1h 50m unrelated text"})
+                Check(Kimi.Parse("Plan usage\n5h limit ██ 10% used "+suffix,now).Single().ResetUtc==DateTime.MinValue,
+                    "no guess for "+suffix);
             var temp=Path.Combine(Environment.CurrentDirectory,"synthetic-kimi-"+Guid.NewGuid().ToString("N"));
             try
             {

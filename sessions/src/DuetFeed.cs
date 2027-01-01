@@ -32,14 +32,20 @@ namespace UsageSessions
         // A known change of CLI identity must never take this fallback.
         internal static bool MayRead(DuetLink x,string owner,out bool checkWeb){
             checkWeb=false;
-            if(x.Cli=="")return true;
-            if(!String.IsNullOrEmpty(owner))return x.Cli==DuetStore.Hash(owner);
+            // A matching CLI alone does not prove the WebView still has
+            // the same account. Verify its saved principal on every read.
+            bool missing=String.IsNullOrEmpty(owner);
+            if(x.Cli!="" && !missing && x.Cli!=DuetStore.Hash(owner))return false;
             checkWeb=!String.IsNullOrEmpty(x.Principal);
-            return checkWeb;
+            return checkWeb || x.Cli=="" || !missing;
         }
         internal static bool SameWeb(string expected,string email){
             return !String.IsNullOrEmpty(expected) && !String.IsNullOrEmpty(email) && expected==DuetStore.Hash(email);
         }
+    }
+    internal interface IDuetReader : IDisposable {
+        Task<DuetCredits> Fetch(string path,string expected);
+        string Failure { get; }
     }
     // Run the WebView on the WinForms STA. Load only one web profile at a time
     // and release it after each read, including failed and cancelled refreshes.
@@ -48,15 +54,19 @@ namespace UsageSessions
         internal readonly DuetStore Store;
         readonly PersonalBook book;
         readonly Action refresh;
-        DuetSite active;
+        readonly Func<int,PersonalEntry,string> ownerOf;
+        readonly Func<IDuetReader> open;
+        IDuetReader active;
         bool busy,closed;
         int editing;
         readonly HashSet<string> blocked=new HashSet<string>();
-        internal DuetFeed(PersonalBook data,Action changed){
-            book=data;refresh=changed;
-            Store=new DuetStore(Path.Combine(Feeds.Root,"DuetProfiles-v1"));
+        internal DuetFeed(PersonalBook data,Action changed)
+            :this(data,changed,Path.Combine(Feeds.Root,"DuetProfiles-v1"),(n,e)=>DuetOwner.Check(n,e,false),()=>new DuetSite(null)){}
+        internal DuetFeed(PersonalBook data,Action changed,string root,Func<int,PersonalEntry,string> owner,Func<IDuetReader> reader){
+            book=data;refresh=changed;ownerOf=owner;open=reader;
+            Store=new DuetStore(root);
             Store.CleanStaged();
-            foreach(var x in Store.Rows.Values)if(x.Cli!="")blocked.Add(x.Id);
+            foreach(var x in Store.Rows.Values)if(x.Cli!="" || x.Principal!="")blocked.Add(x.Id);
         }
         internal PersonalEntry Claude(int slot){return book.Get(slot,"Claude Code");}
         internal string Binding(int slot){return book.Failed?"":DuetStore.Bind(slot,Claude(slot));}
@@ -87,16 +97,16 @@ namespace UsageSessions
                     try{
                         var entry=Claude(x.Slot);
                         bool checkWeb;
-                        string owner=x.Cli==""?"":await Task.Run(()=>DuetOwner.Check(x.Slot,entry,false));
+                        string owner=x.Cli==""?"":await Task.Run(()=>ownerOf(x.Slot,entry));
                         if(closed || Store.Get(x.Slot)!=x)continue;
                         if(!DuetOwner.MayRead(x,owner,out checkWeb)){
                             blocked.Add(x.Id);x.Previous=true;
                             x.State=owner==""?"Claude のログインを確認してください":"Claude が変わりました。再連携してください";
                             x.Due=DateTime.UtcNow.AddMinutes(2);continue;
                         }
-                        if(checkWeb)blocked.Add(x.Id);else blocked.Remove(x.Id);
+                        if(!checkWeb)blocked.Remove(x.Id);
                         if(closed || x.Retired || x.Binding!=Binding(x.Slot))continue;
-                        using(var site=new DuetSite(null)){
+                        using(var site=open()){
                             active=site;
                             var fetch=site.Fetch(Store.Browser(x),checkWeb?x.Principal:"");
                             if(await Task.WhenAny(fetch,Task.Delay(checkWeb?46000:32000))!=fetch){
@@ -109,12 +119,12 @@ namespace UsageSessions
                             }
                             else{
                                 x.Previous=true;
-                                x.State=site.LoginNeeded?"再ログインが必要です":site.Blocked?"接続を確認してください":
-                                    site.OwnerUnconfirmed?"Duet のアカウントを確認してください":"Duet の表示を確認してください";
+                                x.State=site.Failure;
+                                if(checkWeb)blocked.Add(x.Id);
                                 if(checkWeb)x.Due=DateTime.UtcNow.AddMinutes(2);
                             }
                         }
-                    }catch{x.State="接続を確認してください";x.Previous=true;}
+                    }catch{if(!String.IsNullOrEmpty(x.Principal))blocked.Add(x.Id);x.State="接続を確認してください";x.Previous=true;}
                     finally{active=null;if(!closed)refresh();}
                     if(!closed)await Task.Delay(800);
                 }

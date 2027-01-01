@@ -121,6 +121,12 @@ namespace UsageSessions
             if(Failed || Get(x.Slot)!=x || x.Retired || !DuetHistory.Available(d,DateTime.UtcNow))return;
             d.Previous=false;d.WebProfile=true;
             x.Last=d;x.Previous=false;x.State="自動更新";x.Due=DateTime.UtcNow.AddMinutes(5);
+            var reset=DuetHistory.ResetAt(d.Reset,d.Seen);
+            if(reset<x.Due)x.Due=reset;
+            if(d.DayLimit>0){
+                var day=DuetHistory.ResetAt(d.DayReset,d.Seen);
+                if(day<x.Due)x.Due=day;
+            }
             try{Desk.Write(Path.Combine(Find(x),"sample.bin"),Desk.Seal(x.Id+"\n"+Convert.ToBase64String(DuetHistory.Encode(d))));}catch{}
         }
         internal void Remove(DuetLink x){

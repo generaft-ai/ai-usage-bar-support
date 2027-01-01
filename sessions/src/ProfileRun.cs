@@ -186,12 +186,14 @@ namespace UsageSessions
         }
         internal void Show(string text,string url,string code){Notify(text,url,code,false);}
         internal void Open(string text,string url){Notify(text,url,"",true);}
-        internal PersonalReading Fetch(ReadMuse readMuse=null){
+        internal delegate List<Quota> ReadLimits(ProfileRun profile,out string status);
+        internal PersonalReading Fetch(ReadMuse readMuse=null,ReadLimits readLimits=null){
             var r=new PersonalReading{Provider=Entry.Provider,Name=Entry.Name,Slot=Entry.Slot,Kind="login"};
             try{
                 string status;
                 List<Quota> q;
-                switch(Entry.Provider){
+                if(readLimits!=null && Entry.Provider!="Muse")q=readLimits(this,out status);
+                else switch(Entry.Provider){
                     case "Codex":q=CodexProfile.Run(this,out status);break;
                     case "Claude Code":q=ClaudeProfile.Run(this,out status);break;
                     case "Grok":q=GrokProfile.Run(this,out status);break;

@@ -298,11 +298,121 @@ namespace UsageSessions
                 Check(!t.Personal.Any() && !bar.Visible && !t.AccessibleDescription.Contains("テスト"),"masked");
             }
         }
+        static PersonalReading Windows(string provider,int slot,int generation,DateTime now){
+            string[] labels;
+            switch(provider){
+                case "Claude Code": labels=new[]{"5時間","7日","Fable"};break;
+                case "Kimi": labels=new[]{"5時間","7日","月間"};break;
+                case "Grok": labels=new[]{"週間"};break;
+                case "Antigravity": labels=new[]{"Gemini 5時間","Gemini 週間","Claude/GPT 週間"};break;
+                default: labels=new[]{"5時間","週間"};break;
+            }
+            var r=new PersonalReading{Slot=slot,Provider=provider,Name="テスト "+slot,Kind="login",Status="確認済み"};
+            int id=Array.IndexOf(Feeds.Sources,provider)*10+slot;
+            for(int k=0;k<labels.Length;k++)
+                r.Quotas.Add(new Quota{Provider=provider,Label=labels[k],Utc=now,
+                    Detail=provider=="Claude Code"?"Claude Code /usage":provider=="Sakana"?"Sakana API":"テスト",
+                    ResetUtc=now.AddHours(2+k*24+generation*3).AddMinutes(id),
+                    Remaining=(id+generation*7+k*13)%99+1});
+            return r;
+        }
+        // Change every number and time, including the non-default 01 login.
+        // Verify the actual mouse and keyboard descriptions, not just storage.
+        static void AccountWindows(){
+            using(var t=new TeamGrid(1)){
+                var now=DateTime.UtcNow;
+                var snap=new Snapshot{Loaded=DateTime.Now};
+                foreach(string ai in Feeds.Sources)snap.Quotas.AddRange(Windows(ai,1,2,now).Quotas);
+                t.SetLocal(snap,new List<AccountData>(),new Dictionary<string,string>(),"");
+                var hover=(ToolTip)Field(t,"hover");
+                for(int pass=0;pass<2;pass++){
+                    var readings=new List<PersonalReading>();
+                    t.Credits.Clear();
+                    for(int n=1;n<=10;n++){
+                        int slot=pass==0?n:11-n;
+                        foreach(string provider in Feeds.Sources)readings.Add(Windows(provider,slot,pass,now));
+                        var d=Sample(slot);
+                        d.Used+=pass;d.DayUsed+=pass;
+                        string minutes=(slot+pass*12).ToString("00");
+                        d.Reset=d.Reset.Replace("11:30","11:"+minutes);
+                        d.DayReset=d.DayReset.Replace("9:30","9:"+minutes);
+                        t.Credits.Add(new DuetCell{Slot=slot,Value=d,Linked=true});
+                    }
+                    t.SetPersonal(readings,false);t.Rebuild();
+                    t.Size=new Size(1450,t.MeasureHeight(1450,550,false));t.CreateControl();
+                    Check((int)Field(t,"visibleAccounts")==9,"all ten accounts visible");
+                    int top=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight");
+                    var heights=(int[])Field(t,"heights");
+                    for(int slot=1;slot<=10;slot++){
+                        int y=top+(slot==1?main/2:main+heights.Skip(2).Take(slot-2).Sum()+heights[slot]/2);
+                        int dx=(int)Field(t,"CreditLeft")+15;
+                        Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,dx,y,0));
+                        var credit=t.Credits.Single(c=>c.Slot==slot).Value;
+                        string tip=hover.GetToolTip(t);
+                        Check(tip.Contains(credit.Reset) && tip.Contains(credit.DayReset) &&
+                            tip.Contains(DuetCredits.Amount(credit.Limit-credit.Used)) &&
+                            tip.Contains(DuetCredits.Amount(credit.DayLimit-credit.DayUsed)),"updated Duet "+slot);
+                        foreach(string ai in Feeds.Sources){
+                            var r=readings.Single(v=>v.Provider==ai && v.Slot==slot);
+                            int x=(int)Run(t,"Step",t.Sources.IndexOf(ai))+10;
+                            string found;
+                            Check(t.AccountHit(new Point(x,y),out found)==slot && found==ai,"exact cell "+ai+" "+slot);
+                            Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                            Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,y,0));
+                            string text=hover.GetToolTip(t);
+                            Check(text==t.AccessibleDescription && text.Contains("自分 "+slot.ToString("00")) &&
+                                text.Contains(ai),"mouse and keyboard "+ai+" "+slot);
+                            var lines=text.Split('\n').Where(l=>l.Contains("残り ")).ToArray();
+                            Check(lines.Length==r.Quotas.Count,"only this account's windows");
+                            foreach(var q in r.Quotas)
+                                Check(lines.Any(l=>l.Contains("残り "+q.Percent) && l.Contains(TeamGrid.ResetStamp(q))),
+                                    "exact remaining and reset "+ai+" "+slot+" "+q.Label);
+                        }
+                    }
+                    using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                    foreach(int period in new[]{1,3,2}){
+                        t.period.SelectedIndex=period;
+                        foreach(var r in readings){
+                            string hint=(string)Run(t,"AccountHint",r.Slot,r.Provider);
+                            foreach(var q in r.Quotas){
+                                int expected=q.Label.EndsWith("5時間")?1:q.Label=="月間"?3:2;
+                                Check(hint.Contains(TeamGrid.ResetStamp(q))==(period==expected),
+                                    "filter only own reset "+r.Provider+" "+r.Slot+" "+q.Label);
+                            }
+                        }
+                        using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                    }
+                    // Keep the pointer on 10 / Sakana while a new snapshot arrives.
+                    var active=readings.Single(r=>r.Slot==10 && r.Provider=="Sakana");
+                    var shortQ=active.Quotas[0];var weekQ=active.Quotas[1];
+                    Check(t.AccessibleDescription.Contains(TeamGrid.ResetStamp(weekQ)) &&
+                        !t.AccessibleDescription.Contains(TeamGrid.ResetStamp(shortQ)),"weekly filter excludes short balance and reset");
+                    t.period.SelectedIndex=0;
+                    shortQ.ResetUtc=now.AddHours(-2);t.Rebuild();
+                    Check(!t.AccessibleDescription.Contains("残り "+shortQ.Percent) &&
+                        t.AccessibleDescription.Contains("残り "+weekQ.Percent),"expired short window hidden");
+                    weekQ.Remaining=99;weekQ.ResetUtc=now.AddDays(6);t.Rebuild();
+                    Check(hover.GetToolTip(t)==t.AccessibleDescription && t.AccessibleDescription.Contains("残り 99%") &&
+                        t.AccessibleDescription.Contains(TeamGrid.ResetStamp(weekQ)),"stationary pointer follows latest values");
+                    active.Quotas.Clear();active.Status="再ログイン";
+                    t.SetPersonal(readings,false);
+                    t.SetLocal(snap,new List<AccountData>(),new Dictionary<string,string>(),"");
+                    Check(!hover.GetToolTip(t).Contains("%") && hover.GetToolTip(t).Contains(active.Status),
+                        "no main fallback after expiry");
+                    foreach(var r in readings.Where(x=>x.Slot==1)){
+                        r.Quotas.Clear();r.Status="再ログイン";
+                        string hint=(string)Run(t,"AccountHint",r.Slot,r.Provider);
+                        Check(!hint.Contains("%") && hint.Contains(r.Status),"01 login never falls back to desktop "+r.Provider);
+                    }
+                }
+            }
+        }
         [STAThread]
         static int Main(){
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
+                AccountWindows();
                 MuseAccounts(804,255,1,1,true);
                 MuseAccounts(804,255,1,10,true);
                 MuseAccounts(804,329,1,3,false);

@@ -73,6 +73,11 @@ namespace UsageSessions
             var c=Pick("",ai);
             return Feeds.Sources.Contains(ai) && (c==null || !c.Quotas.Any(q=>q.Fresh(DateTime.UtcNow)));
         }
+        // Use the same source, freshness, period and shared-model rules for
+        // the painted cell, keyboard description and pointer details.
+        List<Quota> AccountLimits(string ai,List<Quota> all,DateTime now){
+            return DisplayMeters(all.Where(q=>q.Provider==ai && q.Fresh(now) && Match(q)));
+        }
         string AccountHint(int slot,string ai){
             if(!Matrix)return "";
             if(ai==DuetColumn)return CreditHint(slot,DateTime.UtcNow);
@@ -90,8 +95,20 @@ namespace UsageSessions
             }
             if(r==null)return prefix+"\nクリックしてログイン。ブラウザーで追加先を確認します。";
             if(slot==1)prefix+="\nこのログインは残量・使用率の表示用です。詳細・作業・共有はメインの接続を使います。";
-            string lines=String.Join("\n",r.Quotas.Select(q=>q.Info));
-            return prefix+"\n"+r.Status+(lines==""?"":"\n"+lines)+"\nクリックして登録を編集";
+            var now=DateTime.UtcNow;
+            var limits=AccountLimits(ai,r.Quotas,now);
+            var lines=new List<string>();
+            foreach(var q in limits.OrderBy(OrderInCell)){
+                string reset=q.ResetUtc==DateTime.MinValue?"リセット時刻は未確認":"リセット "+ResetStamp(q);
+                lines.Add(ReportScope(q)+"   残り "+q.Percent+"   使用 "+Percent(q,true)+"   "+reset+
+                    "   "+Time(q.Utc)+" 観測   "+q.Detail+(q.WeeklyOnly?"   5時間枠は対象外です。":""));
+            }
+            if(lines.Count==0 && r.Quotas.Count>0){
+                var fresh=r.Quotas.Where(q=>q.Provider==ai && q.Fresh(now));
+                var weekly=ai=="Codex" && period.SelectedIndex==1?CodexWindows(fresh)[1]:null;
+                lines.Add(weekly!=null?"5時間枠 "+CodexShortStatus(weekly):fresh.Any()?"対象の利用枠なし":"期限切れ");
+            }
+            return prefix+"\n"+r.Status+(lines.Count==0?"":"\n"+String.Join("\n",lines))+"\nクリックして登録を編集";
         }
         int MeasureAccounts(int width,int budget,bool tight){
             bool solo=shown.Count==0;
@@ -319,7 +336,7 @@ namespace UsageSessions
             if(stamp)TextAt(g,(prior?"前回 ":"取得 ")+q.Utc.ToLocalTime().ToString("HH:mm",Activity.Iso),
                 small,prior?amber:muted,x,top+32,w,16);
         }
-        void CodexBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){
+        void AccountBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){
             if(q==null){
                 TextAt(g,TextWidth(g,label,small)>w-39?MiniTag(label):label,small,muted,x,y,w-39,h);
                 TextAt(g,missing,small,muted,x+w-39,y,39,h,true);
@@ -337,13 +354,13 @@ namespace UsageSessions
             if(known==0)return false;
             if(main && period.SelectedIndex==0 && h>=64){
                 int half=h/2;
-                CodexBand(g,pair[0],"5時間枠",x,y,w,half,CodexShortStatus(pair[1]));
-                CodexBand(g,pair[1],"週間枠",x,y+half,w,h-half);
+                AccountBand(g,pair[0],"5時間枠",x,y,w,half,CodexShortStatus(pair[1]));
+                AccountBand(g,pair[1],"週間枠",x,y+half,w,h-half);
                 return true;
             }
             if(main && limits.Count==1 && h>=32){
                 var q=limits[0];
-                CodexBand(g,q,q.DisplayLabel,x,y,w,h);
+                AccountBand(g,q,q.DisplayLabel,x,y,w,h);
                 return true;
             }
             // Extra accounts stay compact. The hover/keyboard details expose
@@ -378,12 +395,12 @@ namespace UsageSessions
                 return;
             }
             var all=src!=null?src.Quotas:c==null?new List<Quota>():c.Quotas;
-            var limits=DisplayMeters(all.Where(q=>Match(q) && q.Fresh(now)));
+            var limits=AccountLimits(ai,all,now);
             if(limits.Count==0){
                 if(ai=="Codex" && period.SelectedIndex==1){
                     var weekly=CodexWindows(all.Where(q=>q.Fresh(now)))[1];
                     if(weekly!=null){
-                        CodexBand(g,null,"5時間枠",pos,y,span,h,CodexShortStatus(weekly));
+                        AccountBand(g,null,"5時間枠",pos,y,span,h,CodexShortStatus(weekly));
                         return;
                     }
                 }
@@ -410,9 +427,35 @@ namespace UsageSessions
                 else MuseExtra(g,limits[0],pos,y,span,h);
                 return;
             }
-            if(ai=="Codex" && CodexCell(g,limits,main,pos,y,span,h))return;
-            if(main && h>=Math.Max(64,Math.Min(4,limits.Count)*21+20)){
-                var first=limits.OrderBy(q=>q.Remaining).First();
+            if(ai=="Codex" && main && CodexCell(g,limits,true,pos,y,span,h))return;
+            // A single unlabeled date under several balances looked like the
+            // reset for every window. Only pair a date with its own reading.
+            if(h>=32*limits.Count && (!main || limits.Count>1)){
+                int band=h/limits.Count;
+                foreach(var q in limits.OrderBy(OrderInCell)){
+                    AccountBand(g,q,q.DisplayLabel,pos,y,span,band);
+                    y+=band;
+                }
+                return;
+            }
+            if(!main && limits.Count==2 && h>=32 && limits.All(q=>q.ResetUtc!=DateTime.MinValue)){
+                // Two compact lines fit on wider displays. Never trim a date
+                // or drop the window label to make the figures fit.
+                int clock=limits.Max(q=>TextWidth(g,ResetStamp(q),small));
+                int meter=span-clock-5;
+                if(limits.All(q=>TextWidth(g,MiniTag(AccountTag(q)),small)+TextWidth(g,Percent(q,Metric==1),skyline)+5<=meter)){
+                    y+=(h-32)/2;
+                    foreach(var q in limits.OrderBy(OrderInCell)){
+                        AccountGauge(g,q,pos,y,meter,16,false);
+                        TextAt(g,ResetStamp(q),small,muted,pos+span-clock,y,clock,16,true);
+                        y+=16;
+                    }
+                    return;
+                }
+            }
+            if(ai=="Codex" && !main && CodexCell(g,limits,false,pos,y,span,h))return;
+            if(main && limits.Count==1 && h>=64){
+                var first=limits[0];
                 h-=19;
                 string when=first.ResetUtc==DateTime.MinValue?"観測 "+Time(first.Utc):"更新 "+Time(first.ResetUtc);
                 string prediction=src==null?Desk.Estimate(first):"";

@@ -229,11 +229,16 @@ namespace UsageSessions
         }
         internal static List<Quota> Parse(string screen)
         {
+            return Parse(screen,DateTime.UtcNow);
+        }
+        internal static List<Quota> Parse(string screen,DateTime now)
+        {
             var result=new List<Quota>();
             bool plan=false;
-            foreach (var raw in screen.Split('\n'))
+            var lines=screen.Split('\n');
+            for(int i=0;i<lines.Length;i++)
             {
-                string row=raw.Trim(' ','\t','\r','│','┃','|','║','\u00a0');
+                string row=lines[i].Trim(' ','\t','\r','│','┃','|','║','\u00a0');
                 if (row=="Plan usage" || row=="套餐用量") { plan=true; continue; }
                 if (!plan) continue;
                 var match=Regex.Match(row,@"^(5h limit|Weekly limit|Monthly limit|5 小时限额|每周限额|每月限额)\s+[█░]{2,40}(?:\s+([0-9]{1,3})%\s+used|\s+已用\s+([0-9]{1,3})%)(?:\s|$)");
@@ -242,8 +247,10 @@ namespace UsageSessions
                 string label=name.StartsWith("5")?"5時間":name=="Weekly limit" || name=="每周限额"?"7日":"月間";
                 int used=Int32.Parse(match.Groups[2].Value+match.Groups[3].Value,CultureInfo.InvariantCulture);
                 if (used<0 || used>100 || result.Any(q=>q.Label==label)) continue;
-                result.Add(new Quota { Provider="Kimi",Label=label,Remaining=100-used,Utc=DateTime.UtcNow,
-                    ResetUtc=DateTime.MinValue,Detail="Kimi Code /usage の契約枠から計算" });
+                string suffix=row.Substring(match.Length).Trim();
+                if(suffix=="" && i+1<lines.Length)suffix=lines[i+1].Trim(' ','\t','\r','│','┃','|','║','\u00a0');
+                result.Add(new Quota { Provider="Kimi",Label=label,Remaining=100-used,Utc=now,
+                    ResetUtc=Allowance.WindowReset(suffix,now,label),Detail="Kimi Code /usage の契約枠から計算" });
             }
             return result;
         }
