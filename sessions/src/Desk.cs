@@ -14,6 +14,11 @@ namespace UsageSessions {
  internal sealed class MeterPoint {
     public long At,Reset;
     public double Left;
+    public string KimiPeriod;
+    internal bool SameReset(Quota q){
+        string period=Kimi.Period(q);
+        return period==null && KimiPeriod==null?Reset==q.ResetUtc.Ticks:period==KimiPeriod;
+    }
  }
  internal sealed class DeskConfig {
     public Dictionary<string,Mark> Marks=new Dictionary<string,Mark>();
@@ -131,11 +136,11 @@ namespace UsageSessions {
             var last=h.LastOrDefault();
             if(last!=null){
                 if(q.Utc.Ticks<=last.At)continue;
-                if(q.Remaining>last.Left+.01 || last.Reset!=q.ResetUtc.Ticks || q.Utc.Ticks-last.At>TimeSpan.TicksPerHour*2)h.Clear();
+                if(q.Remaining>last.Left+.01 || !last.SameReset(q) || q.Utc.Ticks-last.At>TimeSpan.TicksPerHour*2)h.Clear();
                 else if(q.Utc.Ticks-last.At<TimeSpan.TicksPerMinute*2)continue;
             }
             h.RemoveAll(p=>p.At<q.Utc.AddHours(-6).Ticks);
-            h.Add(new MeterPoint{At=q.Utc.Ticks,Reset=q.ResetUtc.Ticks,Left=q.Remaining});
+            h.Add(new MeterPoint{At=q.Utc.Ticks,Reset=q.ResetUtc.Ticks,Left=q.Remaining,KimiPeriod=Kimi.Period(q)});
             if(h.Count>96)h.RemoveRange(0,h.Count-96);
             dirty=true;
         }
@@ -162,7 +167,7 @@ namespace UsageSessions {
         var last=h.Last();
         long gap=q.Utc.Ticks-last.At;
         // A newer reading can arrive between the two-minute sampling intervals.
-        if(gap<0 || gap>=TimeSpan.TicksPerMinute*2 || last.Reset!=q.ResetUtc.Ticks ||
+        if(gap<0 || gap>=TimeSpan.TicksPerMinute*2 || !last.SameReset(q) ||
             q.Remaining>last.Left+.01 || gap==0 && last.Left!=q.Remaining)return false;
         dt=TimeSpan.FromTicks(q.Utc.Ticks-h.First().At).TotalHours;used=h.First().Left-q.Remaining;
         return dt>=.25;
@@ -247,7 +252,7 @@ namespace UsageSessions {
         foreach(var key in trace.Where(p=>p.Value.Seen<now.AddHours(-1)).Select(p=>p.Key).ToArray())trace.Remove(key);
         var observed=new HashSet<string>();
         foreach(var q in s.Quotas.Where(x=>x.Fresh(now)).GroupBy(Desk.Name).Select(g=>g.OrderByDescending(x=>x.Utc).First())){
-            var key=Desk.Name(q)+"\n"+q.ResetUtc.Ticks;
+            var key=Desk.Name(q)+"\n"+(Kimi.Period(q)??q.ResetUtc.Ticks.ToString());
             observed.Add(key);
             bool critical=q.Remaining<=d.Threshold;
             if(critical){if(low.Add(key))limited++;}

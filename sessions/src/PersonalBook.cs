@@ -51,7 +51,8 @@ namespace UsageSessions
                 (Kind!="claude" || q.Utc>=now.AddMinutes(-16)) && (Kind!="sakana" || q.Utc>=now.AddSeconds(-110))
                 && (Kind!="login" || (Provider=="Muse"?ProfileRun.MuseReading(q,now):q.Utc>=now.AddMinutes(-15))))
                 .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,
-                    ResetUtc=q.ResetUtc,WeeklyOnly=q.WeeklyOnly,MuseTokens=q.MuseTokens,MuseResetDate=q.MuseResetDate}).ToList();
+                    ResetUtc=q.ResetUtc,WeeklyOnly=q.WeeklyOnly,MuseTokens=q.MuseTokens,MuseResetDate=q.MuseResetDate,
+                    GrokResetClock=q.GrokResetClock}).ToList();
             if(Quotas.Count!=0 && copy.Quotas.Count==0)copy.Status="期限切れ";
             return copy;
         }

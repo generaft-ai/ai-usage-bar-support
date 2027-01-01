@@ -79,8 +79,56 @@ namespace UsageSessions {
         var after=DateTime.UtcNow.AddMilliseconds(500);
         Check(Dispatch.Run(fake,Dispatch.Prepare("Codex","r","","wait","g"),()=>DateTime.UtcNow>after,out msg)=="");
         Check(DateTime.UtcNow<after.AddSeconds(4));
+        TestKimiCountdown(now);
         TestContinuity(now);
         Console.WriteLine("DeskTests passed "+n);return 0;
+    }
+    static void TestKimiCountdown(DateTime now){
+        var d=new DeskConfig{Quiet=false};
+        var watch=new Watch();
+        var windows=new Kimi.MainWindows();
+        Func<int,int,int,string,List<Quota>> read=(seconds,used,minutes,stamp)=>{
+            var list=Kimi.Parse("Plan usage\n5h limit ██ "+used+"% used (resets in "+minutes+"m)",now.AddSeconds(seconds));
+            windows.Observe(list,stamp);
+            return list;
+        };
+        var first=read(0,75,125,"profileA");
+        var second=read(619,88,115,"profileA");
+        var third=read(1222,95,104,"profileA");
+        var ids=new[]{first,second,third}.Select(list=>Kimi.Period(list.Single())).ToList();
+        Check(ids[0]!=null && ids.Distinct().Count()==1);
+        foreach(var list in new[]{first,second,third}){
+            var s=new Snapshot();
+            s.Quotas.AddRange(list);
+            var item=list.Single();
+            Check(Desk.Sample(d,list,item.Utc));
+            Check(watch.Step(s,d,item.Utc).Contains("残量")== (list==second));
+        }
+        var latest=third.Single();
+        var history=d.History[Desk.Name(latest)];
+        Check(history.Count==3 && history.Last().Reset==latest.ResetUtc.Ticks && history.First().Reset!=history.Last().Reset);
+        Check(Desk.Hours(d,latest,latest.Utc).HasValue);
+        var recent=read(1253,95,104,"profileA").Single();
+        Check(!Desk.Sample(d,new[]{recent},recent.Utc) && Desk.Hours(d,recent,recent.Utc).HasValue);
+        var switched=read(1254,95,104,"profileB").Single();
+        Check(Kimi.Period(switched)!=ids[0] && Desk.Sample(d,new[]{switched},switched.Utc) && history.Count==1);
+        var recovered=read(1255,10,104,"profileB").Single();
+        Check(Kimi.Period(switched)!=Kimi.Period(recovered));
+        var moved=read(1315,12,104,"profileB").Single();
+        Check(Kimi.Period(moved)!=Kimi.Period(recovered));
+        windows.Observe(new List<Quota>(),"profileB");
+        Check(Kimi.Period(read(1316,12,104,"profileB").Single())!=Kimi.Period(moved));
+        Check(Kimi.Period(read(1317,12,104,null).Single())!=Kimi.Period(read(1318,12,104,null).Single()));
+        var separate=Kimi.Parse("Plan usage\n5h limit ██ 12% used (resets in 104m)",now);
+        Check(Kimi.Period(separate.Single())==null);
+        foreach(var suffix in new[]{"resets in 7m 20s","resets at 2027-01-01T02:00:00Z",""}){
+            var exact=Kimi.Parse("Plan usage\n5h limit ██ 12% used "+suffix,new DateTime(2027,1,1,0,0,0,DateTimeKind.Utc));
+            windows.Observe(exact,"profileA");
+            Check(Kimi.Period(exact.Single())==null);
+        }
+        var chinese=Kimi.Parse("套餐用量\n每周限额 ██ 已用 54% 1天2小时4分钟后重置",now);
+        windows.Observe(chinese,"profileA");
+        Check(Kimi.Period(chinese.Single())!=null);
     }
     static void TestContinuity(DateTime now){
         var d=new DeskConfig{Quiet=false};

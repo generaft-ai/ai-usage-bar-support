@@ -234,7 +234,7 @@ namespace UsageSessions
             }
             else if(index==4){
                 var note=new Label {Font=small,ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft};
-                Action update=delegate{note.Text=SakanaLink.Registered?"登録済み ・ ブラウザーを閉じても約 1 分ごとに確認":"キーを登録すると、ブラウザーを閉じても確認できます";};
+                Action update=delegate{note.Text=SakanaLink.Registered?"登録済み ・ ブラウザーを閉じても約 1 分ごとに確認":"公式ログインで連携すると、画面を閉じても確認できます";};
                 Place(panel,note,14,51,390,23);update();
                 var link=new LinkLabel{LinkColor=Teal,Text="請求画面を開く",Font=small,TextAlign=ContentAlignment.MiddleRight};
                 link.LinkClicked+=delegate{try{Sakana.Open();}catch{Inside.Say(this,"公式ページを開けませんでした。",Text);}};

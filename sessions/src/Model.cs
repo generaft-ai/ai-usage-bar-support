@@ -48,6 +48,9 @@ namespace UsageSessions
         // separate from ResetUtc to avoid inventing an exact reset instant.
         internal DateTime MuseResetDate;
         internal string MuseTokens="";
+        // A Grok dashboard clock without a zone is for display only. Never
+        // schedule a refresh, share an instant or calculate a countdown from it.
+        internal string GrokResetClock="";
         public double Remaining;
         public DateTime ResetUtc, Utc;
         public bool Fresh(DateTime now)
