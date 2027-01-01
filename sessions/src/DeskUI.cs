@@ -55,9 +55,26 @@ namespace UsageSessions {
             bars[i].Width=q==null?0:(int)Math.Round(tracks[i].Width*q.Remaining/100.0);
             bars[i].BackColor=q!=null && q.Remaining<=Desk.Current.Threshold?Color.FromArgb(190,54,44):q!=null && (q.Remaining<=35 || watch!=null && watch.Risks.Contains(q.Provider))?Color.FromArgb(202,135,23):Teal;
             amounts[i].Text=q==null?"—":q.Percent;
-            if(q!=null && q.LocalMeter)
-                time[i].Text=(TeamGrid.PreviousMuse(q)?"前回値  ":"")+"リセット "+TeamGrid.ResetStamp(q);
-            else time[i].Text=q==null?"取得待ち":Desk.Estimate(q);
+            names[i].Text=Feeds.QuotaSources[i];
+            if(q!=null && q.LocalMeter){
+                string stamp=TeamGrid.ResetStamp(q);
+                string previous=TeamGrid.PreviousMuse(q)?"前回値  ":"";
+                string full=previous+"リセット "+stamp;
+                // Move the previous-value warning next to the percentage rather than
+                // showing a bare date that could be mistaken for the time of the reading.
+                string text=full;
+                if(TextRenderer.MeasureText(text,time[i].Font).Width>time[i].Width){
+                    if(previous!="")names[i].Text="Muse（前回値）";
+                    text="リセット "+stamp;
+                    if(TextRenderer.MeasureText(text,time[i].Font).Width>time[i].Width)text="次回 "+stamp;
+                }
+                time[i].Text=text;
+                time[i].AccessibleName="Muse "+full;
+            }
+            else{
+                time[i].AccessibleName=null;
+                time[i].Text=q==null?"取得待ち":Desk.Estimate(q);
+            }
         }
         counts.Text="作業中 "+s.Rows.Count(r=>r.State=="作業中")+"　要確認 "+s.Rows.Count(r=>r.State=="要確認")+"　完了 "+s.Rows.Count(r=>r.State=="完了")+
             "\n承認・入力待ち "+s.Rows.Count(Watch.NeedsInput)+"　異常候補 "+(watch==null?"—":watch.Anomalies.Count.ToString());

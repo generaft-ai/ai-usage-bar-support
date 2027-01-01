@@ -168,7 +168,7 @@ namespace UsageSessions
         }
         void SyncTeam(){
             var status=links.All.ToDictionary(l=>l.Name,l=>l.Enabled?l.Status:"「AI をつなぐ」から設定できます");
-            status["Muse"]=links.MuseSource.Enabled?links.MuseSource.Status:"「AI をつなぐ」で Muse の自動取得をオンにしてください。";
+            status["Muse"]=links.MuseSource.Enabled?links.MuseSource.Status:"「AI をつなぐ」で Muse の自動取得をオンにし、「保存して再確認」を押してください。";
             SetPersonal();
             team.SetLocal(data,teamAccounts,status,SelectedProvider);
         }

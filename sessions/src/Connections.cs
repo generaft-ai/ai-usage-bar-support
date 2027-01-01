@@ -25,6 +25,10 @@ namespace UsageSessions
         internal bool MuseEnabled { get { return muse.Checked; } }
 
         internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh=null,bool masked=false,AutoQuota.Source museSource=null)
+            :this(names,enabled,statuses,refresh,masked,museSource,MuseLink.Registered,owner=>MuseLink.Show(owner)) { }
+
+        internal Connections(string[] names,bool[] enabled,string[] statuses,Action refresh,bool masked,
+            AutoQuota.Source museSource,bool museLinked,Func<Form,bool> manageMuse)
         {
             SuspendLayout();
             AutoScaleMode=AutoScaleMode.Dpi;
@@ -34,7 +38,7 @@ namespace UsageSessions
             small=new Font(Font.FontFamily,9.5f);
             heading=new Font(Font.FontFamily,14,FontStyle.Bold);
             Text="AI をつなぐ";
-            ClientSize=new Size(580,650);
+            ClientSize=new Size(580,692);
             StartPosition=FormStartPosition.CenterParent;
             FormBorderStyle=FormBorderStyle.FixedDialog;
             MaximizeBox=MinimizeBox=ShowInTaskbar=false;
@@ -58,17 +62,76 @@ namespace UsageSessions
             Meter(codexLive,saved.CodexLive,533,"Codex 公式の利用枠を自動取得",
                 "5時間枠・週間枠の残量とリセット日時を確認",
                 "この PC の Codex でログイン中のアカウントに接続します。AI に質問は送りません。オフでもローカル履歴は確認します。");
-            Meter(muse,museSource==null?saved.Muse:museSource.Enabled,561,"Muse の残量・リセットを自動取得",
-                museSource!=null && museSource.Enabled?museSource.Status:"Muse の「設定 → 一般」を開いてください",
-                "Muse の「設定 → 一般」を開き、「保存して再確認」を押してください。\nWindows の文字認識で利用状況を読み取ります。画面の保存・送信は行いません。\n取得後は約4分ごとに確認します。前回の値は最大30分間、リセットされた場合はその時点まで表示します。");
-            Place(this,new Panel { BackColor=Line },18,589,544,1);
-            var cancel=ButtonFor(this,"キャンセル",282,601,113,false);
-            var save=ButtonFor(this,"保存して再確認",405,601,157,true);
+            MuseMeter(museSource==null?saved.Muse:museSource.Enabled,
+                museSource!=null && museSource.Enabled?museSource.Status:"",masked,museLinked,manageMuse);
+            Place(this,new Panel { BackColor=Line },18,631,544,1);
+            var cancel=ButtonFor(this,"キャンセル",282,643,113,false);
+            var save=ButtonFor(this,"保存して再確認",405,643,157,true);
             cancel.DialogResult=DialogResult.Cancel;
             save.DialogResult=DialogResult.OK;
             CancelButton=cancel;
             AcceptButton=save;
             ResumeLayout(true);
+        }
+
+        void MuseMeter(bool enabled,string status,bool masked,bool linked,Func<Form,bool> manage)
+        {
+            var panel=new Panel { BackColor=Color.White };
+            Place(this,panel,18,561,544,68);
+            var marker=new Panel { BackColor=enabled?Teal:Line };
+            Place(panel,marker,0,0,4,68);
+            muse.Checked=enabled;
+            muse.Font=emphasis;
+            muse.Cursor=Cursors.Hand;
+            muse.AccessibleName=muse.Text="Muse の残量・リセットを自動取得";
+            Place(panel,muse,15,0,239,24);
+            var state=new Label { Font=small, ForeColor=Muted, AutoEllipsis=true, TextAlign=ContentAlignment.MiddleLeft };
+            var detail=new Label { Font=small, ForeColor=Muted, AutoEllipsis=true, TextAlign=ContentAlignment.MiddleLeft };
+            Place(panel,state,254,0,120,24);
+            Place(panel,detail,14,45,523,22);
+            LabelText(panel,"公式ログイン後は Muse を閉じても約 4 分ごとに更新",small,Muted,14,23,360,22);
+            var button=ButtonFor(panel,"Muse 公式ログイン",377,4,154,false);
+            button.Enabled=!masked;
+            const string local="未連携時は Muse の「設定 → 一般」を Windows の文字認識で読み取ります。";
+            const string help="連携・解除はすぐ反映。自動取得の変更は「保存して再確認」で確定します。";
+            bool changed=false;
+            Action update=delegate{
+                marker.BackColor=muse.Checked?Teal:Line;
+                button.AccessibleName=button.Text=linked?"Muse 連携・解除":"Muse 公式ログイン";
+                button.AccessibleDescription=help;
+                tips.SetToolTip(button,help);
+                state.ForeColor=linked?Teal:Muted;
+                state.AccessibleName=state.Text=linked?"公式連携済み":"未連携";
+                string message;
+                if(masked)message="ログインや解除をするにはホームで「内容を隠す」を外してください。";
+                else if(changed)message=(linked?"連携しました。":"連携を解除しました。")+"「保存して再確認」で自動取得の変更を確定してください。";
+                else if(muse.Checked && !String.IsNullOrWhiteSpace(status))
+                    message=status+(linked?"":"　・　未連携時は Windows の文字認識を使用");
+                else message=linked?help:local;
+                detail.AccessibleName=detail.Text=message;
+                tips.SetToolTip(detail,message);
+                muse.AccessibleDescription=(linked?"連携したアカウントの利用枠を確認します。":
+                    local+"画面の保存・送信は行いません。")+"\n"+help;
+                tips.SetToolTip(muse,muse.AccessibleDescription);
+            };
+            muse.CheckedChanged+=delegate{update();};
+            button.Click+=delegate{
+                if(masked || !button.Enabled)return;
+                button.Enabled=false;
+                try{
+                    int revision=MuseLink.Revision;
+                    bool after=manage(this);
+                    if(IsDisposed || Disposing || (after==linked && revision==MuseLink.Revision))return;
+                    // Credentials are managed on the inner page. Stage only the polling flag here.
+                    linked=after;changed=true;muse.Checked=after;
+                    update();
+                }catch{
+                    if(IsDisposed || Disposing)return;
+                    detail.AccessibleName=detail.Text="連携画面を開けませんでした。もう一度お試しください。";
+                    tips.SetToolTip(detail,detail.Text);
+                }finally{if(!IsDisposed && !Disposing)button.Enabled=true;}
+            };
+            update();
         }
 
         void Meter(CheckBox box,bool enabled,int y,string title,string status,string hint)

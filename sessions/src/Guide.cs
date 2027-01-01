@@ -249,7 +249,7 @@ namespace UsageSessions {
         try{
             next.Commit(false);previous=next;undo.Enabled=true;
             response.Text="設定しました  ・  "+next.Title;
-            description.Text=next.IsConnection?"自動確認をオンにしました。残りが出ないときは「AI をつなぐ」でログインを確かめよう。":"今の設定　"+next.After+"　　この画面を閉じるまでは元に戻せます。";
+            description.Text=next.NextStep??(next.IsConnection?"自動確認をオンにしました。残りが出ないときは「AI をつなぐ」でログインを確かめよう。":"今の設定　"+next.After+"　　この画面を閉じるまでは元に戻せます。");
             change.Text="";apply.Enabled=false;apply.Text="設定済み";proposed=null;
         }catch{ClearOffer("設定を確認してください","保存できないか、設定が変わりました。もう一度、候補を選び直してください。");}
     }

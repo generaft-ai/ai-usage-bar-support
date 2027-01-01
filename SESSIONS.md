@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 1.4.4 正式版
+# AI Usage Bar Sessions 1.4.5 正式版
 
-**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.4/AI-Usage-Bar-Sessions-1.4.4-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.4/AI-Usage-Bar-Sessions-1.4.4-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.4) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.5/AI-Usage-Bar-Sessions-1.4.5-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.5/AI-Usage-Bar-Sessions-1.4.5-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.5) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。無料で利用できます。AI サービスや通信の料金はご自身の契約に従います。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -10,12 +10,13 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 2. **見本を試す**　スタートメニューの「AI Usage Bar Sessions」を開きます。初回に「見本を見る」を選ぶと、この PC の履歴を読み込まずに架空のデータで試せます。
 3. **自分の利用状況を見る**　画面共有を切って「この PC で始める」を押します。ホームの「活用レポート」で月を選びます。インストールしただけで担当コンサルタントにデータが送られることはありません。
 
-**Muse の残量を見る**　Windows 版の [Muse](https://www.meta.com/ja-jp/help/subscriptions/1021145227643680/) にログインし、左下のメニューから「設定」→「一般」を開きます。Sessions の「AI をつなぐ」で「Muse の残量・リセットを自動取得」をオンにして「保存して再確認」を押すと、ホームの「残量」→「全枠」に週間の残り％、表示されている場合は残りトークン数、リセット日、取得時刻が並びます。初期設定はオフです。メインの Muse 欄からも設定できます。
+**Muse の残量を見る**　最初に「AI をつなぐ」→「Muse 公式ログイン」で [Muse](https://muse.ai/) にログインします。表示された残量を確認し「この残量を連携」→「保存して再確認」を押します。ホームの「残量」→「全枠」に、週間の残り％、提供される場合は残りトークン数、リセット日時、取得時刻が並びます。メインの Muse 欄からも設定できます。
 
-- 公式画面の使用済み％を 100 から引いて表示します。Muse が丸めた 0% は残り 100% と表示されるため、トークン残量も参考にしてください。日付だけの場合、リセット時刻は補いません。
-- Muse の「設定」→「一般」を開き、最小化せずにおいてください。約 4 分ごとに表示内容を読み直します。見つからない場合は約 30 秒ごとに再確認し、直近の値は「前回」として最大 30 分だけメモリに保持します。取得時刻は画面を読んだ時刻です。更新が止まったときは Muse の設定を開き直し、Sessions で F5 を押してください。アカウントを切り替える前に設定をオフにすると古い値が消えます。
-- Windows 版 Muse のパッケージを照合し、設定の見出しと利用状況の位置を Windows 標準の文字認識で確認します。画像や認識した原文を保存・送信しません。倍率を変えて値の一致を確認しますが、誤読の可能性があります。Windows の日本語または英語の文字認識が必要です。設定の配置、言語、拡大率、小さいウィンドウ等によって読み取れない場合はウィンドウを広げ、公式画面を確認してください。日本語の Windows 版 Muse 7.19 で確認しています。
-- この PC のメインアカウントの残量専用です。Muse のログイン情報に触れず、AI への質問や追加課金は発生しません。この連携で取得した値はメンバー共有の対象外です。追加ログイン、利用料金や会話の自動取得には対応していません。
+- 連携後は Muse 本体や設定画面を閉じて構いません。インターネットにつないで Sessions を通知領域に常駐させると、約 4 分ごとに公式 Web の利用状況を確認します。F5 ですぐに確認できます。公式サイトの表示や仕様、対応言語が変わると取得できない場合があります。
+- リセット時刻はこの PC の現地時間です。公式画面の日付と 1 日ずれる場合があります。使用率の丸めにより残り 100% でも使用済みの場合があります。通信障害時は元の取得時刻と「前回」を表示し、リセットまたは 30 分経過で消します。再ログインが必要なときは「Muse 連携・解除」から進んでください。
+- この PC のメインアカウント専用で初期設定はオフです。ログイン状態は専用の WebView2 プロファイルに保存します。普段のブラウザーや Muse アプリの認証情報はコピーしません。連携は「Muse 連携・解除」→「連携を解除」で解除し「保存して再確認」で自動取得をオフにできます。使用中で削除できない専用データは次回起動時にも削除を試みます。
+- 未連携で自動取得をオンにした場合だけ、Windows 版 Muse の「設定」→「一般」を Windows の文字認識で読み取ります。設定画面を開いたままにしてください。日付のみの場合は時刻を推測しません。誤読の可能性があるため公式表示もご確認ください。画像の保存・送信は行いません。
+- 取得時に AI へ質問せず、残量をメンバーに共有しません。利用料金や会話の自動取得、複数アカウントには未対応です。Muse の契約や通信にかかる費用は利用者の負担です。
 
 **Codex の読み方**　「AI をつなぐ」で「Codex 公式の利用枠を自動取得」をオンにして「保存して再確認」を押します。「残量」→「全枠」で、契約に応じて 5 時間枠・週間枠の残りと、それぞれのリセット日時を確認できます。日時はこの PC の現地時刻です。追加アカウントはセルにマウスを合わせると詳しい時刻が分かります。
 
@@ -40,7 +41,7 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 **許可された担当者向けです。** 会社で認められた目的と閲覧範囲を確認し、画面共有を切ってください。説明だけなら **見本** で架空の数値を試せます。管理者接続を使わずに **CSV で集計** もできます。
 
-**1.4.4 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
+**1.4.5 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
 
 1. ホームの **AI をつなぐ** または **活用レポート** → **組織の使用量** で「会社で使う AI」を選びます。
 2. **管理者で接続** を押します。「検証用」と表示された場合、社内で検証を許可された管理者だけが「検証を許可された管理者です」を選びます。PC に接続設定がない場合は GitHub Pages から提供元の公開設定を取得し、アプリが署名と有効期限を確認します。接続可能なサービスなら、自社でのアプリ登録や CSV の受け渡しは不要です。準備中と表示された場合は、公開後に **接続状況を更新** を押すか、社内で承認された [自社の設定](#管理者接続の初期設定) を使います。
@@ -111,7 +112,7 @@ Gemini 画面の「Gemini API で直接頼む」から、組織が利用を認�
 
 ## AI の活用状況を一緒に振り返る
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.4/AI-Usage-Bar-Sessions-1.4.4-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.4/AI-Usage-Bar-Sessions-1.4.4-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.5/AI-Usage-Bar-Sessions-1.4.5-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.5/AI-Usage-Bar-Sessions-1.4.5-Sample.pdf)
 
 1. 同梱の `00-START.pdf` を開きます。実際の履歴を確認するときは画面共有を切ってください。初回は「この PC で始める」を押すと、この Windows ユーザーの読み取れる履歴がホームに出ます。通常利用の開始時に招待用リンク（aiusagebar）の処理先をユーザー単位で登録します。既存の別の登録先は変更しません。
 2. ホーム右上の **活用レポート** を開きます。**見本** は架空の記録です。外すと自分の集計に戻ります。対象月を選ぶと、そこまでの 6 か月の推移と、選んだ月の AI 別の件数・割合がわかります。開いている間は約 15 秒ごとに受信済みの記録を再集計します。
@@ -264,7 +265,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 ### メンバーと使う
 
 - **相手の利用状況を見たい人**　右上の「メンバーを招待」から「送信元の初回設定」を済ませます。相手の名前とメールアドレスを入れ、「招待メールを送る」で宛先を確認します。Gmail で届くリンクは 48 時間有効です。[初回設定・費用・停止の手順](MAIL-LINK.md)
-- **自分の利用状況を見せる人**　Windows 版 1.4.4（旧版は beta.12 以降）を起動し、メールのリンクから許諾画面を開きます。相手を確認し、AI・項目・期間を選びます。初めは残量のみ、7 日間です。「許諾して共有」を押すまで利用状況は送られません。暗号化と同期先は自動で設定され、共有フォルダーや鍵の受け渡しは不要です。
+- **自分の利用状況を見せる人**　Windows 版 1.4.5（旧版は beta.12 以降）を起動し、メールのリンクから許諾画面を開きます。相手を確認し、AI・項目・期間を選びます。初めは残量のみ、7 日間です。「許諾して共有」を押すまで利用状況は送られません。暗号化と同期先は自動で設定され、共有フォルダーや鍵の受け渡しは不要です。
 - **共有後**　ホームの表で、自分の下にメンバーが並びます。名前や数値を押すと内訳が開きます。矢印キーと Enter でも開けます。メール連携では会話名や指示文は共有されず、相手の作業をこの PC から操作することもできません。
 - **画面を人に見せるとき**　右上の「内容を隠す」で会話名・プロジェクト・メモやメンバー情報を隠し、比較表へのメンバーの読み込みを休止します。一部の操作も制限されます。自動共有は続きます。メール連携の停止は「メンバーを招待」→「共有の管理」から行います。
 
@@ -519,7 +520,7 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 | AI | 自動で読み取れるもの | 未取得の場合 |
 | --- | --- | --- |
-| Muse | Windows 版の「設定」→「一般」にある利用状況を読み取り、週間の残り％・トークン数・リセット日を表示 | この PC のメインのみ。日付から時刻を推測しません。 |
+| Muse | 公式 Web 連携後は本体の終了中も週間の残り％・トークン数・リセット日時を確認 | この PC のメインのみ。未連携時は Windows 版の設定画面で確認。 |
 | Codex | 公式アプリの利用枠、またはローカル履歴に記録された残り％とリセット日時 | 公式の応答で週間のみと確認できる場合、5 時間枠は「対象外」。判定できないときは「未取得」です。 |
 | Claude Code | `/usage` のセッション、全モデル、モデル別の各枠。ホームでは Opus と Fable / Mythos を区別します。 | CLI が利用できないときは任意の statusLine または直近 16 分以内の Claude Desktop の利用履歴を利用する場合があります。Desktop のアカウントは照合できません。 |
 | [Claude Duet](#claude-duet-のクレジットを見る) | ホームの Duet 列で「＋ 連携」を選び、同じ行の Claude アカウントでログインします。 | WebView2 と Duet の週間額が表示される契約。Claude アプリを閉じても自動確認します。 |
@@ -574,11 +575,11 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 **アンインストール**　共有や組織連携を使った方は、アプリや各サービスで不要な共有と許可を取り消します。通知アイコンを右クリックして「終了」を選び、MSI 版は Windows の「設定」→「アプリ」から削除します。ZIP 版は展開先を削除します。レポートや設定は残ります。保存したいものを退避し、設定も不要であれば上記の Sessions フォルダーだけを確認して削除してください。元の AI 履歴や AI Usage Bar 本体のフォルダーは残してください。
 
-無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版の MSI と ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.4/AI-Usage-Bar-Sessions-1.4.4-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
+無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版の MSI と ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.5/AI-Usage-Bar-Sessions-1.4.5-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.4.4-Windows-x64.msi -Algorithm SHA256` の結果を配布ページと比較できます。ZIP 版は拡張子を `.zip` に置き換えます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.4.4/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.4.5-Windows-x64.msi -Algorithm SHA256` の結果を配布ページと比較できます。ZIP 版は拡張子を `.zip` に置き換えます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.4.5/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 

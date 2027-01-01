@@ -215,12 +215,15 @@ namespace UsageSessions
         internal static string TokenBalance(Quota q){
             return q.LocalMeter && !String.IsNullOrEmpty(q.MuseTokens)?"残り"+q.MuseTokens+"トークン":"";
         }
-        void ResetLine(Graphics g,Quota q,int x,int y,int w){
+        string ResetLabel(Graphics g,Quota q,int w){
             string time=ResetStamp(q), text="リセット "+time;
             if(TextWidth(g,text,small)>w)text="次回 "+time;
             if(TextWidth(g,text,small)>w)text="次 "+time;
             if(TextWidth(g,text,small)>w)text=time;
-            TextAt(g,text,small,muted,x,y,w,16);
+            return text;
+        }
+        void ResetLine(Graphics g,Quota q,int x,int y,int w){
+            TextAt(g,ResetLabel(g,q,w),small,muted,x,y,w,16);
         }
         internal static bool PreviousMuse(Quota q){
             return q.LocalMeter && (q.Detail??"").StartsWith("前回 ",StringComparison.Ordinal);
@@ -240,6 +243,7 @@ namespace UsageSessions
             }
             ResetLine(g,q,x,top,w);
             string stamp=(PreviousMuse(q)?"前回 ":"取得 ")+q.Utc.ToLocalTime().ToString("HH:mm",Activity.Iso);
+            if(q.ResetUtc!=DateTime.MinValue && TextWidth(g,"Web "+stamp,small)<=w)stamp="Web "+stamp;
             TextAt(g,stamp,small,PreviousMuse(q)?amber:muted,x,top+16,w,16);
         }
         void CodexBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){

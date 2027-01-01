@@ -36,7 +36,7 @@ namespace UsageSessions {
  // Treat both the matcher and the optional model as untrusted suggestions.
  // Only the explicitly previewed fields may change, even on undo.
  internal sealed class GuideChange {
-    internal string Title,Effect,Before,After;
+    internal string Title,Effect,Before,After,NextStep;
     internal bool IsConnection;
     Func<string> current;
     Action<bool> write;
@@ -114,7 +114,8 @@ namespace UsageSessions {
         if(!muse)desired[index]=true;
         return new GuideChange{
             Title=source.Name+" の残りを自動で調べる",IsConnection=true,
-            Effect=muse?"Muse の「設定 → 一般」を開いてください。Windows の文字認識で残量とリセットを読みます。画面の保存・送信はせず、前回の値は最大30分間表示します。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
+            Effect=muse?"「AI をつなぐ」→「Muse 公式ログイン」で初回に連携します。Muse を閉じても、本アプリの起動中は約4分ごとに確認します。未連携なら Windows の文字認識で Muse の「設定 → 一般」を読みます。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
+            NextStep=muse?"自動確認をオンにしました。初回は「AI をつなぐ」→「Muse 公式ログイン」でアカウントを確認し、「保存して再確認」を押そう。":null,
             Before=Yes(source.Enabled),After=Yes(true),current=()=>Yes(source.Enabled),
             write=undo=>{
                 if(!links.Flags().SequenceEqual(undo?desired:flags))throw new InvalidOperationException();
