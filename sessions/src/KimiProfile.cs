@@ -138,6 +138,7 @@ namespace UsageSessions
             if(p.Login)p.Show("Kimi の利用枠を確認しています。","","");
             status=NoUsage;
             if(!SafeFolder(p.Work) || Directory.EnumerateFileSystemEntries(p.Work).Any())return empty;
+            string stamp=Kimi.ProfileStamp(dir);
             using(var term=new QuotaTerminal(exe,"",p.Work,EnvironmentFor(p.Env,p.Home,true))){
                 var clock=Stopwatch.StartNew();
                 var screen=new QuotaScreen();
@@ -166,6 +167,11 @@ namespace UsageSessions
                         if(list.Count==0)continue;
                         if(first==0)first=now;
                         if(now-first>=850 && !p.Cancelled && HasProfile(p.Home)){
+                            if(stamp!=null && stamp==Kimi.ProfileStamp(dir)){
+                                string plan=KimiMembership.Read(exe,p.Work,EnvironmentFor(p.Env,p.Home,false));
+                                if(p.Cancelled || stamp!=Kimi.ProfileStamp(dir))return empty;
+                                foreach(var item in list)item.LocalPlan=plan;
+                            }
                             status="Kimi Code ・ 自動取得";return list;
                         }
                     }

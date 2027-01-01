@@ -63,6 +63,7 @@ namespace UsageSessions
         // An idle subscription window has no start instant yet. Only an
         // explicit null with zero usage from the official 5h meter sets this.
         internal bool SakanaAwaitingStart;
+        internal string LocalPlan=String.Empty;
         internal bool SakanaApi {get{return Provider=="Sakana" && Detail=="Sakana API ・ プラン共通の利用枠";}}
         internal string ResetLocal {get{return ResetUtc.ToLocalTime().ToString(
             SakanaApi && Label=="5時間"?"M/d HH:mm:ss":"M/d HH:mm",CultureInfo.InvariantCulture);}}

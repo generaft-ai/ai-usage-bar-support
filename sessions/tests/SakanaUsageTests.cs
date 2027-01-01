@@ -44,6 +44,15 @@ namespace UsageSessions
             Check(items[1].Label=="週間" && items[1].Remaining==86.75 &&
                 items[1].ResetUtc==Now.Date.AddDays(3),"weekly and UTC");
             Check(!status.Contains("PRIVATE") && status.Contains("$12.340001"),"local balance");
+            Check(items.All(q=>q.LocalPlan==""),"null plan keeps limits");
+            const string payload="{\"plan\":\"max\",\"window_usage\":{\"usage_percent\":0,\"reset_at\":null}}";
+            foreach(string label in new[]{"Max","Pro","Standard"})
+                Check(SakanaUsage.Parse(payload.Replace("max",label.ToLowerInvariant()),Now,out status).Single().LocalPlan==label,
+                    "canonical API plan");
+            foreach(string v in new[]{"null","123","\"PRIVATE\"","{\"name\":\"Pro\"}","\"Pro + $99\"","\"pro\",\"plan\":\"max\""})
+                Check(SakanaUsage.Parse(payload.Replace("\"max\"",v),Now,out status).Single().LocalPlan=="",
+                    "unknown plan does not discard limits");
+            Check(AccountData.Local("Sakana",Activity.Period(DateTime.Now),new ReceiptCache()).Plan=="","profile cannot update main plan");
             items=SakanaUsage.Parse(@"{""window_usage"":{""usage_percent"":0,""reset_at"":null},
                 ""weekly_usage"":{""usage_percent"":100}}",Now,out status);
             Check(items.Count==2 && items[0].Remaining==100 && items[1].Remaining==0 &&

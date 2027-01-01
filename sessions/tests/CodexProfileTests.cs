@@ -17,6 +17,7 @@ namespace UsageSessions
             var write=new JavaScriptSerializer();
             string home=@"D:\Isolated\"+slot;
             string owner="fixture"+slot,email=owner+"@example.invalid";
+            string plan=slot%2==0?"plus":"business_premium";
             int used=37+slot+cycle*10;
             long reset=4102358400L+slot*3600+cycle*60;
             int accounts=0,opened=0,identified=0;
@@ -32,7 +33,7 @@ namespace UsageSessions
                         bool signedIn=(accounts++>0 || !login || test=="already") && test!="signedout";
                         string accountId=test=="missing" || slot%2==0?null:test=="switch" && accounts>1?"other":owner;
                         result=new{account=signedIn?new{type=test=="api"?"apiKey":"chatgpt",
-                            email=test=="missing"?null:email}:null,userId=signedIn?accountId:null};
+                            planType=plan,email=test=="missing"?null:email}:null,userId=signedIn?accountId:null};
                         break;
                     case "account/login/start":
                         Check(login && line.Contains("\"type\":\"chatgpt\""),"browser login only on request");
@@ -57,6 +58,7 @@ namespace UsageSessions
                 Check(q.Count==2 && q[0].Provider=="Codex" && q[0].Remaining==100-used && q[0].Label=="5時間" &&
                     q[0].ResetUtc==epoch.AddSeconds(reset),"short window tied to its owner");
                 Check(q[1].Label=="週間" && q[1].Remaining==110-used && q[1].ResetUtc==epoch.AddSeconds(reset+86400),"separate weekly reset");
+                Check(q.All(item=>item.LocalPlan==(slot%2==0?"Plus":"Business Premium")),"plan isolated per slot and refresh");
                 Check(opened==(login?1:0) && accounts==(login?3:2) && identified==1,"sign-in vs unattended refresh");
             }else if(test=="switch"){
                 Check(q.Count==0 && identified==1 && calls.Contains("account/rateLimits/read") && status==Allowance.Login,"changed owner must invalidate the reading");
@@ -81,16 +83,19 @@ namespace UsageSessions
                     case "initialized":return;
                     case "account/read":
                         Check(line.Contains("\"refreshToken\":false"),"read-only account check");
-                        result=new{account=test=="signedout"?null:new{type=test=="api"?"apiKey":"chatgpt"},
+                        string plan=test=="dual"?"prolite":test=="unknown"?"private name":
+                            test=="change"?(calls.Contains("account/rateLimits/read")?"pro":"plus"):
+                            test=="switch"?"free":null;
+                        result=new{account=test=="signedout"?null:new{type=test=="api"?"apiKey":"chatgpt",planType=plan},
                             userId=test=="switch" && calls.Contains("account/rateLimits/read")?"new":"main"};
                         break;
                     case "account/rateLimits/read":
                         var week=new{usedPercent=73,windowDurationMins=10080,resetsAt=4102444800L};
                         var shortLimit=new{usedPercent=11,windowDurationMins=300,resetsAt=4102358400L};
-                        result=new{rateLimits=new{primary=shortLimit},rateLimitsByLimitId=new{
-                            codex=new{planType=test=="plus"?"plus":"promax",primary=week,
+                        result=new{rateLimits=new{primary=shortLimit,planType="team"},rateLimitsByLimitId=new{
+                            codex=new{planType=test=="plus"?"plus":test=="missing"?null:"promax",primary=week,
                                 secondary=test=="dual"?(object)shortLimit:test=="expired"?new{usedPercent=1,windowDurationMins=300,resetsAt=1}:null},
-                            custom=new{primary=shortLimit}
+                            custom=new{primary=shortLimit,planType="enterprise"}
                         }};
                         break;
                     default:throw new Exception("unexpected main account RPC");
@@ -108,9 +113,13 @@ namespace UsageSessions
             var dual=MainQuery("dual");
             var pair=TeamGrid.CodexWindows(dual);
             Check(dual.Count==2 && pair[0].Remaining==89 && pair[1].Remaining==27 && !pair[1].WeeklyOnly,"durations, not bucket order");
+            Check(dual.All(q=>q.LocalPlan=="Pro Lite"),"confirmed live account plan has priority on both meters");
+            foreach(string test in new[]{"unknown","change","missing"})
+                Check(MainQuery(test).Single().LocalPlan=="","preserve quota without guessing plan: "+test);
             var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
             Check(pair[0].ResetUtc==epoch.AddSeconds(4102358400L) && pair[1].ResetUtc==epoch.AddSeconds(4102444800L),"separate timestamps");
             var weekly=MainQuery("single");
+            Check(weekly.Single().LocalPlan=="Pro Max","fallback to Codex bucket only when both account plans absent");
             Check(weekly.Single().WeeklyOnly && weekly.Single().Label=="7日","single confirmed plan keeps historical key");
             Check(!MainQuery("plus").Single().WeeklyOnly && !MainQuery("expired").Single().WeeklyOnly,"do not infer from missing or expired window");
             var s=new Snapshot();var other=new Quota{Provider="Kimi",Label="7日"};

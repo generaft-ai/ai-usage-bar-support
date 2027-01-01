@@ -23,7 +23,7 @@ namespace UsageSessions
         static readonly Dictionary<string,string> Labels=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase)
         {
             {"free","Free"},{"go","Go"},{"plus","Plus"},{"pro","Pro"},{"prolite","Pro Lite"},{"promax","Pro Max"},
-            {"team","Team"},{"business","Business"},{"enterprise","Enterprise"},{"edu","Edu"},
+            {"team","Team"},{"business","Business"},{"business_premium","Business Premium"},{"enterprise","Enterprise"},{"edu","Edu"},
             {"edu_plus","Edu Plus"},{"edu_pro","Edu Pro"},
             {"self_serve_business_prolite","self_serve_business_prolite"},
             {"self_serve_business_usage_based","self_serve_business_usage_based"},
@@ -33,6 +33,12 @@ namespace UsageSessions
             {"sci","sci"},{"sci_plus","sci_plus"}
         };
         static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
+
+        internal static string Label(object code)
+        {
+            string label;
+            return code is string && Labels.TryGetValue((string)code,out label)?label:"";
+        }
 
         internal static string Recent(out DateTime observedUtc)
         {
@@ -140,9 +146,8 @@ namespace UsageSessions
                     !DateTimeOffset.TryParse(stamp,CultureInfo.InvariantCulture,DateTimeStyles.None,out when)) continue;
                 DateTime utc=when.UtcDateTime;
                 if (utc>now || utc<now.AddDays(-7)) continue;
-                string value=Get(limits,"plan_type") as string;
-                string label;
-                if (value==null || !Labels.TryGetValue(value,out label) || (result!="" && label!=result)) return "";
+                string label=Label(Get(limits,"plan_type"));
+                if (label=="" || (result!="" && label!=result)) return "";
                 result=label;
                 if (utc>latest) latest=utc;
             }

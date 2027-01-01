@@ -36,6 +36,16 @@ namespace UsageSessions
             const string status="│ Model        K3.1 Pro │\n│ Workspace    example │\n│ Plan         Kimi pLuS │\n"+
                 "│ Permissions  Ask │\n│ Plan mode    off │\n│ Session      sample │";
             Check(KimiPlan.Parse(status)=="Plus","English membership");
+            const string profile="{\"code\":0,\"data\":{\"kind\":\"ok\",\"userInfo\":{\"userLevelName\":\"Kimi ULTRA\",\"nickname\":\"Private\"}}}";
+            Check(KimiMembership.Parse(profile)=="Ultra","individual Kimi membership");
+            foreach(var invalid in new[]{profile.Replace("ULTRA","Unexpected"),profile.Replace("ok","error"),
+                profile.Replace(":0",":1"),profile.Replace("userLevelName","nickname"),profile.Replace("Kimi ULTRA","Ultra $19"),
+                profile.Replace("Kimi ULTRA","Ultra@example.test"),null,"{}",new string(' ',33000)+profile})
+                Check(KimiMembership.Parse(invalid)=="","do not expose profile data");
+            Check(KimiMembership.LocalOrigin("http://127.0.0.1:58401"),"local ephemeral port");
+            foreach(string host in new[]{"http://localhost:58401","http://127.0.0.1:80","http://127.0.0.1:65536",
+                "http://127.0.0.1:58401@other.test","http://127.0.0.1:58401/","http://0.0.0.0:58401",null})
+                Check(!KimiMembership.LocalOrigin(host),"only literal loopback origin");
             const string chinese="工作空间      example\n套餐          Andante\n权限          ask\n计划模式      关闭";
             Check(KimiPlan.Parse(chinese)=="Andante","Chinese membership");
             foreach (var label in new[]{"Go","Plus","Pro","Max","Ultra","Allegretto","Allegro","Moderato"})

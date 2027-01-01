@@ -177,6 +177,13 @@ namespace UsageSessions
                 if(root.Element("window_seconds")==null || (string)Field(root,"window_seconds","number")=="18000")
                     Add(items,Field(root,"window_usage","object"),"5時間",now);
                 Add(items,Field(root,"weekly_usage","object"),"週間",now);
+                // Also used by isolated secondary logins. Never update the primary
+                // account here. Unknown metadata must not invalidate usable limits.
+                var plans=root.Elements("plan").Take(2).ToList();
+                if(plans.Count==1 && (string)plans[0].Attribute("type")=="string"){
+                    string tier=Sakana.ParsePlan(new[]{"Plan",plans[0].Value});
+                    foreach(var item in items)item.LocalPlan=tier;
+                }
                 // Prepaid USD has no percentage denominator. Keep it out of shared meters.
                 var payg=Field(root,"pay_as_you_go","object");
                 string balance="";

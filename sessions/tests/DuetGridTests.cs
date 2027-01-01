@@ -219,6 +219,17 @@ namespace UsageSessions
                         Check(((string)item.Cells[1].Value).Contains("前回") && (string)item.Cells[4].Value==stamp,"report previous Web date and time");
                     }
                 }
+                t.Metric=4;t.Page=0;
+                q.Detail="Muse 公式 Web";q.LocalPlan="Maximum";q.Utc=DateTime.UtcNow;
+                t.InvalidateLocal();t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
+                Check(t.Sources.Count==7 && t.Sources.Last()=="Muse" && t.Pages==1 &&
+                    ((string)Run(t,"Caption","","Muse",true)).Contains("プラン Maximum（公式 Web）"),"all main plans on one page");
+                t.Size=new Size(px(width),px(t.MeasureHeight(width,255,width<=850)));
+                using(var picture=new Bitmap(t.Width,t.Height))t.DrawToBitmap(picture,t.ClientRectangle);
+                q.Detail="前回 Muse 公式 Web";
+                t.InvalidateLocal();t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
+                Check(!((string)Run(t,"Caption","","Muse",true)).Contains("Maximum"),"no previous plan as current");
+                t.Metric=0;t.Rebuild();
                 s.Providers.Add("Fixture");
                 Check(t.PageFor("Fixture",s)==1,"custom provider page before rendering");
                 t.Page=1;t.Rebuild();

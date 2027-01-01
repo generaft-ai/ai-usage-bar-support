@@ -23,12 +23,13 @@ namespace UsageSessions
         internal DateTime ReadAt{get;private set;}
         internal int LowCount;
         internal string LocalFilter="";
-        // Quota-only providers belong on the home grid, not in the task or billing lists.
-        int ColumnsPerPage {get{return Metric<2?Feeds.QuotaSources.Length:Feeds.Sources.Length;}}
+        // Muse can report a local subscription without becoming a shared/task provider.
+        bool IncludeLocalMeters {get{return Metric<2 || Metric==4;}}
+        int ColumnsPerPage {get{return IncludeLocalMeters?Feeds.QuotaSources.Length:Feeds.Sources.Length;}}
         internal int Pages {get{return Math.Max(1,(Sources.Count+ColumnsPerPage-1)/ColumnsPerPage);}}
         IEnumerable<string> Displayed(Snapshot s){
-            if(s==null)return Metric<2?Feeds.QuotaSources:Feeds.Sources;
-            return Metric<2?s.QuotaProviders:s.Providers;
+            if(s==null)return IncludeLocalMeters?Feeds.QuotaSources:Feeds.Sources;
+            return IncludeLocalMeters?s.QuotaProviders:s.Providers;
         }
         internal int PageFor(string provider,Snapshot snapshot=null){
             var items=snapshot==null?Sources:Displayed(snapshot).ToList();
@@ -97,6 +98,11 @@ namespace UsageSessions
             SetPeople(new List<MemberUsage>(),DateTime.MinValue,false);period.SelectedIndex=0;
         }
         Snapshot last;
+        static string MeterPlan(IEnumerable<Quota> items,DateTime now){
+            var names=items.Where(q=>q.Fresh(now) && !PreviousMuse(q) && AccountData.ValidPlan(q.LocalPlan))
+                .Select(q=>q.LocalPlan).Distinct().Take(2).ToList();
+            return names.Count==1?names[0]:"";
+        }
         internal void InvalidateLocal(){last=null;}
         internal void SetLocal(Snapshot s,List<AccountData> accounts,Dictionary<string,string> status,string selected){
             LocalFilter=selected;
@@ -109,6 +115,14 @@ namespace UsageSessions
                     x.Quotas=DisplayMeters(s.Quotas.Where(q=>q.Provider==ai)).OrderBy(q=>q.Remaining).ToList();
                     var a=accounts.FirstOrDefault(b=>b.Provider==ai && b.Month==periodKey);
                     if(a!=null){x.Paid=a.Paid;x.Plan=a.Plan;planSources[ai]=a.Origin;}
+                    if(ai=="Muse"){
+                        var meters=x.Quotas.Where(q=>q.LocalMeter).ToList();
+                        string plan=MeterPlan(meters,local.ToUniversalTime());
+                        if(plan!=""){
+                            x.Plan=plan;
+                            planSources[ai]=meters.Any(q=>q.LocalPlan==plan && (q.Detail??"").StartsWith("Muse 公式 Web"))?"公式 Web":"公式画面";
+                        }
+                    }
                     int count=s.MonthCount(ai,local);
                     if(count>0)x.Conversations=count;
                     x.Running=s.Rows.Count(r=>r.Provider==ai && r.State=="作業中");x.RunningKnown=true;
@@ -167,7 +181,7 @@ namespace UsageSessions
             var now=DateTime.UtcNow;
             Sources.Clear();
             Sources.AddRange(Displayed(last));
-            if(!Masked)Sources.AddRange(Personal.Where(p=>Metric<2 || p.Provider!="Muse" || p.Kind!="login")
+            if(!Masked)Sources.AddRange(Personal.Where(p=>IncludeLocalMeters || p.Provider!="Muse" || p.Kind!="login")
                 .Select(p=>p.Provider).Where(s=>!Sources.Contains(s)).Distinct().ToArray());
             Sources.AddRange(People.SelectMany(p=>p.Cells).Select(x=>x.Provider).Where(v=>!String.IsNullOrEmpty(v) && !Sources.Contains(v)).Distinct().OrderBy(v=>v).ToArray());
             Page=Math.Max(0,Math.Min(Pages-1,Page));
@@ -188,7 +202,7 @@ namespace UsageSessions
             bool solo=shown.Count==0;
             head=tight?36:42;
             unit=tight?17:19;
-            ownHeight=tight?44:51;
+            ownHeight=Metric==4?61:tight?44:51;
             int count=Metric<2?Sources.Skip(Page*ColumnsPerPage).Take(ColumnsPerPage).Where(mine.ContainsKey)
                 .Select(ai=>mine[ai].Quotas.Count(Match)).DefaultIfEmpty(0).Max():0;
             if(count>=5 && !tight)unit=17;
@@ -280,6 +294,8 @@ namespace UsageSessions
                 if(p!=null)more+="　"+(p.Encrypted?"暗号化":"平文")+"　記録 "+Time(c.Updated);
                 if(Metric>=2)entries.Insert(0,more);else entries.Add(more);
             }
+            if(!Masked && p==null && ai=="Muse" && planSources.ContainsKey(ai))
+                entries.Insert(0,"プラン "+c.Plan+"（"+planSources[ai]+"）");
             if(full && p==null && ai=="Muse"){
                 entries.Add("各行の「＋ ログイン」から Muse 公式ログインを行います。最大10アカウントまで接続できます。");
                 entries.Add("メインの連携は 01 のマス、追加分は各行のマスから確認・変更できます。");
@@ -481,7 +497,13 @@ namespace UsageSessions
             if(Metric>=2){
                 string text=MetricValue(c);
                 var font=TextWidth(g,text,number)<=span?number:TextWidth(g,text,strong)<=span?strong:small;
-                TextAt(g,text,font,text=="—"?muted:ink,start,head-3,span,ownHeight);
+                if(Metric==4 && text=="—")TextAt(g,"未取得",small,muted,start,head-3,span,ownHeight);
+                else if(Metric==4 && TextWidth(g,text,strong)>span && text.Contains(" ")){
+                    int split=text.LastIndexOf(' ');
+                    string firstLine=text.Substring(0,split),secondLine=text.Substring(split+1);
+                    TextAt(g,firstLine,TextWidth(g,firstLine,strong)<=span?strong:small,ink,start,head,span,21);
+                    TextAt(g,secondLine,TextWidth(g,secondLine,strong)<=span?strong:small,ink,start,head+21,span,21);
+                }else TextAt(g,text,font,text=="—"?muted:ink,start,head-3,span,ownHeight-(Metric==4?12:0));
                 if(Metric==4 && planSources.ContainsKey(ai))TextAt(g,planSources[ai],small,muted,start,head+ownHeight-16,span,19);
                 return;
             }

@@ -17,6 +17,14 @@ namespace UsageSessions
         volatile List<AccountData> teamAccounts=new List<AccountData>();
         readonly Label teamTitle=new Label{Text="チームの利用状況",TextAlign=ContentAlignment.MiddleLeft};
         readonly Label teamStamp=new Label{TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
+        // TeamGrid uses 3 for payments. Keep 4 for plans even though it is
+        // now the fourth button, so the label and selected value stay in sync.
+        internal static readonly KeyValuePair<int,string>[] HomeMetrics={
+            new KeyValuePair<int,string>(0,"残量"),
+            new KeyValuePair<int,string>(1,"使用率"),
+            new KeyValuePair<int,string>(2,"今月の会話"),
+            new KeyValuePair<int,string>(4,"プラン")
+        };
         Button[] metrics;
         Button memberAdd,low;
         readonly Timer memberTimer=new Timer{Interval=15000};
@@ -47,9 +55,8 @@ namespace UsageSessions
                 team.LowOnly=!team.LowOnly;team.Metric=0;team.Rebuild();
             });
             tips.SetToolTip(low,"残量 15% 以下の共有枠があるメンバーを絞り込みます。自分は常に先頭です。");
-            string[] names={"残量","使用率","今月の会話","支払済み","プラン"};
-            metrics=names.Select((name,i)=>ToolButton(name,()=>{
-                team.Metric=i;if(i>=2){team.LowOnly=false;team.period.SelectedIndex=0;}team.Rebuild();
+            metrics=HomeMetrics.Select(metric=>ToolButton(metric.Value,()=>{
+                team.Metric=metric.Key;if(metric.Key>=2){team.LowOnly=false;team.period.SelectedIndex=0;}team.Rebuild();
             })).ToArray();
             prev=ToolButton("‹",()=>{team.Page--;team.Rebuild();});
             next=ToolButton("›",()=>{team.Page++;team.Rebuild();});
@@ -209,11 +216,12 @@ namespace UsageSessions
             teamTitle.Text=team.Matrix?"自分   "+team.PersonalCount+" / 10":"AI の利用状況";
             teamTitle.Font=narrow?navFace:sectionFace;Place(teamTitle,left,y,heading,bar);
             int x=left+heading;
-            int metricsWidth=narrow?345:405;
-            PlaceButtons(metrics,new[]{60,72,105,88,78},x,x+metricsWidth,y,bar,3,font);
+            int metricsWidth=narrow?270:317;
+            PlaceButtons(metrics,new[]{60,72,105,78},x,x+metricsWidth,y,bar,3,font);
             for(int i=0;i<metrics.Length;i++){
-                metrics[i].Enabled=!mask.Checked || i<2;
-                ActiveButton(metrics[i],team.Metric==i);
+                int id=HomeMetrics[i].Key;
+                metrics[i].Enabled=!mask.Checked || id<2;
+                ActiveButton(metrics[i],team.Metric==id);
             }
             x+=metricsWidth+gap;
             low.Enabled=!mask.Checked && (team.People.Count>0 || team.LowOnly);

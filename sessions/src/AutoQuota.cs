@@ -194,7 +194,11 @@ namespace UsageSessions
                 }
             }
             internal void ApplyCodex(Snapshot target){
-                lock(gate)MergeCodex(target,Values(),codexMismatch);
+                lock(gate){
+                    var live=Values();
+                    PlanCache.SetCodex(live,codexMismatch);
+                    MergeCodex(target,live,codexMismatch);
+                }
             }
             internal List<Quota> LastConsole(){
                 lock(gate){

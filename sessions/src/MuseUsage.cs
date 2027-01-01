@@ -23,7 +23,7 @@ namespace UsageSessions
 
         // WebView2 can surface a UTF-8 label in a charset-less component
         // response as Windows-1252. Reverse only lossless conversions, and
-        // only for the two display labels, never for the JSON structure.
+        // only for display labels, never for the JSON structure.
         static string LabelText(string value){
             if(String.IsNullOrEmpty(value) || value.Length>200 || Regex.IsMatch(value,@"[\u3040-\u30ff\u4e00-\u9fff]"))return value;
             try{
@@ -62,9 +62,16 @@ namespace UsageSessions
                     if(m.Success && Decimal.Parse(m.Groups["used"].Value,Inv)==pct.Value)
                         tokens=m.Groups["tokens"].Value;
                 }
+                // Associate the name with this reading only. Conflicting labels
+                // must not turn a valid balance into an incorrect plan.
+                var tier=Feeds.Get(sub,"tier") as Map;
+                string plan=Muse.PlanName(LabelText(Feeds.Get(tier,"name") as string));
+                string row=Muse.PlanName(LabelText(Feeds.Get(sub,"usageRowLabel") as string));
+                if(plan=="")plan=row;
+                else if(row!="" && row!=plan)plan="";
                 return new Quota{
                     Provider="Muse",Label="週間枠",Remaining=(double)(100m-pct.Value),Utc=utc,ResetUtc=end,
-                    MuseTokens=tokens,Detail="Muse 公式 Web"+(tokens==""?"":" ・ 残り"+tokens+"トークン")
+                    LocalPlan=plan,MuseTokens=tokens,Detail="Muse 公式 Web"+(tokens==""?"":" ・ 残り"+tokens+"トークン")
                 };
             }catch(FormatException){return null;}
             catch(ArgumentException){return null;}
@@ -105,7 +112,7 @@ namespace UsageSessions
         }
 
         // JavaScriptSerializer accepts duplicate keys and relaxed object syntax.
-        // Enforce strict JSON here, projecting only the two eligible object paths.
+        // Enforce strict JSON here, projecting only the eligible object paths.
         sealed class Reader
         {
             static readonly Regex Quoted=new Regex(@"\G""(?>[^""\\\x00-\x1f]+|\\(?:[""\\/bfnrt]|u[0-9a-fA-F]{4}))*""");
@@ -137,7 +144,9 @@ namespace UsageSessions
                         var key=Text(true);
                         if(key.Length>256 || !keys.Add(key) || !Take(':'))throw new FormatException();
                         bool keep=(path=="" && (key=="success" || key=="subscription" || key=="a")) ||
-                            (path=="subscription" && (key=="usage" || key=="statusSubtitle" || key=="usageRowValueLabel")) ||
+                            (path=="subscription" && (key=="usage" || key=="statusSubtitle" || key=="usageRowValueLabel" ||
+                                key=="tier" || key=="usageRowLabel")) ||
+                            (path=="tier" && key=="name") ||
                             (path=="usage" && (key=="state" || key=="percentUsed" || key=="resetsAt"));
                         object field=Value(depth+1,keep?key:null);
                         if(keep)map.Add(key,field);

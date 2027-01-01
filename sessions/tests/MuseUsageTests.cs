@@ -17,13 +17,14 @@ namespace UsageSessions
             if(!ok)throw new Exception("Muse usage: "+why);
             checks++;
         }
-        static string Body(int percent=3,string label="3% used (2.8B tokens left)",string status="Weekly limit resets on Jan 7"){
+        static string Body(int percent=3,string label="3% used (2.8B tokens left)",string status="Weekly limit resets on Jan 7",
+            string tierName="Maximum",string row="Maximum plan"){
             return Json.Serialize(new{
                 success=true,
                 subscription=new{
-                    tier=new{name="Maximum"},
+                    tier=new{name=tierName},
                     usage=new{state="METERED",percentUsed=percent,resetsAt=Unix,quotaStatus="SUFFICIENT"},
-                    statusSubtitle=status,usageRowLabel="Maximum plan",usageRowValueLabel=label,
+                    statusSubtitle=status,usageRowLabel=row,usageRowValueLabel=label,
                     topupRowValueLabel="8.1B tokens left",billingSubtitle="Not the reset time",
                     agreement=new{id="private-id",currentPeriodEndTime=Unix+600},
                     managementActions=new[]{new {name="private label"}}
@@ -49,6 +50,17 @@ namespace UsageSessions
             Check(Parse(Body(0,"０％使用済み（残り２９億トークン）","1週間の上限は1月7日にリセットされます")).MuseTokens=="29億","Japanese");
             var western=System.Text.Encoding.GetEncoding(1252);
             Func<string,string> garbled=s=>western.GetString(System.Text.Encoding.UTF8.GetBytes(s));
+            Check(q.LocalPlan=="Maximum","current subscription");
+            Check(Parse(Body(tierName:"maximum",row:"マキシマム プラン")).LocalPlan=="Maximum","localized plan");
+            Check(Parse(Body(tierName:null,row:garbled("パワープラン"))).LocalPlan=="Power","row label fallback");
+            Check(Parse(Body(tierName:"ＳＴＡＮＤＡＲＤ",row:null)).LocalPlan=="Standard","tier only");
+            var other=Parse(Body(tierName:"Free",row:"無料プラン"));
+            var missing=Parse(Body(tierName:null,row:null).Replace("private label","Pro").Replace("private-id","Maximum"));
+            Check(q.LocalPlan=="Maximum" && other.LocalPlan=="Free" && missing.LocalPlan=="","no plan reuse or agreement/action names");
+            Check(Parse(Body(tierName:"private label",row:"Upgrade to Pro plan")).LocalPlan=="","ignore free text and offers");
+            var conflicting=Parse(Body(tierName:"Pro",row:"Free plan"));
+            Check(conflicting.LocalPlan=="" && conflicting.Remaining==97 && conflicting.ResetUtc==Reset,"conflict retains meter only");
+            Check(Parse(json.Replace("\"tier\"","\"other\"").Replace("\"usageRowLabel\"","\"otherLabel\"")).LocalPlan=="","only subscription fields");
             Check(Parse(Body(22,garbled("22%使用済み（残り３億トークン）"),garbled("週間枠"))).MuseTokens=="3億","WebView2 charset");
             Check(Parse(Body(64,"64% 使用済み (残り 4,200 万トークン)")).MuseTokens=="4,200万","Japanese spacing");
             Check(Parse(Body(100,"100% used (0 tokens remaining)")).Remaining==0,"exhausted");

@@ -64,13 +64,17 @@ namespace UsageSessions
                     Detail=blocked?"Codex ・ 通常利用不可":"Codex 公式の利用枠"});
             }catch(FormatException){}
         }
+        static Map CodexBucket(Map data){
+            var primary=Child(Child(data,"rateLimitsByLimitId"),"codex");
+            if(primary!=null)return primary;
+            var single=Child(data,"rateLimits");
+            return (Text(single,"limitId")??"codex")=="codex"?single:null;
+        }
         internal static List<Quota> Parse(Map data,DateTime now){
             var result=new List<Quota>();
             var many=Child(data,"rateLimitsByLimitId");
-            var single=Child(data,"rateLimits");
             bool blocked=Object.Equals(Feeds.Get(data,"ordinaryUsageAllowed"),false);
-            var primary=Child(many,"codex");
-            if(primary==null && (Text(single,"limitId")??"codex")=="codex")primary=single;
+            var primary=CodexBucket(data);
             foreach(string field in new[]{"primary","secondary"})Window(result,primary,field,"",now,blocked);
             // Absence of a window alone is not evidence that the account is exempt.
             string plan=Text(primary,"planType")??"";
@@ -126,8 +130,23 @@ namespace UsageSessions
                 string email=Text(account,"email");
                 return String.IsNullOrWhiteSpace(email) ? null : "email:"+email.Trim().ToLowerInvariant();
             }
+            List<Quota> ReadLimits(Map before,string user,ref string status){
+                var limits=Call("account/rateLimits/read",new{});
+                var after=Account();
+                if(Owner(after)!=user){status=Allowance.Login;return new List<Quota>();}
+                // Keep the plan with this reading only. Older servers can omit it
+                // from both account replies and include it in the Codex bucket.
+                object first=Feeds.Get(Child(before,"account"),"planType");
+                object last=Feeds.Get(Child(after,"account"),"planType");
+                string plan=CodexPlan.Label(first);
+                if(first==null && last==null)plan=CodexPlan.Label(Feeds.Get(CodexBucket(limits),"planType"));
+                else if(plan!=CodexPlan.Label(last))plan="";
+                var result=Parse(limits,DateTime.UtcNow);
+                foreach(var q in result)q.LocalPlan=plan;
+                return result;
+            }
             bool Initialize(string home){
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.12"}});
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.13"}});
                 string actual=(Text(init,"codexHome")??"").Replace('/','\\');
                 if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
                 if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return false;
@@ -139,11 +158,10 @@ namespace UsageSessions
                 status=Failed;
                 var empty=new List<Quota>();
                 if(!Initialize(home))return empty;
-                var user=Owner(Account());
+                var account=Account();
+                var user=Owner(account);
                 if(user==null){status=NeedsLogin;return empty;}
-                var limits=Call("account/rateLimits/read",new{});
-                if(Owner(Account())!=user){status=Allowance.Login;return empty;}
-                var items=Parse(limits,DateTime.UtcNow);
+                var items=ReadLimits(account,user,ref status);
                 // Keep historical keys for forecasts, alerts and existing sharing formats.
                 var result=new List<Quota>();
                 foreach(var q in items){
@@ -177,9 +195,7 @@ namespace UsageSessions
                 if(user==null)return empty;
                 connected(user);
                 status=Failed;
-                var limits=Call("account/rateLimits/read",new{});
-                if(Owner(Account())!=user){status=Allowance.Login;return empty;}
-                var result=Parse(limits,DateTime.UtcNow);
+                var result=ReadLimits(account,user,ref status);
                 if(result.Count>0)status="Codex の利用枠を取得しました";
                 return result;
             }

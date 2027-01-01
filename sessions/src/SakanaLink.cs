@@ -85,8 +85,16 @@ namespace UsageSessions
             }catch{return new List<Quota>();}
             // An API failure must not silently select a different web account.
             var result=key==null?Sakana.Probe(out status):SakanaUsage.Fetch(key,out status);
-            if(id==Version)return result;
-            PlanCache.Clear("Sakana");
+            lock(gate){
+                if(id==generation){
+                    if(key!=null){
+                        if(result.Count>0 && result[0].LocalPlan!="")PlanCache.Observe("Sakana",result[0].LocalPlan,true);
+                        else PlanCache.Clear("Sakana");
+                    }
+                    return result;
+                }
+                if(key==null)PlanCache.Clear("Sakana");
+            }
             status="接続先を変更しました";
             return new List<Quota>();
         }

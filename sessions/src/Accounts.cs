@@ -15,6 +15,7 @@ namespace UsageSessions
         static readonly object Gate=new object();
         static readonly Dictionary<string,AccountData> Values=new Dictionary<string,AccountData>();
         static DateTime next;
+        static bool codexLive;
         static AccountData Get(string provider)
         {
             AccountData x;
@@ -22,22 +23,48 @@ namespace UsageSessions
             return x;
         }
         internal static void Clear(string provider){lock(Gate)Values.Remove(provider);}
-        internal static void Observe(string provider,string plan)
+        internal static void Observe(string provider,string plan,bool fromApi=false)
         {
             if(!Feeds.Sources.Contains(provider) || !AccountData.ValidPlan(plan))return;
-            lock(Gate){var x=Get(provider);x.Plan=plan;x.PlanAt=DateTime.UtcNow;}
+            lock(Gate){var x=Get(provider);x.Plan=plan;x.PlanAt=DateTime.UtcNow;x.FromApi=fromApi;}
         }
         internal static void ObserveUsage(string provider,string currency,decimal monthToDate)
         {
             if(!Feeds.Sources.Contains(provider) || currency!="USD" || monthToDate<0 || monthToDate>9999999999m)return;
             lock(Gate){var x=Get(provider);x.Meter=monthToDate;x.MeterAt=DateTime.UtcNow;}
         }
+        internal static void ReplaceKimi(string plan,decimal? usd)
+        {
+            lock(Gate){
+                Clear("Kimi");
+                if(plan!="")Observe("Kimi",plan);
+                if(usd.HasValue)ObserveUsage("Kimi","USD",usd.Value);
+            }
+        }
+        // An authenticated main account supersedes cached local logs, including
+        // when the CLI reports a sign-out or omits an unrecognised plan.
+        internal static void SetCodex(List<Quota> live,bool changed)
+        {
+            lock(Gate){
+                bool active=changed || live.Count>0;
+                if(!active && !codexLive)return;
+                codexLive=active;
+                Values.Remove("Codex");
+                next=DateTime.MinValue;
+                if(changed || live.Count==0)return;
+                string tier=live[0].LocalPlan;
+                if(!AccountData.ValidPlan(tier) || live.Any(q=>q.Provider!="Codex" || q.LocalPlan!=tier))return;
+                var x=Get("Codex");x.Plan=tier;x.PlanAt=live.Min(q=>q.Utc);x.FromCli=true;
+            }
+        }
         internal static void RefreshCodex()
         {
+            lock(Gate)if(codexLive)return;
             if(next>DateTime.UtcNow && next<DateTime.UtcNow.AddMinutes(6))return;
             next=DateTime.UtcNow.AddMinutes(5);
             DateTime stamp;string plan=CodexPlan.Recent(out stamp);
             lock(Gate){
+                if(codexLive)return;
                 if(!AccountData.ValidPlan(plan)){Values.Remove("Codex");return;}
                 var x=Get("Codex");x.Plan=plan;x.PlanAt=stamp;
             }
@@ -47,9 +74,9 @@ namespace UsageSessions
             lock(Gate){
                 AccountData x;if(!Values.TryGetValue(to.Provider,out x))return;
                 var now=DateTime.UtcNow;
-                if(x.Plan!="" && x.PlanAt>now.AddMinutes(x.Provider=="Codex"?-10080:x.Provider=="Sakana"?-2:-18) &&
+                if(x.Plan!="" && x.PlanAt>now.AddMinutes(x.FromCli?-3:x.Provider=="Codex"?-10080:x.Provider=="Sakana"?-2:-18) &&
                     x.PlanAt<=now.AddMinutes(2) && Activity.Period(x.PlanAt.ToLocalTime())==to.Month)
-                {to.Plan=x.Plan;to.PlanAt=x.PlanAt;}
+                {to.Plan=x.Plan;to.PlanAt=x.PlanAt;to.FromApi=x.FromApi;to.FromCli=x.FromCli;}
                 if(x.Meter!=null && x.MeterAt>now.AddMinutes(-18) && Activity.Period(x.MeterAt.ToLocalTime())==to.Month)
                 {to.Meter=x.Meter;to.MeterAt=x.MeterAt;}
             }
@@ -117,7 +144,7 @@ namespace UsageSessions
     internal sealed class AccountData
     {
         internal string Provider="",Month="",Plan="",PaidDay="";
-        internal bool FromReceipt;
+        internal bool FromReceipt,FromApi,FromCli;
         internal DateTime PlanAt,MeterAt,Stamp;
         internal decimal? Jpy,Usd,Meter;
         internal bool Empty{get{return Plan=="" && !Jpy.HasValue && !Usd.HasValue && !Meter.HasValue;}}
@@ -126,7 +153,7 @@ namespace UsageSessions
             return !String.IsNullOrEmpty(plan) && plan==plan.Trim() &&
                 Regex.IsMatch(plan,@"\A[A-Za-z0-9][A-Za-z0-9 +()_./-]{0,47}\z");
         }
-        internal string Origin{get{return Plan==""?"":FromReceipt?"領収書":Provider=="Codex"?"端末記録":Provider=="Sakana"?"請求画面":"公式 CLI";}}
+        internal string Origin{get{return Plan==""?"":FromReceipt?"領収書":FromApi?"公式 API":FromCli?"公式 CLI":Provider=="Codex"?"端末記録":Provider=="Sakana"?"請求画面":"公式 CLI";}}
         internal static AccountData Local(string provider,string month,ReceiptCache cache)
         {
             var a=new AccountData{Provider=provider,Month=month,Stamp=DateTime.UtcNow};
@@ -175,6 +202,8 @@ namespace UsageSessions
             var a=new AccountData{Provider=item.Provider,Stamp=item.Utc,Month=part(0,"対象月 "),Plan=part(1,"プラン "),
                 FromReceipt=part(2,"取得元 ")=="領収書",Jpy=Value(part(3,"領収書 JPY ")),Usd=Value(part(4,"領収書 USD ")),
                 PaidDay=part(5,"最終支払日 "),Meter=Value(part(6,"当月の追加利用 USD "))};
+            a.FromApi=a.Provider=="Sakana" && part(2,"取得元 ")=="公式 API";
+            a.FromCli=a.Provider=="Codex" && part(2,"取得元 ")=="公式 CLI";
             if(a.Plan=="—")a.Plan="";
             if(a.PaidDay=="—")a.PaidDay="";
             DateTime month,day;

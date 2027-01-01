@@ -144,6 +144,10 @@ namespace UsageSessions
         }
         static void Main()
         {
+            Check(Window.HomeMetrics.Select(m=>m.Value).SequenceEqual(new[]{"残量","使用率","今月の会話","プラン"}),
+                "home excludes payments but retains plans");
+            Check(Window.HomeMetrics.Select(m=>m.Key).SequenceEqual(new[]{0,1,2,4}),
+                "fourth home button selects plans, not the payment metric");
             foreach(var label in new[]{"7日","週間","7日間","週","制限 7日","グループ 週間 (2)"}){
                 var codex=new Quota{Provider="Codex",Label=label,Remaining=29,Utc=now,ResetUtc=now.AddDays(4)};
                 var display=TeamGrid.ReportScope(codex);

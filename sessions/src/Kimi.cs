@@ -197,12 +197,10 @@ namespace UsageSessions
         }
         // Reuse the same approved, empty project and the same CLI. Never submit
         // an unrecognized slash command. A missing status table leaves usage intact.
-        static void ObservePlan(QuotaTerminal term,QuotaScreen screen,string usage,Stopwatch clock)
+        static string ReadPlan(QuotaTerminal term,QuotaScreen screen,string usage,Stopwatch clock)
         {
-            decimal? dollars=KimiPlan.ExtraUsd(usage);
-            if (dollars.HasValue) PlanCache.ObserveUsage("Kimi","USD",dollars.Value);
             if (!Ready(usage) || !Regex.IsMatch(usage,@"(?m)^[ \t]*[│┃|]?[ \t]*>[ \t]+[│┃|]?[ \t]*$") ||
-                !term.Running || clock.ElapsedMilliseconds>=18500) return;
+                !term.Running || clock.ElapsedMilliseconds>=18500) return "";
             foreach (char key in "/status") { term.Write(key.ToString()); Thread.Sleep(125); }
             long start=clock.ElapsedMilliseconds;
             bool sent=false;
@@ -213,7 +211,7 @@ namespace UsageSessions
                 string reply=screen.Reply();
                 if (reply!="") term.Write(reply);
                 string text=screen.Text.Replace('\u00a0',' ');
-                if (Gate(text)!=null) return;
+                if (Gate(text)!=null) return "";
                 if (!sent && clock.ElapsedMilliseconds-start>=350 && StatusMenu(text))
                 {
                     term.Write("\r");
@@ -223,9 +221,11 @@ namespace UsageSessions
                 else if (sent && clock.ElapsedMilliseconds-start>=700)
                 {
                     string plan=KimiPlan.Parse(text);
-                    if (plan!="") { PlanCache.Observe("Kimi",plan); return; }
+                    if (plan!="") return plan;
+                    if(text.Contains("Permissions  ") && text.Contains("Plan mode  ") && !text.Contains("Workspace  "))break;
                 }
             }
+            return "";
         }
         // Only the main CLI probe participates in desk history. Separate logins
         // also parse /usage but must never join the main account's time series.
@@ -241,11 +241,11 @@ namespace UsageSessions
         }
         // Metadata only, never credential contents or account identifiers.
         // Ambiguous or changing profiles disable countdown matching.
-        static string ProfileStamp()
+        internal static string ProfileStamp(string dir=null)
         {
             try
             {
-                string dir=Environment.GetEnvironmentVariable("KIMI_CODE_HOME");
+                if(dir==null)dir=Environment.GetEnvironmentVariable("KIMI_CODE_HOME");
                 if(String.IsNullOrEmpty(dir))dir=Path.Combine(Home,".kimi-code");
                 string folder=Path.Combine(dir,"credentials");
                 var config=new FileInfo(Path.Combine(dir,"config.toml"));
@@ -313,16 +313,28 @@ namespace UsageSessions
         }
         internal static List<Quota> Probe(out string status)
         {
-            string before=ProfileStamp();
             lock(windows)
             {
+                string before=ProfileStamp();
                 List<Quota> result=null;
-                try { return result=ReadUsage(out status); }
+                try {
+                    string plan;
+                    decimal? dollars;
+                    result=ReadUsage(out status,out plan,out dollars);
+                    if(result.Count>0 && plan=="" && before!=null && before==ProfileStamp())
+                        plan=KimiMembership.Read(Executable(),DirectoryFor(),null);
+                    if(result.Count>0 && before!=null && before==ProfileStamp()){
+                        foreach(var q in result)q.LocalPlan=plan;
+                        PlanCache.ReplaceKimi(plan,dollars);
+                    }else PlanCache.Clear("Kimi");
+                    return result;
+                }
                 finally { windows.Observe(result??new List<Quota>(),before!=null && before==ProfileStamp()?before:null); }
             }
         }
-        static List<Quota> ReadUsage(out string status)
+        static List<Quota> ReadUsage(out string status,out string plan,out decimal? dollars)
         {
+            plan="";dollars=null;
             status="利用枠を取得できませんでした";
             var empty=new List<Quota>();
             string exe=Executable();
@@ -367,7 +379,8 @@ namespace UsageSessions
                                 if (first==0) first=now;
                                 if (now-first>=850)
                                 {
-                                    try { ObservePlan(term,screen,s,clock); }
+                                    dollars=KimiPlan.ExtraUsd(s);
+                                    try { plan=ReadPlan(term,screen,s,clock); }
                                     catch (IOException) { }
                                     catch (ObjectDisposedException) { }
                                     status="取得済み";
