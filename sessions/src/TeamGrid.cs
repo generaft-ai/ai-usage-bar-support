@@ -231,7 +231,7 @@ namespace UsageSessions
         }
         static string Time(DateTime u){return u==DateTime.MinValue?"—":u.ToLocalTime().ToString(u.ToLocalTime().Date==DateTime.Today?"HH:mm":"M/d HH:mm");}
         static string Value(string text){return String.IsNullOrWhiteSpace(text)?"—":text;}
-        static string Percent(Quota q,bool used){return (used?100-q.Remaining:q.Remaining).ToString("0.#")+"%";}
+        static string Percent(Quota q,bool used){return q.DisplayPercent(used);}
         static string Count(MemberCell c){return c!=null && c.Conversations.HasValue?c.Conversations.Value.ToString("N0")+" 件":"—";}
         string Caption(string name,string ai,bool full){
             var c=Pick(name,ai);var p=Person(name);
@@ -244,7 +244,7 @@ namespace UsageSessions
             var entries=new List<string>();var now=DateTime.UtcNow;
             var first=Best(c,p==null,now);
             foreach(var q in DisplayMeters(c.Quotas.Where(Match)).OrderByDescending(x=>x==first)){
-                string text=(Current(q,p==null,now)?"":"過去  ")+ReportScope(q)+"   残り "+q.Percent+"  ・  使用 "+Percent(q,true);
+                string text=(Current(q,p==null,now)?"":"過去  ")+ReportScope(q)+"   残り "+Percent(q,false)+"  ・  使用 "+Percent(q,true);
                 if(q.WeeklyOnly)text+="   5時間枠は対象外です。";
                 text+="   "+Time(q.Utc)+" 観測";
                 if(p==null){
@@ -252,9 +252,10 @@ namespace UsageSessions
                         if(PreviousMuse(q))text="前回 "+text;
                         text+="   "+TokenBalance(q)+"   リセット "+ResetStamp(q);
                     }
-                    else if(SakanaApiMeter(q) && q.ResetUtc!=DateTime.MinValue)text+="   リセット "+ResetStamp(q);
+                    else if(q.SakanaApi && q.ResetUtc!=DateTime.MinValue)text+="   リセット "+ResetStamp(q);
                     else if(q.ResetUtc!=DateTime.MinValue)text+="   "+Time(q.ResetUtc)+(q.Provider=="Codex"?" リセット予定":" 更新予定");
                     else if(q.GrokResetClock!="")text+="   リセット "+ResetStamp(q);
+                    else if(q.SakanaAwaitingStart)text+="   初回利用から5時間後にリセット。利用後に日時を自動表示します。";
                     else if(MissingOfficialReset(q))text+="   リセット日時は未提供";
                     if(Current(q,true,now))text+="   "+Desk.Estimate(q);
                     if(full && !q.LocalMeter)text+="  "+(q.GrokResetClock!=""?"Grok Build /usage":Feeds.Clean(q.Detail,54));

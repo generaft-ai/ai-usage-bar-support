@@ -443,6 +443,31 @@ namespace UsageSessions
                 hint=(string)Run(t,"AccountHint",1,"Sakana");
                 Check(hint.Contains("未提供") && !hint.Contains("リセット "+TeamGrid.ResetStamp(week)),"no substitution from weekly");
                 using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                shortQ.SakanaAwaitingStart=true;
+                hint=(string)Run(t,"AccountHint",1,"Sakana");
+                Check(hint.Contains("初回利用") && !hint.Contains("未提供"),"idle 5h has an explanation");
+                var active=new Snapshot{Loaded=DateTime.Now};
+                var exact=now.Date.AddDays(1).AddHours(2).AddMinutes(31).AddSeconds(47);
+                var activeQ=new Quota{Provider="Sakana",Label="5時間",Remaining=99.999,Detail=source,Utc=now,ResetUtc=exact};
+                active.Quotas.Add(activeQ);active.Quotas.Add(week);
+                t.SetLocal(active,new List<AccountData>(),new Dictionary<string,string>(),"");
+                t.period.SelectedIndex=0;
+                hint=(string)Run(t,"AccountHint",1,"Sakana");
+                Check(hint.Contains("リセット "+exact.ToLocalTime().ToString("M/d HH:mm:ss",Activity.Iso)) &&
+                    hint.Contains("リセット "+TeamGrid.ResetStamp(week)) && !hint.Contains("初回利用") &&
+                    hint.Contains(">99.9%") && hint.Contains("<0.1%"),"live 5h and weekly after refresh");
+                using(var b=new Bitmap(t.Width,t.Height)){
+                    using(var g=Graphics.FromImage(b)){
+                        string full=(string)Run(t,"ResetLabel",g,activeQ,98);
+                        Check(full.EndsWith(TeamGrid.ResetStamp(activeQ)),"5h second resolution on home");
+                        foreach(var span in new[]{80,98,150}){
+                            string line=(string)Run(t,"ResetLabel",g,activeQ,span);
+                            Check((int)Run(t,"TextWidth",g,line,Field(t,"small"))<=span &&
+                                line.Contains(exact.ToLocalTime().ToString("M/d HH:mm",Activity.Iso)),"complete Sakana date fits");
+                        }
+                    }
+                    t.DrawToBitmap(b,t.ClientRectangle);
+                }
                 foreach(var detail in new[]{"手動入力","Sakana AI Console","JSON","自動共有"})
                     Check(TeamGrid.ResetStamp(new Quota{Provider="Sakana",Detail=detail})=="未確認","non-API reset "+detail);
             }

@@ -99,9 +99,10 @@ namespace UsageSessions
             var limits=AccountLimits(ai,r.Quotas,now);
             var lines=new List<string>();
             foreach(var q in limits.OrderBy(OrderInCell)){
-                string reset=MissingOfficialReset(q)?"リセット "+ResetStamp(q):
+                string reset=q.SakanaAwaitingStart?"初回利用から5時間後にリセット。利用後に日時を自動表示します。":
+                    MissingOfficialReset(q)?"リセット "+ResetStamp(q):
                     q.ResetUtc==DateTime.MinValue && q.GrokResetClock==""?"リセット時刻は未確認":"リセット "+ResetStamp(q);
-                lines.Add(ReportScope(q)+"   残り "+q.Percent+"   使用 "+Percent(q,true)+"   "+reset+
+                lines.Add(ReportScope(q)+"   残り "+Percent(q,false)+"   使用 "+Percent(q,true)+"   "+reset+
                     "   "+Time(q.Utc)+" 観測   "+(q.GrokResetClock!=""?"Grok Build /usage":q.Detail)+(q.WeeklyOnly?"   5時間枠は対象外です。":""));
             }
             if(lines.Count==0 && r.Quotas.Count>0){
@@ -145,7 +146,7 @@ namespace UsageSessions
             var skWindows=sk!=null?sk.Quotas:skLocal!=null?skLocal.Quotas:null;
             if(skWindows!=null && room>=112){
                 var meters=AccountLimits("Sakana",skWindows,DateTime.UtcNow);
-                if(meters.Count>0 && meters.Count<=2 && meters.All(SakanaApiMeter))
+                if(meters.Count>0 && meters.Count<=2 && meters.All(q=>q.SakanaApi))
                     minimum=Math.Max(minimum,32*meters.Count+16);
             }
             if(Credit(1)!=null && room>=122)minimum=Math.Max(minimum,90);
@@ -299,15 +300,13 @@ namespace UsageSessions
         internal static string CodexShortStatus(Quota weekly){
             return weekly!=null && weekly.WeeklyOnly?"対象外":"未取得";
         }
-        static bool SakanaApiMeter(Quota q){
-            return q.Provider=="Sakana" && q.Detail=="Sakana API ・ プラン共通の利用枠";
-        }
         internal static bool MissingOfficialReset(Quota q){
-            return q.ResetUtc==DateTime.MinValue && (SakanaApiMeter(q) ||
+            return q.ResetUtc==DateTime.MinValue && (q.SakanaApi ||
                 (q.Provider=="Antigravity" && q.Detail=="agy usage 公式の残量"));
         }
         internal static string ResetStamp(Quota q){
-            if(q.ResetUtc!=DateTime.MinValue)return q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+            if(q.ResetUtc!=DateTime.MinValue)return q.ResetLocal;
+            if(q.SakanaAwaitingStart)return "初回利用で開始";
             if(q.Provider=="Grok" && q.GrokResetClock!="")return q.GrokResetClock+" 時差不明";
             if(MissingOfficialReset(q))return "未提供";
             // A date on its own does not mean midnight. Keep the local calendar day.
@@ -318,7 +317,13 @@ namespace UsageSessions
             return q.LocalMeter && !String.IsNullOrEmpty(q.MuseTokens)?"残り"+q.MuseTokens+"トークン":"";
         }
         string ResetLabel(Graphics g,Quota q,int w){
-            string time=ResetStamp(q), text="リセット "+time;
+            string time=ResetStamp(q);
+            if(q.SakanaAwaitingStart)return TextWidth(g,time,small)<=w?time:"開始待ち";
+            // Show the exact second when there is room. The full timestamp
+            // remains in the account details even on a narrow screen.
+            if(q.SakanaApi && q.Label=="5時間" && q.ResetUtc!=DateTime.MinValue && TextWidth(g,time,small)>w)
+                time=q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+            string text="リセット "+time;
             if(TextWidth(g,text,small)>w)text="次回 "+time;
             if(TextWidth(g,text,small)>w)text="次 "+time;
             if(TextWidth(g,text,small)>w)text=time;
@@ -473,7 +478,7 @@ namespace UsageSessions
             }
             // A single API observation can carry two independent reset times.
             // Only show a shared acquisition time for a single response.
-            if(main && ai=="Sakana" && h>=32*limits.Count && limits.All(SakanaApiMeter)){
+            if(main && ai=="Sakana" && h>=32*limits.Count && limits.All(q=>q.SakanaApi)){
                 bool stamp=h>=32*limits.Count+16 && limits.All(q=>q.Utc==limits[0].Utc);
                 int band=(h-(stamp?16:0))/limits.Count;
                 foreach(var q in limits.OrderBy(OrderInCell)){
