@@ -302,6 +302,22 @@ namespace UsageSessions
             if(value>0)Box(g,x+5,y+h-5,Math.Max(2,(int)Math.Round((w-10)*(value/cap))),3,2,
                 tone==ink?indigo:tone,Color.Empty);
         }
+        // Resolve against the observation, not today's date. A missing daily
+        // allowance must never inherit the weekly reset or a zero date.
+        internal static DateTime CreditReset(DuetCredits credit,bool daily){
+            if(credit==null || (daily?credit.DayLimit:credit.Limit)<=0)return DateTime.MinValue;
+            var reset=DuetHistory.ResetAt(daily?credit.DayReset:credit.Reset,credit.Seen);
+            return reset>credit.Seen?reset.ToLocalTime():DateTime.MinValue;
+        }
+        void CreditDates(Graphics g,DuetCredits d,int x,int y,int width){
+            for(int i=0;i<2;i++){
+                int offset=i*width/2,span=(i+1)*width/2-offset;
+                var date=CreditReset(d,i==1);
+                if(date==DateTime.MinValue)continue;
+                CenterCredit(g,date.ToString("M/d",Activity.Iso),small,muted,x+offset,y,span,16);
+                CenterCredit(g,date.ToString("HH:mm",Activity.Iso),small,muted,x+offset,y+16,span,16);
+            }
+        }
         void CreditCell(Graphics g,int slot,int y,int h,bool hot,bool focus,DateTime now){
             int x=CreditLeft,w=CreditWidth,half=w/2;
             var cell=Credit(slot);
@@ -321,10 +337,15 @@ namespace UsageSessions
                 CenterCredit(g,"前回",small,amber,x,y,tag,h);
                 x+=tag;w-=tag;half=w/2;
             }
-            int top=y+(h-valueHeight-(stamp?18:0))/2;
+            bool clocks=slot==1 && h>=90 && CreditReset(d,false)!=DateTime.MinValue;
+            int top=y+(h-valueHeight-(stamp?18:0)-(clocks?32:0))/2;
             CompactCredit(g,x,top,half,valueHeight,d.Used,d.Limit,d.Previous);
             CompactCredit(g,x+half,top,w-half,valueHeight,d.DayUsed,d.DayLimit,d.Previous);
             using(var brush=new SolidBrush(line))g.FillRectangle(brush,D(x+half),D(top+3),Math.Max(1,D(1)),D(valueHeight-6));
+            if(clocks){
+                CreditDates(g,d,x,top+valueHeight,w);
+                top+=32;
+            }
             if(stamp)CenterCredit(g,(d.Previous?"前回 ":"確認 ")+Time(d.Seen),small,muted,x,top+valueHeight,w,18);
         }
         string DuetSummary(){

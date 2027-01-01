@@ -77,7 +77,12 @@ namespace UsageSessions
                 Check(opened==2,"keyboard second");
                 if(links>0){
                     var weekly=t.Credits[0];
+                    var week=TeamGrid.CreditReset(weekly.Value,false);
+                    var day=TeamGrid.CreditReset(weekly.Value,true);
+                    Check(week.Hour==11 && week.Minute==30 && day.Hour==9 && day.Minute==30,"separate weekly and daily dates");
                     weekly.Value.DayLimit=weekly.Value.DayUsed=0;
+                    Check(TeamGrid.CreditReset(weekly.Value,true)==DateTime.MinValue &&
+                        TeamGrid.CreditReset(weekly.Value,false)==week,"no daily rollover without daily credit");
                     weekly.Value.DayReset="";
                     string note=(string)Run(t,"CreditHint",weekly.Slot,DateTime.UtcNow);
                     Check(note.Contains("24時間枠の表示なし") && !note.Contains("$0") &&
