@@ -10,13 +10,15 @@ namespace UsageSessions
         readonly Label heading,info,origin;
         readonly Button start,unlink,save;
         readonly Timer timer=new Timer{Interval=1000};
+        readonly MuseRegistration account;
         MuseSite site;
-        string stage;
         Quota value;
         bool checking,closed;
-        internal MuseLogin():base("Muse 公式ログイン",932,675){
-            L("Muse",21,5,102,43,Heading);
-            heading=L("",122,7,786,39,Strong);
+        internal MuseLogin():this(1,null,null){}
+        internal MuseLogin(int slot,PersonalBook accounts,AutoQuota links):base("Muse 公式ログイン  ・  "+slot.ToString("00"),932,675){
+            account=new MuseRegistration(slot,accounts,links);
+            L("Muse  "+account.Number,21,5,130,43,Heading);
+            heading=L("",153,7,756,39,Strong);
             info=L("",21,47,889,47);
             surface=Add(new Panel{BackColor=Color.FromArgb(246,248,253)},21,98,890,478);
             origin=L("",21,577,889,35,Strong);
@@ -27,17 +29,24 @@ namespace UsageSessions
             save.Enabled=false;
             CancelButton=back;
             timer.Tick+=delegate{Inspect();};
-            Shown+=delegate{if(MuseLink.Registered)Summary();else Begin();};
+            Shown+=delegate{if(account.Linked)Summary();else Begin();};
         }
         void Summary(){
-            unlink.Enabled=true;save.Enabled=false;
-            heading.Text="公式 Web と連携済み";
-            info.Text="「保存して再確認」で自動取得をオンにすると、Muse 終了後も約 4 分ごとに確認します。";
-            origin.Text="ログインを切り替えるときは「再ログイン」を選んでください。";
-            Notice("この PC 専用のブラウザーにログイン状態を保存しています。\n\n連携を解除すると、この PC の専用ログインを削除します。\nMuse 本体や普段のブラウザーのログインは変わりません。");
+            unlink.Enabled=true;
+            bool resume=account.Direct && account.Paused;
+            save.Visible=save.Enabled=resume;
+            if(resume)save.Text="自動取得を再開";
+            heading.Text="公式 Web と連携済み"+(String.IsNullOrEmpty(account.RowName)?"":"  ・  "+account.RowName);
+            info.Text=!account.Direct?"「保存して再確認」で 01 の自動取得をオンにすると、Muse 終了後も約 4 分ごとに確認します。":
+                resume?"この行の自動取得はオフです。再開すると、約 4 分ごとに確認します。":
+                "Muse を閉じても、このアプリの起動中は約 4 分ごとに自動更新します。";
+            var q=account.Latest();
+            string label=q==null?"":(TeamGrid.PreviousMuse(q)?"前回の値　":"")+q.Info+"\n\n";
+            origin.Text="この行のアカウントを切り替えるには「再ログイン」を選びます。";
+            Notice(label+"この PC に "+account.Number+" 番専用のログインを保存しています。\n\n「連携を解除」でこの番号の Muse の登録を外せます。\nほかの行や Muse 本体のログインは変わりません。");
         }
         void Notice(string text){
-            surface.Controls.Add(new Label{Text=text,ForeColor=Ink,Font=Strong,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Fill});
+            surface.Controls.Add(new Label{Text=text,ForeColor=Ink,Font=Strong,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Fill,UseMnemonic=false});
         }
         void Drop(){
             timer.Stop();
@@ -46,19 +55,23 @@ namespace UsageSessions
         }
         void Reset(){
             Drop();
-            if(stage!=null)MuseLink.Retire(stage);
-            stage=null;value=null;save.Enabled=false;
+            account.Cancel();
+            value=null;save.Enabled=false;
         }
         async void Begin(){
             Reset();
-            start.Enabled=false;unlink.Enabled=MuseLink.Registered;
-            heading.Text="公式サイトでご利用中のアカウントにログインしてください";
+            start.Enabled=false;unlink.Enabled=account.Linked;
+            save.Visible=!account.Direct;save.Text="この残量を連携";
+            heading.Text=account.Number+" 番に使うアカウントでログインしてください";
             origin.Text="公式サイトに接続中…";
-            info.Text="ログイン後に週間枠を自動確認します。残量とリセット日時が合っていれば「この残量を連携」を押してください。\n専用のブラウザーにログイン状態を保存します。メンバーには共有しません。";
+            info.Text=(account.Direct?"ログイン後に週間枠を確認できたら、この行に自動で保存してホームに戻ります。":
+                "ログイン後に週間枠を確認します。残量とリセット日時が合っていれば「この残量を連携」を押してください。")+
+                "\nこの PC の番号ごとにログイン状態を保存します。取得した残量はメンバーには共有しません。";
             try{
-                stage=MuseLink.Stage();site=new MuseSite(surface);
+                string folder=account.Start();
+                site=new MuseSite(surface);
                 var current=site;
-                await current.Open(MuseLink.Profile(stage));
+                await current.Open(folder);
                 if(closed || site!=current)return;
                 timer.Start();
             }catch{
@@ -72,26 +85,43 @@ namespace UsageSessions
             try{
                 origin.Text="公式サイト    "+current.Origin;
                 if(current.Blocked){timer.Stop();origin.Text="公式サイトを確認できないため停止しました。再ログインをお試しください。";return;}
-                await current.Step();
-                if(closed || site!=current || current.Reading==null)return;
-                value=current.Reading;
-                Drop();
-                heading.Text="このアカウントの残量を表示しますか？";
-                Notice("週間枠   残り "+value.Percent+(String.IsNullOrEmpty(value.MuseTokens)?"":"    "+value.MuseTokens+"トークン")+
-                    "\n\nリセット予定   "+value.ResetUtc.ToLocalTime().ToString("yyyy/M/d HH:mm")+"（この PC の時刻）");
-                origin.Text="連携後は「保存して再確認」で自動取得を開始できます。";
-                save.Enabled=true;
+                string step=await current.Step();
+                if(!closed && site==current && step=="login")origin.Text="公式サイト    "+current.Origin+"    ・    ログインを選んでお進みください。";
+                if(closed || site!=current || current.Reading==null || DialogResult!=DialogResult.None)return;
+                Complete(current.Reading);
             }catch{if(!closed && site==current)origin.Text="利用枠を確認できません。再ログインをお試しください。";}
             finally{checking=false;}
         }
+        void Complete(Quota meter){
+            value=meter;
+            Drop();
+            heading.Text=account.Direct?"公式 Web で利用枠を確認しました":"このアカウントの残量を表示しますか？";
+            Notice("週間枠   残り "+value.Percent+(String.IsNullOrEmpty(value.MuseTokens)?"":"    "+value.MuseTokens+"トークン")+
+                "\n\nリセット予定   "+value.ResetUtc.ToLocalTime().ToString("yyyy/M/d HH:mm")+"（この PC の時刻）");
+            origin.Text="連携後は「保存して再確認」で自動取得を開始できます。";
+            save.Enabled=true;
+            if(account.Direct)Accept();
+        }
         void Accept(){
-            try{MuseLink.Commit(stage,value);stage=null;DialogResult=DialogResult.OK;}
-            catch{origin.Text="連携を保存できません。再ログインしてください。";}
+            try{
+                if(value==null)account.Resume();
+                else account.Commit(value);
+                DialogResult=DialogResult.OK;
+            }catch{
+                save.Visible=save.Enabled=true;
+                origin.Text="連携を保存できません。保存先を確認し、もう一度お試しください。";
+            }
         }
         void Disconnect(){
-            if(Inside.Say(this,"この PC の専用ログインと Muse の自動連携を解除しますか？","Muse 連携の解除",
-                MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-            try{MuseLink.Detach();DialogResult=DialogResult.OK;}
+            // Pause the check while the confirmation page is open. An in-flight
+            // response must not commit a replacement underneath that page.
+            bool wasChecking=site!=null;
+            if(wasChecking)Reset();
+            if(!Confirm("Muse の "+account.Number+" 番の連携を解除し、この番号専用のログインを削除しますか？\nほかの行や Muse 本体には影響しません。")){
+                if(wasChecking)Summary();
+                return;
+            }
+            try{account.Disconnect();DialogResult=DialogResult.OK;}
             catch{origin.Text="連携を解除できませんでした。";}
         }
         protected override void Dispose(bool disposing){

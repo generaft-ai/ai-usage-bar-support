@@ -113,9 +113,9 @@ namespace UsageSessions {
         var desired=(bool[])flags.Clone();
         if(!muse)desired[index]=true;
         return new GuideChange{
-            Title=source.Name+" の残りを自動で調べる",IsConnection=true,
-            Effect=muse?"「AI をつなぐ」→「Muse 公式ログイン」で初回に連携します。Muse を閉じても、本アプリの起動中は約4分ごとに確認します。未連携なら Windows の文字認識で Muse の「設定 → 一般」を読みます。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
-            NextStep=muse?"自動確認をオンにしました。初回は「AI をつなぐ」→「Muse 公式ログイン」でアカウントを確認し、「保存して再確認」を押そう。":null,
+            Title=source.Name+(muse?" 01":"")+" の残りを自動で調べる",IsConnection=true,
+            Effect=muse?"01 の残量とリセット日時を約 4 分ごとに確認します。未連携なら Muse の「設定 → 一般」を文字認識で読みます。02〜10 の設定は変わりません。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
+            NextStep=muse?"01 の自動確認をオンにしたよ。初回はホームの「残量」→「全枠」で Muse 列の「＋ ログイン」を押そう。01〜10 の行に 1 つずつ追加できるよ。":null,
             Before=Yes(source.Enabled),After=Yes(true),current=()=>Yes(source.Enabled),
             write=undo=>{
                 if(!links.Flags().SequenceEqual(undo?desired:flags))throw new InvalidOperationException();

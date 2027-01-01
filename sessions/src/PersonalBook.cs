@@ -29,6 +29,7 @@ namespace UsageSessions
         public string Key {get;set;}
         public string Profile {get;set;}
         public string Identity {get;set;}
+        internal bool MuseLogin {get{return Provider=="Muse" && Kind=="login";}}
         [ScriptIgnore] internal PersonalReading Initial;
         public long Seen {get;set;}
         public List<PersonalLimit> Manual {get;set;}
@@ -48,12 +49,13 @@ namespace UsageSessions
             var copy=(PersonalReading)MemberwiseClone();
             copy.Quotas=Quotas.Where(q=>q.Utc<=now.AddMinutes(2) && q.Fresh(now) &&
                 (Kind!="claude" || q.Utc>=now.AddMinutes(-16)) && (Kind!="sakana" || q.Utc>=now.AddSeconds(-110))
-                && (Kind!="login" || q.Utc>=now.AddMinutes(-15)))
-                .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,ResetUtc=q.ResetUtc,WeeklyOnly=q.WeeklyOnly}).ToList();
+                && (Kind!="login" || (Provider=="Muse"?ProfileRun.MuseReading(q,now):q.Utc>=now.AddMinutes(-15))))
+                .Select(q=>new Quota{Provider=q.Provider,Label=q.Label,Detail=q.Detail,Remaining=q.Remaining,Utc=q.Utc,
+                    ResetUtc=q.ResetUtc,WeeklyOnly=q.WeeklyOnly,MuseTokens=q.MuseTokens,MuseResetDate=q.MuseResetDate}).ToList();
             if(Quotas.Count!=0 && copy.Quotas.Count==0)copy.Status="期限切れ";
             return copy;
         }
-        internal static PersonalReading Read(PersonalEntry e,DateTime now,bool pending=false){
+        internal static PersonalReading Read(PersonalEntry e,DateTime now,bool pending=false,ProfileRun.ReadMuse readMuse=null){
             var r=new PersonalReading{Slot=e.Slot,Name=e.Name,Provider=e.Provider,Kind=e.Kind,Status="確認中"};
             if(e.Kind=="manual"){
                 foreach(var f in e.Manual){
@@ -64,13 +66,13 @@ namespace UsageSessions
                 r.Status=r.Quotas.Count>0?"手入力":"期限切れ";
             }else if(!pending){
                 try{
-                    if(e.Kind=="login")return new ProfileRun(e,false).Fetch();
+                    if(e.Kind=="login")return new ProfileRun(e,false).Fetch(readMuse);
                     if(e.Kind=="sakana"){
                         string msg;
                         r.Quotas=SakanaUsage.Fetch(e.Key,out msg);
                         r.Status=r.Quotas.Count==0?"API の残量を確認できません":"Sakana API";
                     }else r.Quotas=ProfileSource.Read(e.Provider,e.Kind,e.Path,out r.Status);
-                }catch{r.Status="取得元を確認してください";}
+                }catch{r.Status=e.MuseLogin?Allowance.Login:"取得元を確認してください";}
             }
             return r;
         }
@@ -80,8 +82,10 @@ namespace UsageSessions
         const string Prefix="Sessions.OwnAccounts.v1\n";
         const int Limit=1048576;
         internal const int Max=10;
+        const int MaxEntries=(Max-1)*31+6; // existing 30 columns plus local Muse, six main overrides
         static JavaScriptSerializer Codec(){return new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=10};}
         readonly string file;
+        readonly ProfileRun.ReadMuse readMuse;
         readonly object gate=new object();
         List<PersonalEntry> items=new List<PersonalEntry>();
         readonly Dictionary<PersonalEntry,PersonalReading> latest=new Dictionary<PersonalEntry,PersonalReading>();
@@ -89,8 +93,9 @@ namespace UsageSessions
         readonly HashSet<PersonalEntry> pending=new HashSet<PersonalEntry>();
         internal bool Failed {get;private set;}
         internal PersonalBook():this(Path.Combine(Feeds.Root,"personal-usage-v1.bin")){}
-        internal PersonalBook(string location){
+        internal PersonalBook(string location,ProfileRun.ReadMuse readMuse=null){
             file=location;
+            this.readMuse=readMuse;
             try{
                 var f=new FileInfo(file);
                 if(!f.Exists)return;
@@ -99,7 +104,7 @@ namespace UsageSessions
                 string raw=Desk.Unseal(File.ReadAllBytes(file));
                 if(!raw.StartsWith(Prefix,StringComparison.Ordinal))throw new FormatException();
                 var rows=Codec().Deserialize<List<PersonalEntry>>(raw.Substring(Prefix.Length));
-                if(rows==null || rows.Count>9*30+6)throw new FormatException();
+                if(rows==null || rows.Count>MaxEntries)throw new FormatException();
                 foreach(var entry in rows){
                     Validate(entry,false);
                     if(Find(entry.Slot,entry.Provider)!=null)throw new FormatException();
@@ -154,10 +159,13 @@ namespace UsageSessions
                 var current=Find(e.Slot,e.Provider);
                 if(remove){Require(current!=null,"削除する登録がありません。");return;}
                 Validate(e,true);
-                Require(current!=null || items.Count<276,"登録できる件数に達しました。");
+                Require(current!=null || items.Count<MaxEntries,"登録できる件数に達しました。");
                 var other=items.Where(x=>x!=current && Same(e.Provider,x.Provider));
                 if(e.Kind=="login"){
                     ProfileRun.Locate(e);
+                    if(e.MuseLogin && (e.Initial!=null || current==null || current.Profile!=e.Profile))
+                        Require(e.Initial!=null && e.Initial.Quotas.Count==1 && ProfileRun.MuseReading(e.Initial.Quotas[0],DateTime.UtcNow),
+                            "Muse の残量とリセット日時を確認できません。もう一度ログインしてください。");
                     Require(!items.Any(x=>x!=current && x.Profile==e.Profile),"別の番号に登録された接続です。");
                     Require(String.IsNullOrEmpty(e.Identity) || !other.Any(x=>x.Kind=="login" && x.Identity==e.Identity),"このアカウントは別の行で使用中です。");
                 }else if(e.Kind=="sakana"){
@@ -205,7 +213,8 @@ namespace UsageSessions
                 if(!remove && input.Kind=="login" && input.Initial!=null){
                     var added=Find(input.Slot,input.Provider);
                     latest[added]=input.Initial.At(DateTime.UtcNow);latest[added].Name=added.Name;added.Initial=null;
-                    due[added]=DateTime.UtcNow.AddSeconds(input.Initial.Quotas.Count>0?300:60);
+                    due[added]=added.MuseLogin?ObserveMuse(latest[added],null,DateTime.UtcNow):
+                        DateTime.UtcNow.AddSeconds(input.Initial.Quotas.Count>0?300:60);
                 }
             }
         }
@@ -237,6 +246,19 @@ namespace UsageSessions
                 return result;
             }
         }
+        // A failed request can retain the preceding value of this exact profile
+        // only. A sign-in request, unlink, replacement or reset invalidates it.
+        internal static DateTime ObserveMuse(PersonalReading result,PersonalReading previous,DateTime now){
+            bool live=result.Quotas.Count>0;
+            bool login=result.Status==Allowance.Login;
+            if(!live && previous!=null){
+                result.Quotas=AutoQuota.Source.MusePrevious(previous.Quotas,result.Status,now);
+                if(result.Quotas.Count!=0)result.Status="前回の値 ・ 公式 Web 再確認待ち";
+            }
+            var next=now.AddSeconds(live?240:login?600:120);
+            if(result.Quotas.Count>0 && result.Quotas[0].ResetUtc<next)next=result.Quotas[0].ResetUtc;
+            return next;
+        }
         // Independent bounded workers. Completion is accepted only for the same
         // saved entry. Removing or replacing a source invalidates an in-flight read.
         internal void Poll(bool force,Action changed){
@@ -246,17 +268,24 @@ namespace UsageSessions
                 foreach(var e in items.OrderBy(x=>due.ContainsKey(x)?due[x]:DateTime.MinValue)){
                     if(pending.Count>=3)return;
                     if(e.Kind=="manual" || pending.Contains(e) || (e.Kind=="login" && pending.Any(v=>v.Profile==e.Profile)))continue;
+                    // Leave a worker for other services even if all Muse slots
+                    // become due at once after startup or a manual refresh.
+                    if(e.MuseLogin && pending.Count(v=>v.MuseLogin)>=2)continue;
                     DateTime next;
                     if(!force && due.TryGetValue(e,out next) && next>now && next<now.AddMinutes(15))continue;
                     pending.Add(e);
                     ThreadPool.QueueUserWorkItem(delegate{
-                        var result=PersonalReading.Read(e,DateTime.UtcNow);
+                        var result=PersonalReading.Read(e,DateTime.UtcNow,false,readMuse);
                         lock(gate){
                             pending.Remove(e);
                             if(items.Contains(e)){
-                                latest[e]=result;
-                                due[e]=DateTime.UtcNow.AddSeconds(e.Kind=="login"?(result.Quotas.Count>0?300:180):
+                                if(e.MuseLogin){
+                                    PersonalReading previous;
+                                    latest.TryGetValue(e,out previous);
+                                    due[e]=ObserveMuse(result,previous,DateTime.UtcNow);
+                                }else due[e]=DateTime.UtcNow.AddSeconds(e.Kind=="login"?(result.Quotas.Count>0?300:180):
                                     e.Kind=="sakana"?(result.Quotas.Count>0?60:180):e.Kind=="json"?10:30);
+                                latest[e]=result;
                             }
                         }
                         if(changed!=null)changed();

@@ -102,15 +102,39 @@ namespace UsageSessions
                 if(!IsDisposed && !quit)AutomaticTeamUpdate(()=>{SetPersonal();team.Rebuild();});
             });}catch(InvalidOperationException){}
         }
+        void EditMuse(int slot){
+            if(mask.Checked || quit || InPage || IsDisposed || slot<1 || slot>PersonalBook.Max)return;
+            if(slot>1 && accounts.Failed){
+                Inside.Say(this,"追加アカウントの設定を読み取れません。保存先と Windows のユーザーを確認してください。","Muse");return;
+            }
+            using(var page=new MuseLogin(slot,accounts,links)){
+                if(Inside.Show(page,this)!=DialogResult.OK || quit || IsDisposed)return;
+            }
+            if(slot==1){
+                AutoQuota.MergeMuse(data,links.MuseSource.Values());
+                team.InvalidateLocal();
+                links.MuseSource.Schedule(false,OnQuota);
+                Scan();
+            }
+            SyncTeam();
+            if(!team.Matrix){team.Metric=0;team.Rebuild();}
+            team.Page=team.PageFor("Muse");
+            team.period.SelectedIndex=0;
+            team.Rebuild();
+            team.FocusMuse(slot);
+        }
         void EditPersonal(int slot,string ai){
             if(mask.Checked || slot<1 || slot>PersonalBook.Max || InPage)return;
-            if(ai=="Muse" && slot==1){Configure();return;}
+            if(ai=="Muse"){EditMuse(slot);return;}
             if(accounts.Failed){Inside.Say(this,"追加アカウントの設定を読み取れません。保存先と Windows のユーザーを確認してください。","自分のアカウント");return;}
-            var providers=team.Sources.Where(x=>data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
+            var providers=team.Sources.Where(x=>x=="Muse" || data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
+            if(!providers.Contains("Muse"))providers.Add("Muse");
             if(ai!="" && !providers.Contains(ai))return;
             if(providers.Count==0)return;
             using(var form=new ProfilePage(slot,ai,providers,accounts)){
-                if(Inside.Show(form,this)!=DialogResult.OK || form.Result==null)return;
+                if(Inside.Show(form,this)!=DialogResult.OK)return;
+                if(form.MuseSlot!=0){EditMuse(form.MuseSlot);return;}
+                if(form.Result==null)return;
                 SetPersonal();
                 team.Page=team.PageFor(form.Result.Provider);
                 team.period.SelectedIndex=0;
@@ -168,7 +192,8 @@ namespace UsageSessions
         }
         void SyncTeam(){
             var status=links.All.ToDictionary(l=>l.Name,l=>l.Enabled?l.Status:"「AI をつなぐ」から設定できます");
-            status["Muse"]=links.MuseSource.Enabled?links.MuseSource.Status:"「AI をつなぐ」で Muse の自動取得をオンにし、「保存して再確認」を押してください。";
+            team.MuseLinked=MuseLink.Registered;
+            status["Muse"]=links.MuseSource.Enabled?links.MuseSource.Status:team.MuseLinked?"01 のマスを押して自動取得を再開できます。":"「＋ ログイン」でこの番号に Muse を追加できます。";
             SetPersonal();
             team.SetLocal(data,teamAccounts,status,SelectedProvider);
         }

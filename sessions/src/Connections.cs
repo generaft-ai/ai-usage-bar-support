@@ -83,23 +83,24 @@ namespace UsageSessions
             muse.Checked=enabled;
             muse.Font=emphasis;
             muse.Cursor=Cursors.Hand;
-            muse.AccessibleName=muse.Text="Muse の残量・リセットを自動取得";
+            muse.AccessibleName=muse.Text="Muse 01 の残量を自動取得";
             Place(panel,muse,15,0,239,24);
             var state=new Label { Font=small, ForeColor=Muted, AutoEllipsis=true, TextAlign=ContentAlignment.MiddleLeft };
             var detail=new Label { Font=small, ForeColor=Muted, AutoEllipsis=true, TextAlign=ContentAlignment.MiddleLeft };
             Place(panel,state,254,0,120,24);
             Place(panel,detail,14,45,523,22);
-            LabelText(panel,"公式ログイン後は Muse を閉じても約 4 分ごとに更新",small,Muted,14,23,360,22);
+            LabelText(panel,"約 4 分ごとに更新。02〜10 は「全枠」の「＋ ログイン」から",small,Muted,14,23,360,22);
             var button=ButtonFor(panel,"Muse 公式ログイン",377,4,154,false);
             button.Enabled=!masked;
-            const string local="未連携時は Muse の「設定 → 一般」を Windows の文字認識で読み取ります。";
-            const string help="連携・解除はすぐ反映。自動取得の変更は「保存して再確認」で確定します。";
+            const string local="未連携の 01 は Muse の「設定 → 一般」を Windows の文字認識で読み取ります。";
+            const string help="01 の連携・解除はすぐに反映されます。自動取得の変更は「保存して再確認」で確定します。";
+            const string accounts="02〜10 はホームの「残量」→「全枠」で Muse 列の「＋ ログイン」を選びます。\n01 をオフにしても追加した行は自動更新されます。再ログインや解除はその行の Muse 欄から行えます。\nMuse の残量はメンバーに共有されません。";
             bool changed=false;
             Action update=delegate{
                 marker.BackColor=muse.Checked?Teal:Line;
                 button.AccessibleName=button.Text=linked?"Muse 連携・解除":"Muse 公式ログイン";
-                button.AccessibleDescription=help;
-                tips.SetToolTip(button,help);
+                button.AccessibleDescription=help+"\n"+accounts;
+                tips.SetToolTip(button,button.AccessibleDescription);
                 state.ForeColor=linked?Teal:Muted;
                 state.AccessibleName=state.Text=linked?"公式連携済み":"未連携";
                 string message;
@@ -110,8 +111,8 @@ namespace UsageSessions
                 else message=linked?help:local;
                 detail.AccessibleName=detail.Text=message;
                 tips.SetToolTip(detail,message);
-                muse.AccessibleDescription=(linked?"連携したアカウントの利用枠を確認します。":
-                    local+"画面の保存・送信は行いません。")+"\n"+help;
+                muse.AccessibleDescription=(linked?"Muse を閉じても、このアプリの起動中は 01 の残量とリセット日時を約 4 分ごとに確認します。":
+                    local+"画面の保存・送信は行いません。")+"\n"+help+"\n"+accounts;
                 tips.SetToolTip(muse,muse.AccessibleDescription);
             };
             muse.CheckedChanged+=delegate{update();};

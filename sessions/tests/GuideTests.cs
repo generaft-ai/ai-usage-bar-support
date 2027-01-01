@@ -24,6 +24,9 @@ namespace UsageSessions {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Check(GuideLesson.All.Length==10 && GuideLesson.All.Select(x=>x.Action).Distinct().Count()==10,"course");
+            var muse=GuideChange.Create("link-muse",new AutoQuota(),null);
+            Check(muse.Title.Contains("01") && muse.Effect.Contains("02〜10") && muse.NextStep.Contains("＋ ログイン"),"Muse single-row setting and multi-account path");
+            Check(GuideLesson.All.Single(x=>x.Action=="connect").Hint.Contains("10 アカウントまで"),"Muse account limit");
             Check(GuideChange.Create("anything",null,null)==null,"no arbitrary operation");
             Check(GuideChange.Custom("夜9時から朝7時まで静かにして").After=="21 時 〜 7 時","night");
             Check(GuideChange.Custom("22時から8時まで通知を止めて").After=="22 時 〜 8 時","24 hour");

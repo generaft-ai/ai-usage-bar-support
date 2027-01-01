@@ -164,14 +164,17 @@ namespace UsageSessions
                             (string)item.Cells[4].Value==date,"all quotas report");
                     }
                 }
-                int edits=0;
-                t.EditPersonal=(slot,key)=>{Check(slot==1 && key=="Muse","configure local Muse");edits++;};
+                var edits=new List<int>();
+                t.EditPersonal=(slot,key)=>{Check(key=="Muse","configure local Muse");edits.Add(slot);};
                 Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
                 Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
                 Run(t,"OnKeyDown",new KeyEventArgs(Keys.Enter));
                 y=px(first+main+step/2);
                 Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
-                Check(edits==1 && !t.AccessibleDescription.Contains("ログイン"),"no extra Muse login");
+                Check(edits.SequenceEqual(new[]{1,2,2}) && t.AccessibleDescription.Contains("＋ ログイン"),"first extra Muse login");
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.End));
+                Run(t,"OnKeyDown",new KeyEventArgs(Keys.Space));
+                Check(edits.Last()==10 && t.AccessibleDescription.Contains("自分 10"),"tenth Muse login");
                 using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
                 q.MuseResetDate=DateTime.MinValue;q.MuseTokens="";
                 Check(TeamGrid.ResetStamp(q)=="未確認" && TeamGrid.TokenBalance(q)=="","no fabricated values");
@@ -220,11 +223,89 @@ namespace UsageSessions
                 Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",0)=="Fixture","quota only");
             }
         }
+        static void MuseAccounts(int width,int budget,float scale,int linked,bool member){
+            using(var t=new TeamGrid(scale)){
+                var now=DateTime.UtcNow;
+                var s=new Snapshot{Loaded=DateTime.Now};
+                var readings=new List<PersonalReading>();
+                t.MuseLinked=true;
+                for(int i=1;i<=linked;i++){
+                    var q=new Quota{Provider="Muse",Label="週間枠",Remaining=i*10,MuseTokens=(3*i)+"億",
+                        Utc=now.AddMinutes(-i),ResetUtc=DateTime.Today.AddDays(1).AddHours(13).AddMinutes(10+i).ToUniversalTime(),
+                        Detail=(i==4?"前回 ":"")+"Muse 公式 Web"};
+                    if(i==1)s.Quotas.Add(q);
+                    else readings.Add(new PersonalReading{Slot=i,Name="テスト "+i,Provider="Muse",Kind="login",Status="連携済み",
+                        Quotas=new List<Quota>{q}});
+                }
+                t.SetPersonal(readings,false);
+                t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
+                if(member)t.SetPeople(Enumerable.Range(1,4).Select(n=>new MemberUsage{Name="テストメンバー "+n}).ToList(),now,false);
+                int height=t.MeasureHeight(width,budget,width<=850);
+                Check(height<=budget && t.PersonalCount==linked,"height and occupancy");
+                Func<int,int> px=v=>(int)Math.Round(v*scale);
+                t.Size=new Size(px(width),px(height));t.CreateControl();
+                int top=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight");
+                int[] heights=(int[])Field(t,"heights");
+                var bar=(VScrollBar)Field(t,"ownScroll");
+                int x=px((int)Field(t,"rosterWidth")-22),y=px(top+main/2),opened=0;
+                t.EditPersonal=(slot,key)=>{Check(key=="Muse","Muse column dispatch");opened=slot;};
+                Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                Check(opened==1,"open main");
+                if(budget<=255){
+                    Check((int)Field(t,"visibleAccounts")<9,"small viewport scroll");
+                    Run(t,"OnMouseWheel",new MouseEventArgs(MouseButtons.None,0,x,px(top+main+9),-120));
+                    Check(bar.Value==1 && ((VScrollBar)Field(t,"scroll")).Value==0,"self wheel independent of members");
+                    Run(t,"OnKeyDown",new KeyEventArgs(Keys.Home));
+                    Check(bar.Value==0,"first page");
+                }else Check((int)Field(t,"visibleAccounts")==9,"fit all rows");
+                for(int i=2;i<=10;i++){
+                    Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
+                    int first=(int)Field(t,"FirstExtra");
+                    Check(i>=first && i<first+(int)Field(t,"visibleAccounts"),"focus in viewport");
+                    y=px(top+main+Enumerable.Range(first,i-first).Sum(index=>heights[index])+heights[i]/2);
+                    string ai;
+                    Check(t.AccountHit(new Point(x,y),out ai)==i && ai=="Muse","extra hit "+i);
+                    Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,y,0));
+                    string text=((ToolTip)Field(t,"hover")).GetToolTip(t);
+                    Check(text==t.AccessibleDescription,"same keyboard and mouse information");
+                    if(i<=linked){
+                        var q=readings[i-2].Quotas.Single();
+                        Check(text.Contains("テスト "+i) && text.Contains(TeamGrid.TokenBalance(q))
+                            && text.Contains("残り "+q.Percent) && text.Contains("リセット "+TeamGrid.ResetStamp(q))
+                            && text.Contains(q.Utc.ToLocalTime().ToString("HH:mm")) && text.Contains("前回")== (i==4)
+                            && heights[i]>=32,"row-specific meter "+i);
+                    }else Check(text.Contains("＋ ログイン"),"unlinked");
+                    opened=0;Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
+                    Check(opened==i,"mouse re-link");
+                    opened=0;Run(t,"OnKeyDown",new KeyEventArgs(i%2==0?Keys.Enter:Keys.Space));
+                    Check(opened==i,"keyboard re-link");
+                }
+                foreach(int mode in new[]{0,1}){
+                    t.Metric=mode;t.Rebuild();t.MeasureHeight(width,budget,width<=850);
+                    using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                }
+                if(member){
+                    Run(t,"OnKeyDown",new KeyEventArgs(Keys.Down));
+                    Check((string)Field(t,"focusName")=="テストメンバー 1" && !t.AccessibleDescription.Contains("トークン"),"member privacy");
+                    Run(t,"OnKeyDown",new KeyEventArgs(Keys.Up));
+                    Check((int)Field(t,"accountFocus")==10,"back from member");
+                }
+                t.Metric=3;t.Rebuild();t.MeasureHeight(width,budget,true);
+                Check(!t.Sources.Contains("Muse") && !bar.Visible,"no Muse login in unrelated metrics");
+                t.HideMembers(true);t.MeasureHeight(width,budget,true);
+                Check(!t.Personal.Any() && !bar.Visible && !t.AccessibleDescription.Contains("テスト"),"masked");
+            }
+        }
         [STAThread]
         static int Main(){
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
+                MuseAccounts(804,255,1,1,true);
+                MuseAccounts(804,255,1,10,true);
+                MuseAccounts(804,329,1,3,false);
+                MuseAccounts(1200,420,1.25f,10,false);
+                MuseAccounts(1450,550,1.5f,10,true);
                 MuseColumn(804,1);
                 MuseColumn(1230,1.25f);
                 Test(1011,399,false,1,0,true);

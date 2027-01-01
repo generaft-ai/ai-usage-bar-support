@@ -88,6 +88,17 @@ namespace UsageSessions
                     if(active!=enabled){enabled=active;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
                 }
             }
+            // Display the verified sign-in reading immediately. Discard results
+            // from an earlier login even when its background request is pending.
+            internal void SeedMuse(Quota reading){
+                lock(gate){
+                    if(Name!="Muse" || !enabled)return;
+                    keyVersion=MuseLink.Revision;
+                    generation++;
+                    current.Clear();previous.Clear();
+                    UpdateMuse(new List<Quota>{reading},"",DateTime.UtcNow);
+                }
+            }
             internal void Schedule(bool force,Action changed)
             {
                 int id;
