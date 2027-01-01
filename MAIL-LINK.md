@@ -1,8 +1,8 @@
 # Gmail 招待で AI の利用状況を共有する
 
-**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.6/AI-Usage-Bar-Sessions-1.4.6-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.6/AI-Usage-Bar-Sessions-1.4.6-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.6) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.7/AI-Usage-Bar-Sessions-1.4.7-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.7/AI-Usage-Bar-Sessions-1.4.7-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.7) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で無料の Windows 版 AI Usage Bar Sessions 1.4.6 を起動してください（旧版は beta.12 以降に対応）。更新前は通知アイコンを右クリックして「終了」を選びます。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
+**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で無料の Windows 版 AI Usage Bar Sessions 1.4.7 を起動してください（旧版は beta.12 以降に対応）。更新前は通知アイコンを右クリックして「終了」を選びます。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
 ## どちらから始めますか？
 

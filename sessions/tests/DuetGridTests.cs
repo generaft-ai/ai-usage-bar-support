@@ -246,6 +246,8 @@ namespace UsageSessions
                 t.Size=new Size(px(width),px(height));t.CreateControl();
                 int top=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight");
                 int[] heights=(int[])Field(t,"heights");
+                if(linked==2 && budget==420)
+                    Check(heights[2]>=48 && heights[3]>=24,"show update time under 02 without hiding other rows");
                 var bar=(VScrollBar)Field(t,"ownScroll");
                 int x=px((int)Field(t,"rosterWidth")-22),y=px(top+main/2),opened=0;
                 t.EditPersonal=(slot,key)=>{Check(key=="Muse","Muse column dispatch");opened=slot;};
@@ -304,6 +306,7 @@ namespace UsageSessions
                 MuseAccounts(804,255,1,1,true);
                 MuseAccounts(804,255,1,10,true);
                 MuseAccounts(804,329,1,3,false);
+                MuseAccounts(1200,420,1.25f,2,false);
                 MuseAccounts(1200,420,1.25f,10,false);
                 MuseAccounts(1450,550,1.5f,10,true);
                 MuseColumn(804,1);

@@ -11,6 +11,7 @@ namespace UsageSessions
         readonly Button start,unlink,save;
         readonly Timer timer=new Timer{Interval=1000};
         readonly MuseRegistration account;
+        Label details;
         MuseSite site;
         Quota value;
         bool checking,closed;
@@ -28,7 +29,10 @@ namespace UsageSessions
             save=B("この残量を連携",743,620,168,Accept,true);
             save.Enabled=false;
             CancelButton=back;
-            timer.Tick+=delegate{Inspect();};
+            timer.Tick+=delegate{
+                if(details!=null)UpdateDetails();
+                else Inspect();
+            };
             Shown+=delegate{if(account.Linked)Summary();else Begin();};
         }
         void Summary(){
@@ -40,16 +44,37 @@ namespace UsageSessions
             info.Text=!account.Direct?"「保存して再確認」で 01 の自動取得をオンにすると、Muse 終了後も約 4 分ごとに確認します。":
                 resume?"この行の自動取得はオフです。再開すると、約 4 分ごとに確認します。":
                 "Muse を閉じても、このアプリの起動中は約 4 分ごとに自動更新します。";
-            var q=account.Latest();
-            string label=q==null?"":(TeamGrid.PreviousMuse(q)?"前回の値　":"")+q.Info+"\n\n";
             origin.Text="この行のアカウントを切り替えるには「再ログイン」を選びます。";
-            Notice(label+"この PC に "+account.Number+" 番専用のログインを保存しています。\n\n「連携を解除」でこの番号の Muse の登録を外せます。\nほかの行や Muse 本体のログインは変わりません。");
+            details=Notice("");
+            UpdateDetails();
+            if(account.Direct)timer.Start();
         }
-        void Notice(string text){
-            surface.Controls.Add(new Label{Text=text,ForeColor=Ink,Font=Strong,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Fill,UseMnemonic=false});
+        // Render only the most recent reading belonging to this slot. This
+        // timer never schedules a request or changes the observation time.
+        void UpdateDetails(){
+            string status;
+            var q=account.Latest(out status);
+            string label="";
+            if(q!=null){
+                bool previous=TeamGrid.PreviousMuse(q);
+                label=(previous?"前回の値　":"")+q.DisplayLabel+"　残り "+q.Percent+
+                    (String.IsNullOrEmpty(q.MuseTokens)?"":"　"+q.MuseTokens+"トークン")+
+                    "\n取得　"+q.Utc.ToLocalTime().ToString("yyyy/M/d HH:mm:ss")+
+                    "　　リセット予定　"+q.ResetUtc.ToLocalTime().ToString("yyyy/M/d HH:mm:ss")+
+                    "\n"+(previous?"公式 Web を再確認中です。":"公式 Web  •  この PC の時刻")+"\n\n";
+            }else if(account.Direct){
+                label=(status==Allowance.Login?"この番号で再ログインしてください。":
+                    status=="期限切れ"?"前回の値は期限切れです。次の取得を待っています。":status)+"\n\n";
+            }
+            details.Text=label+"この PC に "+account.Number+" 番専用のログインを保存しています。\n\n「連携を解除」でこの番号の Muse の登録を外せます。\nほかの行や Muse 本体のログインは変わりません。";
+        }
+        Label Notice(string text){
+            var label=new Label{Text=text,ForeColor=Ink,Font=Strong,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Fill,UseMnemonic=false};
+            surface.Controls.Add(label);
+            return label;
         }
         void Drop(){
-            timer.Stop();
+            timer.Stop();details=null;
             if(site!=null){site.Dispose();site=null;}
             while(surface.Controls.Count!=0)surface.Controls[0].Dispose();
         }

@@ -4,10 +4,11 @@
 
 ダウンロードした版の行から、導入手順と注意点を確認できます。Windows の候補版を使う方は、保存する前にフレンド共有のチェックと共有先をご確認ください。Mac 用 Python 版の a1〜a18 は開発版です。利用する AI サービス等の費用は各自のご負担です。
 
-**Windows x64 版 Sessions 1.4.6 は無料です。** 初めての方は [MSI](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.6/AI-Usage-Bar-Sessions-1.4.6-Windows-x64.msi) からインストールし、スタートメニューの「AI Usage Bar Sessions」を開いて「見本を見る」を選びます。ZIP 版も利用できます。更新前には通知アイコンを右クリックして「終了」を選びます。未署名のため、社内ルールをご確認ください。
+**Windows x64 版 Sessions 1.4.7 は無料です。** 初めての方は [MSI](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.7/AI-Usage-Bar-Sessions-1.4.7-Windows-x64.msi) からインストールし、スタートメニューの「AI Usage Bar Sessions」を開いて「見本を見る」を選びます。ZIP 版も利用できます。更新前には通知アイコンを右クリックして「終了」を選びます。未署名のため、社内ルールをご確認ください。
 
 | 対象 | 配布ページと手順 | 任意の使用感 |
 | --- | --- | --- |
+| Windows ・ Sessions | [1.4.7 正式版 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.7) ・ [導入ページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/) ・ [管理者接続の状況](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [1.4.6 正式版 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.6) ・ [導入ページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/) ・ [管理者接続の状況](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [1.4.5 正式版 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.5) ・ [導入ページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/) ・ [管理者接続の状況](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |
 | Windows ・ Sessions | [1.4.4 正式版 ・ GitHub](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.4) ・ [導入ページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/) ・ [管理者接続の状況](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/) | [ログイン不要で送る](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform) |

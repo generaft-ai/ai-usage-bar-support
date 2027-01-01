@@ -12,6 +12,47 @@ namespace UsageSessions
     internal static class MuseRegistrationTests
     {
         static int checks;
+        static string LiveText(Form page){
+            var label=page.Controls.OfType<Panel>().Single().Controls.OfType<Label>().SingleOrDefault();
+            return label==null?"":label.Text;
+        }
+        static void Until(Func<bool> ready,string why){
+            var limit=DateTime.UtcNow.AddSeconds(5);
+            while(!ready() && DateTime.UtcNow<limit){Application.DoEvents();Thread.Sleep(30);}
+            Check(ready(),why);
+        }
+        // Keep both pages open while new readings arrive. A single shared
+        // label or a snapshot rendered only on Shown would fail this test.
+        static void Details(PersonalBook book,AutoQuota auto){
+            using(var main=new MuseLogin(1,book,auto))
+            using(var second=new MuseLogin(2,book,auto)){
+                foreach(var form in new[]{main,second}){
+                    form.StartPosition=FormStartPosition.Manual;form.Location=new System.Drawing.Point(-25000,-25000);
+                    form.Opacity=0;form.ShowInTaskbar=false;form.Show();
+                }
+                Until(()=>LiveText(main).Contains("1%") && LiveText(second).Contains("2%"),"initial summary");
+                var one=Meter(84);
+                var two=Meter(67);
+                two.Utc=one.Utc.AddMinutes(-1);
+                auto.MuseSource.SeedMuse(one);
+                using(var another=new MuseRegistration(2,book,auto)){
+                    Directory.CreateDirectory(another.Start());another.Commit(two);
+                }
+                Until(()=>LiveText(main).Contains("84%") && LiveText(second).Contains("67%"),"live detail timers");
+                string a=one.ResetUtc.ToLocalTime().ToString("yyyy/M/d HH:mm:ss");
+                string b=two.ResetUtc.ToLocalTime().ToString("yyyy/M/d HH:mm:ss");
+                Check(LiveText(main).Contains(a) && !LiveText(main).Contains(b) && LiveText(second).Contains(b) &&
+                    !LiveText(second).Contains(a) && LiveText(second).Contains(two.Utc.ToLocalTime().ToString("yyyy/M/d HH:mm:ss")),
+                    "reset and original observation stay with their own rows");
+                auto.MuseSource.Set(false);
+                Until(()=>!LiveText(main).Contains("84%") && LiveText(second).Contains("67%"),"no obsolete value on pause");
+                auto.MuseSource.Set(true);
+                auto.MuseSource.SeedMuse(Meter(1));
+                using(var another=new MuseRegistration(2,book,auto)){
+                    Directory.CreateDirectory(another.Start());another.Commit(Meter(2));
+                }
+            }
+        }
         static void Check(bool ok,string why){
             if(!ok)throw new Exception("Muse registration: "+why);
             checks++;
@@ -47,6 +88,7 @@ namespace UsageSessions
             }
             Check(book.View(DateTime.UtcNow).Count==9 && auto.MuseSource.Values().Single().Remaining==1 &&
                 AutoQuota.Options.Read().Muse,"one main and nine private");
+            Details(book,auto);
             using(var page=new ProfilePage(10,"",new List<string>{"Muse"},book)){
                 typeof(ProfilePage).GetMethod("StartLogin",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(page,null);
                 Check(page.MuseSlot==10 && page.DialogResult==DialogResult.OK && page.Result==null,"global picker");

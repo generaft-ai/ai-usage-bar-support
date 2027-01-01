@@ -236,6 +236,16 @@ namespace UsageSessions
                 }
             });
         }
+        // The open detail page reads one in-memory account. No network, no
+        // profile lookup on disk, and no fallback to another row or the main AI.
+        internal PersonalReading MuseView(int slot,DateTime now){
+            lock(gate){
+                var entry=Find(slot,"Muse");
+                if(entry==null || !entry.MuseLogin)return null;
+                PersonalReading r;
+                return latest.TryGetValue(entry,out r)?r.At(now):PersonalReading.Read(entry,now,true);
+            }
+        }
         internal List<PersonalReading> View(DateTime now){
             lock(gate){
                 var result=new List<PersonalReading>();
