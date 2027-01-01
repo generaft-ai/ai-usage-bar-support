@@ -52,7 +52,7 @@ namespace UsageSessions
             if(NeedsLogin(source))return true;
             return prior && !(canInteract && UsageAddress(source));
         }
-        static void Loader(){
+        internal static void Loader(){
             if(loader)return;
             string arch=IntPtr.Size==4?"x86":String.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"),"ARM64",StringComparison.OrdinalIgnoreCase)?"arm64":"x64";
             var dir=AppDomain.CurrentDomain.BaseDirectory;

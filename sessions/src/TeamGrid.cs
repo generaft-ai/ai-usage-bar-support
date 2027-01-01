@@ -260,8 +260,11 @@ namespace UsageSessions
                 if(p!=null)more+="　"+(p.Encrypted?"暗号化":"平文")+"　記録 "+Time(c.Updated);
                 if(Metric>=2)entries.Insert(0,more);else entries.Add(more);
             }
-            if(full && p==null && ai=="Muse")
-                entries.Add("メインの利用枠を表示します。数字をクリックで接続設定、見出しをクリックで全枠の詳細を開きます。");
+            if(full && p==null && ai=="Muse"){
+                entries.Add("初回は「AI をつなぐ」→「Muse 公式ログイン」でアカウントを確認し、「保存して再確認」を押します。");
+                entries.Add("連携後は Muse を閉じても、本アプリの起動中は約4分ごとに確認します。日時はこの PC の現地時刻です。");
+                entries.Add("未連携の場合は Muse の「設定 → 一般」を開いてください。日付だけのときは時刻が不明です。");
+            }
             else if(full)entries.Add(p==null?"数字をクリックでセッションを絞り込み　・　AI 名をクリックで全利用枠を確認":"クリックでメンバーの内訳");
             return prefix+String.Join(sep,entries);
         }

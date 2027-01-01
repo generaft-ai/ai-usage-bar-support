@@ -56,7 +56,7 @@ namespace UsageSessions
                 switch(Name)
                 {
                     case "Codex": return CodexProfile.MainLimits(out msg);
-                    case "Muse": return Muse.Probe(out msg);
+                    case "Muse": return MuseLink.Probe(out msg);
                     case "Claude Code": return Allowance.Probe(true,out msg);
                     case "Grok": return Allowance.Probe(false,out msg);
                     case "Kimi": return Kimi.Probe(out msg);
@@ -74,7 +74,8 @@ namespace UsageSessions
                     {
                         if(!enabled)return "自動取得はオフです";
                         if(busy)return "利用枠を確認中…";
-                        if(Name=="Muse" && current.Count>0 && !MuseValues(current,DateTime.UtcNow).Any())return "Muse の設定 → 一般を開いてください";
+                        if(Name=="Muse" && (keyVersion!=MuseLink.Revision || (current.Count>0 && !MuseValues(current,DateTime.UtcNow).Any())))
+                            return MuseLink.Registered?"Muse の公式連携を確認中":"Muse の設定 → 一般を開いてください";
                         if(Name=="Grok" && !Allowance.GrokConfigured())return Allowance.Executable(false)==null?"Grok CLI が見つかりません":Allowance.Login;
                         return status==""?"接続待ち":status;
                     }
@@ -92,6 +93,10 @@ namespace UsageSessions
                 int id;
                 lock(gate)
                 {
+                    if(Name=="Muse" && keyVersion!=MuseLink.Revision){
+                        keyVersion=MuseLink.Revision;
+                        generation++;current.Clear();previous.Clear();next=started=DateTime.MinValue;status="";
+                    }
                     if(Name=="Sakana" && keyVersion!=SakanaLink.Version){
                         keyVersion=SakanaLink.Version;
                         generation++;current.Clear();previous.Clear();next=started=DateTime.MinValue;status="";
@@ -116,7 +121,9 @@ namespace UsageSessions
                     lock(gate)
                     {
                         busy=false;
-                        if(generation==id && enabled && Name=="Muse")UpdateMuse(items,msg,DateTime.UtcNow);
+                        if(generation==id && enabled && Name=="Muse"){
+                            if(keyVersion==MuseLink.Revision)UpdateMuse(items,msg,DateTime.UtcNow);
+                        }
                         else if(generation==id && enabled)
                         {
                             if(Name=="Sakana"){
@@ -133,8 +140,8 @@ namespace UsageSessions
                     if(changed!=null)changed();
                 });
             }
-            // Muse exposes its meter on the General settings page. Keep a single
-            // in-memory reading while that page is closed. Never move its timestamp.
+            // Use the linked web profile exclusively when registered. Keep a single
+            // in-memory reading during a transient outage. Never move its timestamp.
             static List<Quota> MuseValues(IEnumerable<Quota> readings,DateTime now){
                 return readings.Where(q=>q.LocalMeter && q.Utc<=now && q.Utc>now.AddMinutes(-30) && q.Fresh(now)).ToList();
             }
@@ -149,20 +156,23 @@ namespace UsageSessions
             void UpdateMuse(List<Quota> items,string message,DateTime now){
                 var live=MuseValues(items,now);
                 current=live.Count>0?live:MusePrevious(current,message,now);
-                next=now.AddSeconds(live.Count>0?240:30);
+                bool web=MuseLink.Registered;
+                next=now.AddSeconds(live.Count>0?240:web?(message==Allowance.Login?600:120):30);
                 if(current.Count==0){
-                    status=items.Count>0 || String.IsNullOrWhiteSpace(message)?"Muse の設定 → 一般を開いてください":message;
+                    if(web)status=message==Allowance.Login?"Muse 連携・解除で再ログインしてください":"Muse 公式 Web を確認できません。再試行します";
+                    else status=items.Count>0 || String.IsNullOrWhiteSpace(message)?"Muse の設定 → 一般を開いてください":message;
                     return;
                 }
                 string time=current.Max(q=>q.Utc).ToLocalTime().ToString("HH:mm");
-                status=live.Count>0?"取得済み  "+time+"  ・  "+live.Count+" 枠":"前回 "+time+"  ・  Muse の設定 → 一般で更新";
+                status=live.Count>0?(web?"公式 Web 取得済み  ":"取得済み  ")+time+"  ・  "+live.Count+" 枠":
+                    "前回 "+time+(web?"  ・  公式 Web 再確認待ち":"  ・  Muse の設定 → 一般で更新");
             }
             internal List<Quota> Values()
             {
                 lock(gate)
                 {
                     var now=DateTime.UtcNow;
-                    if(Name=="Muse")return enabled?MuseValues(current,now):new List<Quota>();
+                    if(Name=="Muse")return enabled && keyVersion==MuseLink.Revision?MuseValues(current,now):new List<Quota>();
                     if(Name=="Sakana" && keyVersion!=SakanaLink.Version)return new List<Quota>();
                     if(Name=="Codex" && (!enabled || current.Any(q=>q.Utc<now.AddMinutes(-3))))return new List<Quota>();
                     return current.Where(x=>x.Utc>now.AddSeconds(Name=="Sakana"?(SakanaLink.Registered?-110:-70):-960) && x.Utc<=now.AddMinutes(1) && x.Fresh(now)).ToList();

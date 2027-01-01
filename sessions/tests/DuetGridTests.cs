@@ -154,8 +154,8 @@ namespace UsageSessions
                 if(width==804){
                     using(var mini=new Corner(()=>s,null,true)){
                         var labels=mini.Controls.OfType<Label>().Select(l=>l.Text).ToList();
-                        Check(labels.Contains("Muse") && labels.Contains("100%") &&
-                            labels.Any(l=>l.Contains("前回値") && l.Contains("リセット "+date)),"tray mini");
+                        Check(labels.Any(l=>l.StartsWith("Muse")) && labels.Contains("100%") &&
+                            labels.Any(l=>l.Contains("前回値")) && labels.Any(l=>l.Contains("リセット "+date)),"tray mini");
                     }
                     using(var report=new QuotaReport(()=>s)){
                         var rows=report.Controls.OfType<DataGridView>().Single().Rows.Cast<DataGridViewRow>();
@@ -175,8 +175,42 @@ namespace UsageSessions
                 using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
                 q.MuseResetDate=DateTime.MinValue;q.MuseTokens="";
                 Check(TeamGrid.ResetStamp(q)=="未確認" && TeamGrid.TokenBalance(q)=="","no fabricated values");
-                q.ResetUtc=DateTime.UtcNow.AddHours(2);
-                Check(TeamGrid.ResetStamp(q)==q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso),"precise reset");
+                q.ResetUtc=DateTime.Today.AddDays(2).AddHours(23).AddMinutes(58).ToUniversalTime();
+                q.Utc=DateTime.UtcNow;q.Remaining=97;q.MuseTokens="2.8B";q.Detail="Muse 公式Web";
+                string stamp=q.ResetUtc.ToLocalTime().ToString("M/d HH:mm",Activity.Iso);
+                Check(TeamGrid.ResetStamp(q)==stamp && stamp.Contains("23:58"),"precise local reset");
+                string caption=(string)Run(t,"Caption","","Muse",true);
+                Check(caption.Contains("リセット "+stamp) && caption.Contains("残り2.8Bトークン") &&
+                    caption.Contains("Muse 公式ログイン") && caption.Contains("約4分"),"Web meter and setup");
+                using(var b=new Bitmap(t.Width,t.Height)){
+                    using(var g=Graphics.FromImage(b)){
+                        int cell=width-(int)Run(t,"Step",6),span=cell-(cell<118?10:18);
+                        var wide=new Quota{Provider="Muse",ResetUtc=new DateTime(2040,12,31,23,59,0,DateTimeKind.Local).ToUniversalTime()};
+                        string line=(string)Run(t,"ResetLabel",g,wide,span);
+                        Check(line.EndsWith("12/31 23:59") && (int)Run(t,"TextWidth",g,line,Field(t,"small"))<=span,"complete reset fits");
+                    }
+                    t.DrawToBitmap(b,t.ClientRectangle);
+                }
+                if(width==804){
+                    using(var mini=new Corner(()=>s,null,true)){
+                        var label=mini.Controls.OfType<Label>().Single(l=>l.Text.Contains(stamp));
+                        Check(label.Text.Contains(stamp) && TextRenderer.MeasureText(label.Text,label.Font).Width<=label.Width,"mini Web reset fits");
+                        q.Detail="前回 Muse 公式Web";
+                        typeof(Corner).GetMethod("RefreshRows",Private).Invoke(mini,null);
+                        Check(mini.Controls.OfType<Label>().Any(l=>l.Text.Contains("前回値")) && label.Text.Contains(stamp) &&
+                            (label.Text.Contains("リセット") || label.Text.Contains("次回")) &&
+                            TextRenderer.MeasureText(label.Text,label.Font).Width<=label.Width,"mini prior Web reset fits");
+                        q.Detail="Muse 公式Web";
+                        typeof(Corner).GetMethod("RefreshRows",Private).Invoke(mini,null);
+                        Check(!mini.Controls.OfType<Label>().Any(l=>l.Text.Contains("前回値")),"previous mark cleared on recovery");
+                        q.Detail="前回 Muse 公式Web";
+                    }
+                    using(var report=new QuotaReport(()=>s)){
+                        var rows=report.Controls.OfType<DataGridView>().Single().Rows.Cast<DataGridViewRow>();
+                        var item=rows.Single(r=>(string)r.Cells[0].Value=="Muse");
+                        Check(((string)item.Cells[1].Value).Contains("前回") && (string)item.Cells[4].Value==stamp,"report previous Web date and time");
+                    }
+                }
                 s.Providers.Add("Fixture");
                 Check(t.PageFor("Fixture",s)==1,"custom provider page before rendering");
                 t.Page=1;t.Rebuild();
