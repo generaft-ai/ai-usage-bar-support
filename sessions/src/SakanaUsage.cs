@@ -153,6 +153,11 @@ namespace UsageSessions
                 ResetUtc=reset,Detail="Sakana API ・ プラン共通の利用枠"});
         }
 
+        // An empty 200 response is not evidence that this key can read usage.
+        internal static bool BalanceOnly(string status){
+            return status!=null && status.StartsWith("Sakana API ・ プラン枠は未取得 ・ 従量残高 $",StringComparison.Ordinal);
+        }
+
         internal static List<Quota> Parse(string json,DateTime now,out string status)
         {
             status="Sakana API の応答を確認できません";
@@ -182,6 +187,7 @@ namespace UsageSessions
                     if(items.Count==0 || amount!=0)
                         balance=" ・ 従量残高 $"+(amount/1000000m).ToString("0.00####",Inv);
                 }
+                if(items.Count==0 && balance=="")return items;
                 status="Sakana API ・ "+(items.Count>0?"自動取得 "+now.ToLocalTime().ToString("HH:mm",Inv)
                     +" ・ "+items.Count+" 枠":"プラン枠は未取得")+balance;
                 return items;

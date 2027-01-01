@@ -108,6 +108,14 @@ namespace UsageSessions
                     if(input!=null && input.UseSystemPasswordChar && input.Text=="")masked++;
                 }
                 Check(buttons==1 && masked==1 && !dialog.Changed);
+                dialog.WaitForConsole();
+                bool canSave=false,canEnter=false,canIssue=false;
+                foreach(System.Windows.Forms.Control c in dialog.Controls){
+                    if(c.Text=="保存")canSave=c.Enabled;
+                    if(c.Text=="公式ログインで連携")canIssue=c.Enabled;
+                    if(c is System.Windows.Forms.TextBox)canEnter=c.Enabled;
+                }
+                Check(canSave && canEnter && !canIssue && !dialog.Changed);
             }
             Console.WriteLine("Sakana login: "+count+" offline checks passed.");
         }

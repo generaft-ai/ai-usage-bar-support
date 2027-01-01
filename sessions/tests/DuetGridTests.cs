@@ -423,12 +423,37 @@ namespace UsageSessions
                 }
             }
         }
+        static void SakanaDates(){
+            using(var t=new TeamGrid(1)){
+                var now=DateTime.UtcNow;
+                var s=new Snapshot{Loaded=DateTime.Now};
+                const string source="Sakana API ・ プラン共通の利用枠";
+                var shortQ=new Quota{Provider="Sakana",Label="5時間",Remaining=100,Detail=source,Utc=now};
+                var week=new Quota{Provider="Sakana",Label="週間",Remaining=100,Detail=source,Utc=now,ResetUtc=now.AddDays(3)};
+                s.Quotas.Add(shortQ);s.Quotas.Add(week);
+                t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
+                t.Size=new Size(980,t.MeasureHeight(980,320,true));t.CreateControl();
+                Check((int)Field(t,"primaryHeight")>=80,"space for Sakana acquisition time");
+                Check(TeamGrid.ResetStamp(shortQ)=="未提供" && !TeamGrid.MissingOfficialReset(week),"one missing Sakana reset");
+                string hint=(string)Run(t,"AccountHint",1,"Sakana");
+                Check(hint.Contains("リセット日時は未提供") && hint.Contains("リセット "+TeamGrid.ResetStamp(week)),
+                    "01 distinguishes API observation and weekly reset");
+                using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                t.period.SelectedIndex=1;
+                hint=(string)Run(t,"AccountHint",1,"Sakana");
+                Check(hint.Contains("未提供") && !hint.Contains("リセット "+TeamGrid.ResetStamp(week)),"no substitution from weekly");
+                using(var b=new Bitmap(t.Width,t.Height))t.DrawToBitmap(b,t.ClientRectangle);
+                foreach(var detail in new[]{"手動入力","Sakana AI Console","JSON","自動共有"})
+                    Check(TeamGrid.ResetStamp(new Quota{Provider="Sakana",Detail=detail})=="未確認","non-API reset "+detail);
+            }
+        }
         [STAThread]
         static int Main(){
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
                 AccountWindows();
+                SakanaDates();
                 MuseAccounts(804,255,1,1,true);
                 MuseAccounts(804,255,1,10,true);
                 MuseAccounts(804,329,1,3,false);

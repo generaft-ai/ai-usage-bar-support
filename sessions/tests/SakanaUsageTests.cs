@@ -17,6 +17,7 @@ namespace UsageSessions
             string status;
             Check(SakanaUsage.Parse(json,Now,out status).Count==0,scenario);
             Check(!String.IsNullOrEmpty(status) && !status.Contains("PRIVATE"),"safe error status");
+            Check(!SakanaUsage.BalanceOnly(status),"missing data is not a valid balance");
         }
         static void Main()
         {
@@ -57,7 +58,13 @@ namespace UsageSessions
             Check(items.Count==1 && items[0].Remaining==65,"drop expired window only");
             items=SakanaUsage.Parse(@"{""billing_mode"":""payasyougo"",
                 ""pay_as_you_go"":{""available_amount_micro_usd"":1250000}}",Now,out status);
-            Check(items.Count==0 && status.Contains("$1.25"),"no percent for prepaid USD");
+            Check(items.Count==0 && status.Contains("$1.25") && SakanaUsage.BalanceOnly(status),"no percent for prepaid USD");
+            items=SakanaUsage.Parse(@"{""pay_as_you_go"":{""available_amount_micro_usd"":0}}",Now,out status);
+            Check(items.Count==0 && SakanaUsage.BalanceOnly(status),"confirmed zero balance");
+            items=SakanaUsage.Parse(@"{""window_usage"":{""usage_percent"":0,""reset_at"":null},
+                ""weekly_usage"":{""usage_percent"":0,""reset_at"":""2026-11-23T00:00:00Z""}}",Now,out status);
+            Check(items.Count==2 && items[0].ResetUtc==DateTime.MinValue && items[1].ResetUtc==Now.Date.AddDays(3) &&
+                items.All(q=>q.Remaining==100) && !SakanaUsage.BalanceOnly(status),"independent resets on two full meters");
 
             foreach(string value in new[]{"null","-1","101","true","\"30\"","[]","{}","1e999","NaN","Infinity"})
                 Reject("{\"window_usage\":{\"usage_percent\":"+value+"}}","non-percentage");
