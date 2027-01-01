@@ -43,10 +43,29 @@ namespace UsageSessions
             return env;
         }
         internal static bool Valid(PersonalEntry e){
-            return e!=null && e.Slot>=1 && e.Slot<=10 && Feeds.Sources.Contains(e.Provider) && e.Kind=="login"
+            // Muse slot 01 uses the existing MuseLink. Additional slots are
+            // quota-only and must not enable sharing, dispatch or billing.
+            return e!=null && e.Slot>=1 && e.Slot<=10 && e.Kind=="login"
+                && (e.Provider=="Muse" ? e.Slot>1 && String.IsNullOrEmpty(e.Identity) : Feeds.Sources.Contains(e.Provider))
                 && Regex.IsMatch(e.Profile??"",@"\A[a-f0-9]{32}\z") &&
                 (String.IsNullOrEmpty(e.Identity) || Regex.IsMatch(e.Identity,@"\A[A-F0-9]{64}\z"));
         }
+        internal string MuseFolder {
+            get{
+                if(Entry.Provider!="Muse" || Home!=Path.Combine(Locate(Entry),"home"))throw new InvalidDataException();
+                var path=Path.Combine(Home,"MuseWeb");
+                Local(path);
+                if(Login){Directory.CreateDirectory(path);Local(path);}
+                if(!Directory.Exists(path))throw new DirectoryNotFoundException();
+                return path;
+            }
+        }
+        internal static bool MuseReading(Quota q,DateTime now){
+            return q!=null && q.LocalMeter && q.ResetUtc.Kind==DateTimeKind.Utc && q.ResetUtc>now &&
+                q.MuseResetDate==DateTime.MinValue && q.Utc<=now && q.Utc>now.AddMinutes(-30) &&
+                q.Remaining>=0 && q.Remaining<=100 && !String.IsNullOrEmpty(q.Label);
+        }
+        internal delegate Quota ReadMuse(string folder,out string status);
         static string Tag(PersonalEntry e){return "AIUsageBar.Profile.1\n"+e.Profile+"\n"+e.Provider+"\n"+e.Slot;}
         internal static void Local(string path){
             if(path.Length<4 || path[1]!=':' || new DriveInfo(path.Substring(0,3)).DriveType!=DriveType.Fixed)throw new IOException();
@@ -167,7 +186,7 @@ namespace UsageSessions
         }
         internal void Show(string text,string url,string code){Notify(text,url,code,false);}
         internal void Open(string text,string url){Notify(text,url,"",true);}
-        internal PersonalReading Fetch(){
+        internal PersonalReading Fetch(ReadMuse readMuse=null){
             var r=new PersonalReading{Provider=Entry.Provider,Name=Entry.Name,Slot=Entry.Slot,Kind="login"};
             try{
                 string status;
@@ -179,6 +198,16 @@ namespace UsageSessions
                     case "Kimi":q=KimiProfile.Run(this,out status);break;
                     case "Antigravity":q=AgProfile.Run(this,out status);break;
                     case "Sakana":q=SakanaProfile.Run(this,out status);break;
+                    case "Muse":
+                        // Sign-in is interactive in MuseLogin; a poll may use
+                        // only this registered profile, never the main account.
+                        if(Login || Cancelled)throw new InvalidOperationException();
+                        if(readMuse==null)readMuse=MuseBackground.Read;
+                        var meter=readMuse(MuseFolder,out status);
+                        q=new List<Quota>();
+                        if(MuseReading(meter,DateTime.UtcNow))q.Add(meter);
+                        else if(meter!=null)status=Allowance.Unavailable;
+                        break;
                     default:throw new InvalidOperationException();
                 }
                 if(Changed || (!String.IsNullOrEmpty(Entry.Identity) && Identity!=Entry.Identity && q.Count>0))throw new InvalidDataException();
@@ -189,7 +218,7 @@ namespace UsageSessions
                 if(Login)Entry.Identity=Identity;
                 r.Status=q.Count>0?"ログイン連携 ・ 自動更新":status;
                 r.Quotas=q;
-            }catch{Connected=false;r.Status=Changed?"アカウントが変わりました。再ログインしてください。":"接続を確認できません。もう一度ログインしてください。";}
+            }catch{Connected=false;r.Status=Entry.Provider=="Muse"?Allowance.Login:Changed?"アカウントが変わりました。再ログインしてください。":"接続を確認できません。もう一度ログインしてください。";}
             return r;
         }
     }

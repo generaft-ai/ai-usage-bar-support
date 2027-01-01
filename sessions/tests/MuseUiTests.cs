@@ -54,6 +54,8 @@ namespace UsageSessions
                     var box=panel.Controls.OfType<CheckBox>().Single();
                     Check(button.Enabled && button.Text=="Muse 公式ログイン" && !page.MuseEnabled,"initial state");
                     Check(Labels(panel).Contains("4 分") && Labels(panel).Contains("文字認識"),"explain both modes");
+                    Check(box.Text.Contains("01") && Labels(panel).Contains("02〜10") && Labels(panel).Contains("＋ ログイン"),"main switch and additional rows");
+                    Check(box.AccessibleDescription.Contains("01 をオフにしても") && button.AccessibleDescription.Contains("共有されません"),"separate updates and privacy");
                     Check(button.TabIndex>box.TabIndex && button.DialogResult==DialogResult.None,"embedded navigation");
                     Check(panel.Controls.Cast<Control>().All(c=>panel.ClientRectangle.Contains(c.Bounds)),"meter fits");
                     Check(!box.Bounds.IntersectsWith(button.Bounds) && panel.Bottom<=((Button)page.AcceptButton).Top,"no overlap");

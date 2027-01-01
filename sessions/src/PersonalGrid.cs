@@ -20,6 +20,23 @@ namespace UsageSessions
         bool Occupied(int slot){return slot==1 || Personal.Any(p=>p.Slot==slot) || Credit(slot)!=null;}
         bool ShowPcCredit{get{return !Masked && last!=null && last.ShowDuet && Credit(1)==null && Account(1,"Claude Code")==null;}}
         int accountOver,accountFocus=1,accountRow,primaryHeight;
+        readonly VScrollBar ownScroll=new VScrollBar{Visible=false,TabStop=false,AccessibleName="自分の追加アカウントをスクロール"};
+        internal bool MuseLinked;
+        int visibleAccounts=9;
+        int FirstExtra{get{return 2+ownScroll.Value;}}
+        int ExtraTop{get{return head+primaryHeight+duetHeight;}}
+        readonly int[] heights=new int[11];
+        internal void FocusMuse(int slot){
+            if(!Matrix || slot<1 || slot>10)return;
+            focusName="";focusAI="Muse";accountFocus=slot;
+            if(visibleAccounts>0)RevealAccount(slot);
+            Invalidate();
+        }
+        void RevealAccount(int slot){
+            if(slot<=1)ownScroll.Value=0;
+            else if(slot<FirstExtra)ownScroll.Value=slot-2;
+            else if(slot>=FirstExtra+visibleAccounts)ownScroll.Value=slot-visibleAccounts-1;
+        }
         int CreditTop{get{return Matrix?head+primaryHeight:CardsBottom;}}
         bool CreditHit(int y){return duetHeight>0 && ShowPcCredit && y>=CreditTop && y<CreditTop+duetHeight;}
         bool accountError;
@@ -46,13 +63,9 @@ namespace UsageSessions
         }
         void OpenAccount(int slot,string ai){
             if(!Matrix || slot<1 || slot>10 || !OwnColumn(ai))return;
-            if(MuseUnavailable(slot,ai))return;
             ForgetHover();
             if(ai==DuetColumn){if(EditDuet!=null)EditDuet(slot);return;}
             if(EditPersonal!=null)EditPersonal(slot,ai);
-        }
-        bool MuseUnavailable(int slot,string ai){
-            return ai=="Muse" && slot>1 && Account(slot,ai)==null;
         }
         bool LoginCell(int slot,string ai){
             if(!Matrix || String.IsNullOrEmpty(ai) || !OwnColumn(ai))return false;
@@ -64,11 +77,17 @@ namespace UsageSessions
             if(!Matrix)return "";
             if(ai==DuetColumn)return CreditHint(slot,DateTime.UtcNow);
             if(!OwnColumn(ai))return "メンバーだけが使っている AI です。";
-            if(MuseUnavailable(slot,ai))return "Muse はこの PC のメインアカウントだけに表示します。";
             if(slot==1 && ai=="Muse")return Caption("",ai,true);
             if(slot==1 && !LoginCell(slot,ai))return ai==""?"01  メインの全利用枠とリセット時刻を確認":Caption("",ai,true);
             var r=Account(slot,ai);
             string prefix="自分 "+slot.ToString("00")+"  /  "+RowTitle(slot)+(ai==""?"":"  /  "+ai);
+            if(ai=="Muse"){
+                if(r==null)return prefix+"\n＋ ログインで、この行専用の Muse アカウントをつなぎます。";
+                var q=r.Quotas.FirstOrDefault(v=>v.LocalMeter && v.Fresh(DateTime.UtcNow));
+                if(q!=null)prefix+="\n"+(PreviousMuse(q)?"前回の記録　":"")+q.DisplayLabel+"　残り "+q.Percent+
+                    "　使用 "+Percent(q,true)+"　"+TokenBalance(q)+"\nリセット "+ResetStamp(q)+"　取得 "+Time(q.Utc);
+                return prefix+"\n"+r.Status+"\nクリックして再ログイン・連携解除";
+            }
             if(r==null)return prefix+"\nクリックしてログイン。ブラウザーで追加先を確認します。";
             if(slot==1)prefix+="\nこのログインは残量・使用率の表示用です。詳細・作業・共有はメインの接続を使います。";
             string lines=String.Join("\n",r.Quotas.Select(q=>q.Info));
@@ -95,13 +114,39 @@ namespace UsageSessions
             if(muse!=null && muse.Quotas.Any(q=>q.LocalMeter && Match(q) && q.Fresh(DateTime.UtcNow)))
                 minimum=Math.Max(minimum,64);
             accountRow=Math.Max(17,Math.Min(accountRow,(room-minimum)/9));
-            primaryHeight=Math.Max(minimum,Math.Min(114,room-9*accountRow));
-            int fixedHeight=head+primaryHeight+9*accountRow+duetHeight+3;
+            // Keep reset times on their own line. Grow just the linked rows on
+            // short displays. Scroll the extra accounts only if they cannot fit.
+            int oldCount=visibleAccounts,extras=0;
+            visibleAccounts=9;
+            bool[] web=new bool[11];
+            foreach(var r in Personal)
+                if(r.Provider=="Muse" && r.Kind=="login" && r.Slot>=2 && r.Slot<=10)web[r.Slot]=true;
+            int linked=web.Count(v=>v);
+            if(linked>0){
+                minimum=Math.Max(minimum,64);
+                int space=room-minimum;
+                if(space<linked*32+(9-linked)*17){
+                    visibleAccounts=Math.Max(1,space/32);
+                    accountRow=32;
+                }else if(linked<9 && space<9*32)accountRow=(space-linked*32)/(9-linked);
+                else accountRow=Math.Min(48,space/9);
+            }else visibleAccounts=Math.Max(1,Math.Min(9,(room-minimum)/accountRow));
+            for(int i=2;i<=10;i++){
+                heights[i]=web[i]?Math.Max(32,accountRow):accountRow;
+                if(i<=visibleAccounts+1)extras+=heights[i];
+            }
+            primaryHeight=Math.Max(minimum,Math.Min(114,room-extras));
+            ownScroll.Visible=visibleAccounts<9;
+            ownScroll.Maximum=8;ownScroll.LargeChange=visibleAccounts;ownScroll.SmallChange=1;
+            ownScroll.Value=Math.Min(ownScroll.Value,9-visibleAccounts);
+            if(oldCount!=visibleAccounts && focusName=="")RevealAccount(accountFocus);
+            ownScroll.SetBounds(D(width-18),D(ExtraTop),D(18),D(extras));
+            int fixedHeight=ExtraTop+extras+3;
             int members=solo?0:Math.Min(shown.Count,Math.Max(1,(budget-fixedHeight)/41));
             row=members==0?44:Math.Max(41,Math.Min(49,(budget-fixedHeight)/members));
             slots=members+1;extra=fixedHeight-head-row;
             bool overflow=shown.Count>members;
-            rosterWidth=width-(overflow?18:0);
+            rosterWidth=width-(overflow || visibleAccounts<9?18:0);
             scroll.Visible=overflow;scroll.LargeChange=Math.Max(1,members);scroll.SmallChange=1;
             scroll.Maximum=Math.Max(0,shown.Count-1);
             scroll.Value=Math.Min(scroll.Value,Math.Max(0,shown.Count-members));
@@ -122,7 +167,13 @@ namespace UsageSessions
                 else for(int i=0;i<ColumnsPerPage;i++)if(x>=Step(i) && x<ColumnEnd(i)){ai=LabelFor(i);break;}
                 if(ai=="" || !OwnColumn(ai))return 0;
             }
-            return y<head+primaryHeight?1:2+(y-head-primaryHeight-duetHeight)/accountRow;
+            if(y<head+primaryHeight)return 1;
+            int bottom=ExtraTop;
+            for(int i=FirstExtra;i<FirstExtra+visibleAccounts;i++){
+                bottom+=heights[i];
+                if(y<bottom)return i;
+            }
+            return 0;
         }
         bool AccountKeys(KeyEventArgs e){
             var columns=new List<string>(Sources);
@@ -149,6 +200,7 @@ namespace UsageSessions
             if(peer>0 && peer<=scroll.Value)scroll.Value=peer-1;
             if(peer>scroll.Value+slots-1)scroll.Value=peer-slots+1;
             accountFocus=peer>0?1:r;
+            if(peer<=0)RevealAccount(accountFocus);
             focusName=peer>0?shown[peer-1].Name:"";focusAI=columns[c];
             if(peer>0 && focusAI==DuetColumn)focusAI="Claude Code";
             Page=(focusAI==DuetColumn?owner:Sources.IndexOf(focusAI))/ColumnsPerPage;
@@ -246,6 +298,22 @@ namespace UsageSessions
             if(q.ResetUtc!=DateTime.MinValue && TextWidth(g,"Web "+stamp,small)<=w)stamp="Web "+stamp;
             TextAt(g,stamp,small,PreviousMuse(q)?amber:muted,x,top+16,w,16);
         }
+        void MuseExtra(Graphics g,Quota q,int x,int y,int w,int h){
+            bool prior=PreviousMuse(q);
+            string pct=Percent(q,Metric==1);
+            int amount=TextWidth(g,pct,skyline)+1;
+            bool stamp=h>=48;
+            int top=y+(h-(stamp?48:32))/2;
+            string prefix=prior && !stamp?"前回 ":"";
+            string label=prefix+TokenBalance(q);
+            if(TextWidth(g,label,small)+amount+3>w)label=prefix+q.MuseTokens;
+            if(String.IsNullOrWhiteSpace(label) || TextWidth(g,label,small)+amount+3>w)label=prefix==""?"週間":"前回";
+            TextAt(g,label,small,prefix!=""?amber:ink,x,top,w-amount-2,16);
+            TextAt(g,pct,skyline,StateTone(q,true),x+w-amount,top,amount,16,true);
+            ResetLine(g,q,x,top+16,w);
+            if(stamp)TextAt(g,(prior?"前回 ":"取得 ")+q.Utc.ToLocalTime().ToString("HH:mm",Activity.Iso),
+                small,prior?amber:muted,x,top+32,w,16);
+        }
         void CodexBand(Graphics g,Quota q,string label,int x,int y,int w,int h,string missing="未取得"){
             if(q==null){
                 TextAt(g,TextWidth(g,label,small)>w-39?MiniTag(label):label,small,muted,x,y,w-39,h);
@@ -295,13 +363,13 @@ namespace UsageSessions
             var src=Account(slot,ai);
             var c=main?Pick("",ai):null;
             bool hot=accountOver==slot && pointAI==ai;
-            if(!OwnColumn(ai) || MuseUnavailable(slot,ai)){
+            if(!OwnColumn(ai)){
                 TextAt(g,"—",small,muted,x+w/2-6,y,18,h);return;
             }
             if(!main && src==null){
-                string hint=hot?"＋ 追加":"＋";
+                string hint=ai=="Muse"?"＋ ログイン":hot?"＋ 追加":"＋";
                 int tw=TextWidth(g,hint,skyline);
-                TextAt(g,hint,skyline,hot?indigo:Color.FromArgb(191,199,219),x+(w-tw)/2,y,tw+2,h);
+                TextAt(g,hint,skyline,hot || ai=="Muse"?indigo:Color.FromArgb(191,199,219),x+(w-tw)/2,y,tw+2,h);
                 return;
             }
             var all=src!=null?src.Quotas:c==null?new List<Quota>():c.Quotas;
@@ -324,7 +392,7 @@ namespace UsageSessions
                 }
                 if(main && ai=="Muse" && !all.Any(q=>q.Fresh(now))){
                     if(h>=34)TextAt(g,"未取得",small,muted,pos,y+h/2-17,span,17);
-                    TextAt(g,"接続設定",skyline,indigo,pos,h>=34?y+h/2:y,span,h>=34?17:h);
+                    TextAt(g,MuseLinked?"連携を確認":"＋ ログイン",skyline,indigo,pos,h>=34?y+h/2:y,span,h>=34?17:h);
                     return;
                 }
                 string caption=all.Any(q=>q.Fresh(now))?"対象外":src==null?Feeds.Sources.Contains(ai)?"＋ ログイン":"未取得":src.Status=="確認中"?"確認中":
@@ -332,8 +400,9 @@ namespace UsageSessions
                 TextAt(g,caption,small,caption=="要確認"?amber:muted,pos,y,span,h);
                 return;
             }
-            if(main && ai=="Muse" && limits.Count==1 && limits[0].LocalMeter && h>=64){
-                MuseBand(g,limits[0],pos,y,span,h);
+            if(ai=="Muse" && limits.Count==1 && limits[0].LocalMeter && h>=32){
+                if(h>=64)MuseBand(g,limits[0],pos,y,span,h);
+                else MuseExtra(g,limits[0],pos,y,span,h);
                 return;
             }
             if(ai=="Codex" && CodexCell(g,limits,main,pos,y,span,h))return;
@@ -396,8 +465,9 @@ namespace UsageSessions
             }
             int y=head;
             int first=NextSlot();
-            for(int i=1;i<=10;i++){
-                int h=i==1?primaryHeight:accountRow;
+            for(int index=0;index<=visibleAccounts;index++){
+                int i=index==0?1:FirstExtra+index-1;
+                int h=i==1?primaryHeight:heights[i];
                 bool hot=accountOver==i,has=Occupied(i);
                 bool firstEmpty=!has && i==first && !accountError;
                 bool focus=Focused && focusName=="" && accountFocus==i;

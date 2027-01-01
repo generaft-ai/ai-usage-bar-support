@@ -74,6 +74,14 @@ namespace UsageSessions
             period.SelectedIndex=0;
             period.SelectedIndexChanged+=delegate{Rebuild();};
             Controls.Add(period);
+            Controls.Add(ownScroll);
+            ownScroll.ValueChanged+=delegate{
+                ForgetHover();
+                if(Matrix && focusName=="" && accountFocus>1){
+                    accountFocus=Math.Max(FirstExtra,Math.Min(FirstExtra+visibleAccounts-1,accountFocus));
+                    Describe();
+                }
+            };
             Controls.Add(scroll);scroll.ValueChanged+=delegate{ForgetHover();Invalidate();};
         }
         internal void SetPeople(List<MemberUsage> people,DateTime stamp,bool failed){
@@ -88,6 +96,7 @@ namespace UsageSessions
             SetPeople(new List<MemberUsage>(),DateTime.MinValue,false);period.SelectedIndex=0;
         }
         Snapshot last;
+        internal void InvalidateLocal(){last=null;}
         internal void SetLocal(Snapshot s,List<AccountData> accounts,Dictionary<string,string> status,string selected){
             LocalFilter=selected;
             if(last!=s){
@@ -153,7 +162,8 @@ namespace UsageSessions
             var now=DateTime.UtcNow;
             Sources.Clear();
             Sources.AddRange(Displayed(last));
-            if(!Masked)Sources.AddRange(Personal.Select(p=>p.Provider).Where(s=>!Sources.Contains(s)).Distinct().ToArray());
+            if(!Masked)Sources.AddRange(Personal.Where(p=>Metric<2 || p.Provider!="Muse" || p.Kind!="login")
+                .Select(p=>p.Provider).Where(s=>!Sources.Contains(s)).Distinct().ToArray());
             Sources.AddRange(People.SelectMany(p=>p.Cells).Select(x=>x.Provider).Where(v=>!String.IsNullOrEmpty(v) && !Sources.Contains(v)).Distinct().OrderBy(v=>v).ToArray());
             Page=Math.Max(0,Math.Min(Pages-1,Page));
             LowCount=People.Count(p=>IsLow(p,now));
@@ -169,6 +179,7 @@ namespace UsageSessions
             gap=width<1010?7:width<1190?9:11;
             memberWidth=Math.Max(114,Math.Min(175,width/(ColumnsPerPage+1)));
             if(Matrix)return MeasureAccounts(width,maxHeight,tight);
+            ownScroll.Visible=false;
             bool solo=shown.Count==0;
             head=tight?36:42;
             unit=tight?17:19;
@@ -261,9 +272,10 @@ namespace UsageSessions
                 if(Metric>=2)entries.Insert(0,more);else entries.Add(more);
             }
             if(full && p==null && ai=="Muse"){
-                entries.Add("初回は「AI をつなぐ」→「Muse 公式ログイン」でアカウントを確認し、「保存して再確認」を押します。");
+                entries.Add("各行の「＋ ログイン」から Muse 公式ログインを行います。最大10アカウントまで接続できます。");
+                entries.Add("メインの連携は 01 のマス、追加分は各行のマスから確認・変更できます。");
                 entries.Add("連携後は Muse を閉じても、本アプリの起動中は約4分ごとに確認します。日時はこの PC の現地時刻です。");
-                entries.Add("未連携の場合は Muse の「設定 → 一般」を開いてください。日付だけのときは時刻が不明です。");
+                entries.Add("メインのみ、未連携で自動取得を有効にすると Muse の「設定 → 一般」も読み取れます。日付のみなら時刻は不明です。");
             }
             else if(full)entries.Add(p==null?"数字をクリックでセッションを絞り込み　・　AI 名をクリックで全利用枠を確認":"クリックでメンバーの内訳");
             return prefix+String.Join(sep,entries);
@@ -615,7 +627,7 @@ namespace UsageSessions
             int account=AccountHit(e.Location,out ai);
             if(account>0){
                 if(accountOver==account && pointAI==ai)return;
-                ForgetHover();accountOver=account;pointAI=ai;Cursor=MuseUnavailable(account,ai)?Cursors.Default:Cursors.Hand;
+                ForgetHover();accountOver=account;pointAI=ai;Cursor=Cursors.Hand;
                 hover.SetToolTip(this,AccountHint(account,ai));return;
             }
             int r=Hit(e.Location,out ai,out heading);
@@ -644,7 +656,6 @@ namespace UsageSessions
             string ai;bool heading;
             int account=AccountHit(e.Location,out ai);
             if(account>0){
-                if(MuseUnavailable(account,ai))return;
                 Focus();focusName="";accountFocus=account;focusAI=ai;Describe();Invalidate();
                 if(account>1 || LoginCell(account,ai))OpenAccount(account,ai);
                 else if(ai=="")OpenCell();
@@ -693,7 +704,9 @@ namespace UsageSessions
             if(Changed!=null)Changed();Describe();Invalidate();
         }
         protected override void OnMouseWheel(MouseEventArgs e){
-            if(shown.Count>=slots && slots>1)scroll.Value=Math.Max(0,Math.Min(shown.Count-slots+1,scroll.Value-Math.Sign(e.Delta)));
+            if(Matrix && visibleAccounts<9 && e.Y<D(SelfBottom)){
+                ownScroll.Value=Math.Max(0,Math.Min(9-visibleAccounts,ownScroll.Value-Math.Sign(e.Delta)));
+            }else if(shown.Count>=slots && slots>1)scroll.Value=Math.Max(0,Math.Min(shown.Count-slots+1,scroll.Value-Math.Sign(e.Delta)));
             base.OnMouseWheel(e);
         }
         protected override void Dispose(bool disposing){

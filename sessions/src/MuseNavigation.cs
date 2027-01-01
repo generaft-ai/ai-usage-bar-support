@@ -9,9 +9,14 @@ namespace UsageSessions
             const visible=e=>e.getClientRects().length && !e.closest('[hidden],[aria-hidden=true],[inert],article,form[hidden],[role=log],[role=feed],[contenteditable=true]') &&
                 (!e.checkVisibility || e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
             if([...document.querySelectorAll('input[type=password],input[type=email],input[type=tel],input[autocomplete=username],input[autocomplete=one-time-code]')].some(visible))return 'login';
+            if([...document.querySelectorAll('h2,[role=heading]')].some(e=>visible(e) &&
+                /^(ログインまたはアカウントを作成|(?:log in|sign in) or (?:create (?:an )?account|sign up))$/i.test(e.innerText.trim())))return 'login';
             const dialogs=[...document.querySelectorAll('[role=dialog],dialog[open]')].filter(visible);
             if(dialogs.length){
                 const headings=[...dialogs[0].querySelectorAll('h2,[role=heading]')].filter(visible).map(e=>e.innerText.trim());
+                // The public landing screen can show a sign-in dialog before
+                // any input fields. Never interact with its sign-in controls.
+                if(headings.some(s=>/^(ログインまたはアカウントを作成|ログイン|(?:log in|sign in)(?: or (?:create (?:an )?account|sign up))?)$/i.test(s)))return 'login';
                 return dialogs.length===1 && headings.some(s=>/^(設定|Settings)$/i.test(s)) &&
                     headings.some(s=>/^(一般|General)$/i.test(s)) && headings.some(s=>/^(利用状況|Usage)$/i.test(s))?'usage':'dialog';
             }

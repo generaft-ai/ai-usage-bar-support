@@ -23,6 +23,7 @@ namespace UsageSessions
         ProfileRun run;
         bool closing,committed;
         internal PersonalEntry Result;
+        internal int MuseSlot;
         string Service{get{return ai.SelectedItem as string??"";}}
         int Slot{get{return number.SelectedIndex+1;}}
         internal ProfilePage(int slot,string source,List<string> sources,PersonalBook accounts)
@@ -79,6 +80,17 @@ namespace UsageSessions
             state.Text=!known?"この AI は「その他の方法」から追加できます。":Slot==1?
                 "01 の残量・使用率を切り替えます。作業・共有・料金の接続先は変わりません。Claude Code を変更したら Duet 列で再連携してください。":
                 "ブラウザーが開いたら、この行で使いたいアカウントを選びます。認証が完了するとホームに戻り、自動で更新します。";
+            if(Service=="Muse"){
+                bool linked=Slot==1?MuseLink.Registered:old!=null;
+                bool legacy=old!=null && old.Kind!="login";
+                caption.Text=name+(linked?"  の設定":"  を追加");
+                state.Text="選んだ番号専用の公式ログイン画面を開きます。週間の残量とリセット日時を確認できたら、自動で保存してホームに戻ります。";
+                note.Text="Muse のログインは番号ごとに分けて保存します。同じ契約を複数の行に登録しても、利用枠は増えません。";
+                login.Enabled=true;login.Text=linked?"接続の設定を開く":"ログインする";
+                more.Visible=legacy;remove.Visible=legacy;
+                alias.Enabled=rename.Visible;
+                return;
+            }
             if(old!=null){
                 var r=book.View(DateTime.UtcNow).FirstOrDefault(x=>x.Slot==Slot && x.Provider==Service);
                 if(r!=null)code.Text=r.Quotas.Count>0?"残り　"+String.Join("    ",r.Quotas.Select(x=>x.DisplayLabel+" "+x.Percent)):r.Status;
@@ -124,7 +136,13 @@ namespace UsageSessions
             }
         }
         void StartLogin(){
-            if(run!=null || closing || !Feeds.Sources.Contains(Service))return;
+            if(run!=null || closing)return;
+            if(Service=="Muse"){
+                MuseSlot=Slot;
+                DialogResult=DialogResult.OK;
+                return;
+            }
+            if(!Feeds.Sources.Contains(Service))return;
             var item=new PersonalEntry{Slot=Slot,Name=Slot==1?"":alias.Text.Trim(),Provider=Service};
             try{run=new ProfileRun(item,true);}
             catch{Warn("専用の保存先を作れません。Windows のローカルフォルダーを確認してください。");return;}
