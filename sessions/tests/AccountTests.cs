@@ -14,6 +14,22 @@ namespace UsageSessions
         {
             DateTime now=DateTime.UtcNow;
             string month=Activity.Period(DateTime.Now);
+            PlanCache.Observe("Sakana","Max",true);
+            var api=AccountData.Local("Sakana",month,new ReceiptCache());
+            Check(api.Plan=="Max" && api.Origin=="公式 API" && AccountData.Parse(api.Item()).FromApi);
+            PlanCache.Clear("Sakana");
+            PlanCache.Observe("Codex","Free");
+            var limits=new List<Quota>{new Quota{Provider="Codex",Utc=now,LocalPlan="Pro Max"}};
+            PlanCache.SetCodex(limits,false);
+            var current=AccountData.Local("Codex",month,new ReceiptCache());
+            Check(current.Plan=="Pro Max" && current.Origin=="公式 CLI" && AccountData.Parse(current.Item()).FromCli);
+            PlanCache.SetCodex(limits,true);
+            Check(AccountData.Local("Codex",month,new ReceiptCache()).Plan=="");
+            PlanCache.SetCodex(new List<Quota>(),false);
+            PlanCache.ReplaceKimi("Ultra",null);
+            Check(AccountData.Local("Kimi",month,new ReceiptCache()).Plan=="Ultra");
+            PlanCache.ReplaceKimi("",null);
+            Check(AccountData.Local("Kimi",month,new ReceiptCache()).Plan=="");
             string day=DateTime.Now.ToString("yyyy-MM-dd",Activity.Iso);
             string raw=now.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'",Activity.Iso)+"\n"+day+"|Kimi|USD|20.55|Membership Plan\n"+
                 day+"|Kimi|USD|1.45|Membership Plan\n"+day+"|Kimi|JPY|320|Membership Plan";

@@ -86,6 +86,10 @@ namespace UsageSessions
             if(slot==1 && !LoginCell(slot,ai))return ai==""?"01  メインの全利用枠とリセット時刻を確認":Caption("",ai,true);
             var r=Account(slot,ai);
             string prefix="自分 "+slot.ToString("00")+"  /  "+RowTitle(slot)+(ai==""?"":"  /  "+ai);
+            if(r!=null){
+                string plan=MeterPlan(r.Quotas.Where(q=>q.Provider==ai),DateTime.UtcNow);
+                if(plan!="")prefix+="\nプラン "+plan;
+            }
             if(ai=="Muse"){
                 if(r==null)return prefix+"\n＋ ログインで、この行専用の Muse アカウントをつなぎます。";
                 var q=r.Quotas.FirstOrDefault(v=>v.LocalMeter && v.Fresh(DateTime.UtcNow));

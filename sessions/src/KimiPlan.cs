@@ -10,8 +10,15 @@ namespace UsageSessions
     internal static class KimiPlan
     {
         static readonly string[] Tiers={
-            "Go","Plus","Pro","Max","Ultra","Andante","Moderato","Allegretto","Allegro","Free","Enterprise"
+            "Go","Plus","Pro","Max","Ultra","Andante","Moderato","Allegretto","Allegro","Free","Enterprise",
+            "Adagio","Vivace","Presto","Premium","Standard","Team","Business"
         };
+        internal static string Tier(string value)
+        {
+            if(String.IsNullOrEmpty(value))return "";
+            if(value.StartsWith("Kimi ",StringComparison.OrdinalIgnoreCase))value=value.Substring(5);
+            return Tiers.FirstOrDefault(t=>String.Equals(t,value,StringComparison.OrdinalIgnoreCase))??"";
+        }
         static string[] Lines(string text)
         {
             if (String.IsNullOrEmpty(text) || text.Length>16384) return new string[0];
@@ -31,10 +38,8 @@ namespace UsageSessions
                 if (!Regex.IsMatch(rows[i-1],zh?@"\A工作空间[ \t]{2,}\S":@"\AWorkspace[ \t]{2,}\S") ||
                     !Regex.IsMatch(rows[i+1],zh?@"\A权限[ \t]{2,}\S":@"\APermissions[ \t]{2,}\S") ||
                     !Regex.IsMatch(rows[i+2],zh?@"\A计划模式[ \t]{2,}\S":@"\APlan mode[ \t]{2,}\S")) return "";
-                string value=m.Groups[2].Value;
-                if (value.StartsWith("Kimi ",StringComparison.OrdinalIgnoreCase)) value=value.Substring(5);
-                result=Tiers.FirstOrDefault(t=>String.Equals(t,value,StringComparison.OrdinalIgnoreCase));
-                if (result==null) return "";
+                result=Tier(m.Groups[2].Value);
+                if (result=="") return "";
             }
             return result;
         }

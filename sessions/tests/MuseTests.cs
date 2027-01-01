@@ -23,6 +23,11 @@ namespace UsageSessions
             Check(ja.Remaining==76 && ja.MuseTokens=="3,200万","OCR spacing");
             var en=Muse.Parse(new[]{"Usage","Free plan","Weekly limit resets on Jan 2","72.5% used (3.2M tokens left)"},Now);
             Check(en!=null && en.MuseTokens=="3.2M" && en.Remaining==27.5 && en.MuseResetDate.Day==2,"EN weekly");
+            Check(jp.LocalPlan=="Maximum" && en.LocalPlan=="Free","OCR plan names");
+            var power=Muse.Parse(new[]{"利用状況","パワー プラン ０％使用済み（残り２９億トークン）","毎週1月5日にリセット"},Now);
+            Check(power.LocalPlan=="Power" && !Muse.Agree(jp,power),"inline plan and agreement across reads");
+            var ambiguous=Card("無料プラン 10%使用済み");
+            Check(ambiguous.Remaining==90 && ambiguous.LocalPlan=="","conflicting OCR labels");
             Check(Card("100%使用済み").Remaining==0,"empty");
             Check(Card("1%使用済み","1週間の上限は12月31日にリセットされます").MuseResetDate.Month==12,"same day");
             Check(Card("10%使用済み","1週間の上限は1月7日にリセットされます")!=null,"seven days");
