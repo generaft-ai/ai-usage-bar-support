@@ -43,7 +43,7 @@ namespace UsageSessions
         {
             internal readonly string Name;
             readonly object gate=new object();
-            bool enabled,busy,codexMismatch;
+            bool enabled,busy,codexMismatch,kimiRetry;
             int generation;
             DateTime next,started;
             int keyVersion;
@@ -85,7 +85,7 @@ namespace UsageSessions
             {
                 lock(gate)
                 {
-                    if(active!=enabled){enabled=active;codexMismatch=false;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
+                    if(active!=enabled){enabled=active;codexMismatch=kimiRetry=false;generation++;current.Clear();previous.Clear();if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);next=started=DateTime.MinValue;status="";}
                 }
             }
             // Display the verified sign-in reading immediately. Discard results
@@ -149,6 +149,13 @@ namespace UsageSessions
                             status=items.Count>0 && Name!="Sakana"?"自動取得済み  "+DateTime.Now.ToString("HH:mm")+"  ・  "+items.Count+" 枠":msg;
                             next=DateTime.UtcNow.AddSeconds(Name=="Codex"?120:Name=="Sakana"?(SakanaLink.Registered?(items.Count>0?60:180):25):(msg==Allowance.Login || msg==Allowance.Trust)?60:
                                 (Name=="Claude Code" && items.Count==0)?120:600);
+                            if(Name=="Kimi"){
+                                bool missing=items.Count>0 && items.All(q=>String.IsNullOrEmpty(q.LocalPlan));
+                                if(missing)status+="  ・  プラン再確認待ち";
+                                // One early retry per normal interval, never a rapid loop.
+                                kimiRetry=!kimiRetry && (missing || msg==Kimi.ProfileChanged);
+                                if(kimiRetry)next=DateTime.UtcNow.AddMinutes(1);
+                            }
                         }
                         else if(Name!="Codex" && Name!="Muse")PlanCache.Clear(Name);
                     }

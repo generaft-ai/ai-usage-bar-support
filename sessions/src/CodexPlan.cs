@@ -19,10 +19,11 @@ namespace UsageSessions
         static readonly Regex Rollout=new Regex(@"\Arollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-"+
             Id+@"(?:[_-]"+Id+@")?\.jsonl\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
         // PlanType from the official CLI 0.180.0-alpha.5.1 schema (app-server generate-ts).
-        // Preserve opaque codes rather than inferring their benefits or corresponding prices.
+        // promax is labelled ChatGPT Pro 500 on the ChatGPT usage page.
+        // This is a subscription name only. Never infer a billed amount.
         static readonly Dictionary<string,string> Labels=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase)
         {
-            {"free","Free"},{"go","Go"},{"plus","Plus"},{"pro","Pro"},{"prolite","Pro Lite"},{"promax","Pro Max"},
+            {"free","Free"},{"go","Go"},{"plus","Plus"},{"pro","Pro"},{"prolite","Pro Lite"},{"promax","ChatGPT Pro 500"},
             {"team","Team"},{"business","Business"},{"business_premium","Business Premium"},{"enterprise","Enterprise"},{"edu","Edu"},
             {"edu_plus","Edu Plus"},{"edu_pro","Edu Pro"},
             {"self_serve_business_prolite","self_serve_business_prolite"},

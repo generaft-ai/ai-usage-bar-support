@@ -44,10 +44,12 @@ namespace UsageSessions
             Check(api.Plan=="Max" && api.Origin=="公式 API" && AccountData.Parse(api.Item()).FromApi);
             PlanCache.Clear("Sakana");
             PlanCache.Observe("Codex","Free");
-            var limits=new List<Quota>{new Quota{Provider="Codex",Utc=now,LocalPlan="Pro Max"}};
+            var limits=new List<Quota>{new Quota{Provider="Codex",Utc=now,LocalPlan=CodexPlan.Label("promax")}};
             PlanCache.SetCodex(limits,false);
             var current=AccountData.Local("Codex",month,new ReceiptCache());
-            Check(current.Plan=="Pro Max" && current.Origin=="公式 CLI" && AccountData.Parse(current.Item()).FromCli);
+            Check(current.Plan=="ChatGPT Pro 500" && current.Origin=="公式 CLI" && AccountData.Parse(current.Item()).FromCli);
+            Check(AccountData.Parse(current.Item()).Plan==current.Plan && UsageLine.SafePlans(current.Plan)==current.Plan);
+            Check(UsageLine.SafePlans("Pro Max")=="Pro Max" && TeamGrid.PlanBreak(current.Plan)==7);
             PlanCache.SetCodex(limits,true);
             Check(AccountData.Local("Codex",month,new ReceiptCache()).Plan=="");
             PlanCache.SetCodex(new List<Quota>(),false);

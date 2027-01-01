@@ -147,6 +147,12 @@ namespace UsageSessions
         internal static bool Low(MemberUsage p,DateTime now){
             return p.Cells.Any(c=>c.Quotas.Any(q=>Current(q,false,now) && q.Remaining<=15));
         }
+        internal static int PlanBreak(string name){
+            int best=name.LastIndexOf(' ');
+            for(int i=best-1;i>0;i--)
+                if(name[i]==' ' && Math.Abs(2*i+1-name.Length)<Math.Abs(2*best+1-name.Length))best=i;
+            return best;
+        }
         internal static bool Fits(string label,int kind){
             if(kind==0)return true;
             string v=label??"";
@@ -499,7 +505,7 @@ namespace UsageSessions
                 var font=TextWidth(g,text,number)<=span?number:TextWidth(g,text,strong)<=span?strong:small;
                 if(Metric==4 && text=="—")TextAt(g,"未取得",small,muted,start,head-3,span,ownHeight);
                 else if(Metric==4 && TextWidth(g,text,strong)>span && text.Contains(" ")){
-                    int split=text.LastIndexOf(' ');
+                    int split=PlanBreak(text);
                     string firstLine=text.Substring(0,split),secondLine=text.Substring(split+1);
                     TextAt(g,firstLine,TextWidth(g,firstLine,strong)<=span?strong:small,ink,start,head,span,21);
                     TextAt(g,secondLine,TextWidth(g,secondLine,strong)<=span?strong:small,ink,start,head+21,span,21);
@@ -582,7 +588,11 @@ namespace UsageSessions
                 var c=Pick(p.Name,ai);
                 if(Metric>=2){
                     string value=MetricValue(c);
-                    TextAt(g,value,TextWidth(g,value,skyline)<=span?skyline:small,value=="—"?muted:ink,x+pad,y+2,span,row-1);
+                    if(Metric==4 && value.Contains(" ") && TextWidth(g,value,small)>span){
+                        int split=PlanBreak(value);
+                        TextAt(g,value.Substring(0,split),small,ink,x+pad,y+1,span,row/2);
+                        TextAt(g,value.Substring(split+1),small,ink,x+pad,y+1+row/2,span,row/2);
+                    }else TextAt(g,value,TextWidth(g,value,skyline)<=span?skyline:small,value=="—"?muted:ink,x+pad,y+2,span,row-1);
                     continue;
                 }
                 if(GroupMember(g,c,x+pad,y,span,now))continue;

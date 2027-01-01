@@ -119,7 +119,7 @@ namespace UsageSessions
             var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
             Check(pair[0].ResetUtc==epoch.AddSeconds(4102358400L) && pair[1].ResetUtc==epoch.AddSeconds(4102444800L),"separate timestamps");
             var weekly=MainQuery("single");
-            Check(weekly.Single().LocalPlan=="Pro Max","fallback to Codex bucket only when both account plans absent");
+            Check(weekly.Single().LocalPlan=="ChatGPT Pro 500","fallback to Codex bucket only when both account plans absent");
             Check(weekly.Single().WeeklyOnly && weekly.Single().Label=="7日","single confirmed plan keeps historical key");
             Check(!MainQuery("plus").Single().WeeklyOnly && !MainQuery("expired").Single().WeeklyOnly,"do not infer from missing or expired window");
             var s=new Snapshot();var other=new Quota{Provider="Kimi",Label="7日"};

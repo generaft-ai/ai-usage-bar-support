@@ -31,7 +31,7 @@ namespace UsageSessions
         // AccountData.ValidPlan checks syntax on the wire. For export, allow only
         // labels used by the collectors and receipt-sync, never free-form text.
         static readonly HashSet<string> Labels=new HashSet<string>(StringComparer.OrdinalIgnoreCase){
-            "Free","Go","Plus","Pro","Pro Lite","Pro Max","Team","Business","Business Premium","Enterprise","Edu","Edu Plus","Edu Pro",
+            "Free","Go","Plus","Pro","Pro Lite","Pro Max","ChatGPT Pro 500","Team","Business","Business Premium","Enterprise","Edu","Edu Plus","Edu Pro",
             "self_serve_business_prolite","self_serve_business_usage_based","enterprise_cbp_automation",
             "enterprise_cbp_usage_based","ent26","hc_consumption","law","finserv","sci","sci_plus",
             "Max","Ultra","Premium","Super","Pro+","Teams","SuperGrok","SuperGrok Plus","SuperGrok Heavy",

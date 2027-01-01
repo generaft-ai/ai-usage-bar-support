@@ -32,6 +32,7 @@ namespace UsageSessions
             Expect("protocol unknown","",missing,Example("unknown",Now));
             Expect("invalid suffix","",missing,Example("pro extra",Now));
             Expect("closed protocol set","Pro Lite",Now,Example("prolite",Now));
+            Expect("usage screen name","ChatGPT Pro 500",Now,Example("promax",Now));
             Expect("distinct tiers","",missing,Example("pro",Now),Example("promax",Now.AddSeconds(-1)));
             Expect("opaque code","ent26",Now,Example("ent26",Now));
             Expect("conflicting values","",missing,sample,Example("pro",Now.AddHours(-1)));
