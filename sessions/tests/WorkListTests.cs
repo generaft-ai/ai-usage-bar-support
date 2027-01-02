@@ -1,0 +1,94 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Drawing;
+using System.Threading;
+using System.Reflection;
+using System.Windows.Forms;
+using System.Collections.Generic;
+
+namespace UsageSessions {
+    internal static class WorkListTests {
+        [STAThread] static int Main(){
+            try{Run();return 0;}
+            catch(Exception ex){Console.Error.WriteLine(ex.GetBaseException().Message);return 1;}
+        }
+        static void Run(){
+            string folder=Path.Combine(Path.GetTempPath(),"Sessions-work-"+Guid.NewGuid().ToString("N"));
+            const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
+            typeof(Feeds).GetField("Root",flags).SetValue(null,folder);
+            typeof(Feeds).GetField("Folder",flags).SetValue(null,Path.Combine(folder,"feeds"));
+            ProfileRun.Root=Path.Combine(folder,"Profiles");
+            if(Feeds.Root!=folder || Directory.Exists(folder))throw new Exception("test isolation");
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using(var ev=new EventWaitHandle(false,EventResetMode.AutoReset))
+            using(var w=new Window(ev,true))w.TestWorkList();
+        }
+    }
+    internal sealed partial class Window {
+        static void WorkCheck(bool pass,string message){
+            if(!pass)throw new InvalidOperationException(message);
+        }
+        static void TestClick(Button b){
+            typeof(Button).GetMethod("OnClick",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(b,new object[]{EventArgs.Empty});
+        }
+        internal void TestWorkList(){
+            var handles=new[]{Handle,home.Handle,grid.Handle};
+            var dataSet=new Snapshot{Loaded=DateTime.Now};
+            var now=DateTime.UtcNow;
+            var order=new[]{"作業中","要確認","待機","完了"};
+            foreach(string ai in Feeds.QuotaSources)foreach(string label in order){
+                var r=new Row{Provider=ai,Id=label,State=label,Title=ai+" "+label,Detail="見本",Model="demo",Utc=now};
+                if(ai=="Muse")dataSet.DesktopSignals.Add(r);
+                else dataSet.Rows.Add(r);
+            }
+            for(int n=0;n<500;n++)dataSet.Rows.Add(new Row{Provider="Codex",Id="run-"+n,State="作業中",
+                Title="見本",Detail="見本",Model="demo",Utc=now.AddSeconds(-n)});
+            dataSet.PrepareList();
+            ClientSize=new Size(1250,900);
+            Present(dataSet);
+            WorkCheck(view.Count==528 && view.Take(7).Select(x=>x.Provider).Distinct().Count()==7,"all providers in reach");
+            WorkCheck(!dataSet.Providers.Contains("Muse") && !Feeds.Sources.Contains("Muse") &&
+                !Activity.Latest(dataSet,now).Any(x=>x.Provider=="Muse"),"local indicators do not add conversations");
+            WorkCheck(!ShareTask.Eligible(dataSet,dataSet.DesktopSignals[0]),"no Muse task export");
+            foreach(string ai in Feeds.QuotaSources.Skip(1)){
+                TestClick(workFilters.Single(b=>(string)b.Tag==ai));
+                WorkCheck(SelectedProvider==ai && view.Count==4 && view.All(x=>x.WorkProvider==ai),"provider "+ai);
+                foreach(string label in order){
+                    var b=tabs[Array.IndexOf(states,label)];
+                    TestClick(b);
+                    WorkCheck(b.Text==label+" 1" && view.Count==1 && view[0].State==label && view[0].Provider==ai,"tab "+ai+" "+label);
+                }
+                TestClick(tabs[0]);
+                WorkCheck(view.Count==4 && SelectedProvider==ai,"all statuses for one AI");
+                TestClick(workFilters[0]);
+                WorkCheck(view.Count==528 && SelectedProvider=="","clear AI only");
+            }
+            TestClick(tabs[4]);TestClick(workFilters.Last());
+            WorkCheck(view.Single().Provider=="Muse" && view.Single().State=="完了","status then AI");
+            query.Text="not found";Filter();
+            WorkCheck(view.Count==0 && stateCounts.Count==0 && aiCounts.Count==0,"counts follow search");
+            ResetFilters();
+            var realShape=new Snapshot{Loaded=DateTime.Now};
+            var fugu=new Row{Provider="Claude Code",Id="sample",Model="fugu-max",Title="見本",State="作業中",Utc=now};
+            var other=new Row{Provider="Codex",Id="manual:task",Model="fugu",Title="見本",State="完了",Utc=now};
+            realShape.Rows.AddRange(new[]{fugu,other});
+            realShape.DesktopSignals.Add(new Row{Provider="Grok",Id="grokbot:1",State="不明",Title="見本",Utc=now});
+            realShape.PrepareList();Present(realShape);FilterWorkProvider("Sakana");
+            WorkCheck(view.Count==1 && view[0]==fugu && Cell(fugu,0)=="Sakana" && fugu.Provider=="Claude Code" &&
+                fugu.Key=="Claude Code\nsample" && other.WorkProvider=="Codex","Fugu display only");
+            WorkCheck(!Activity.Latest(realShape,now).Any(x=>x.Provider=="Grok"),"Grok Bot excluded from exports");
+            Present(new Snapshot{Loaded=DateTime.Now});
+            WorkCheck(view.Count==0 && empty.Text.Contains("Sakana"),"empty state without a fake task");
+            ResetFilters();Present(dataSet);
+            foreach(var size in new[]{new Size(930,620),new Size(1100,780),new Size(1250,1100)}){
+                ClientSize=size;LayoutUi();
+                WorkCheck(grid.Bottom<=detail.Top && grid.Height>grid.ColumnHeadersHeight,"spacing");
+                WorkCheck(workFilters.Last().Right<=grid.Right && workFilters.Last().Bottom<grid.Top,"filter layout");
+            }
+            WorkCheck(!Visible && !tray.Visible && !periodic.Enabled,"no live polling");
+            Console.WriteLine("Work list: all seven AIs, status filters, privacy, Fugu routing and layout passed.");
+        }
+    }
+}

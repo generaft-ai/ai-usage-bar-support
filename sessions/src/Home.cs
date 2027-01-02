@@ -12,10 +12,12 @@ namespace UsageSessions {
     readonly string[] navTitles={"AI に頼む","ホーム","会話を探す","届いた回答","作ったファイル","残り時間","料金とプラン","メンバー","共有した記録","AI をつなぐ","AI を追加・編集","通知と表示","使い方を探す","感想を送る"};
     readonly string[] navIcons={"plus","home","search","receipt","files","meter","money","team","history","link","edit","bell","help","chat"};
     readonly List<Button> tabs=new List<Button>();
+    readonly List<Button> workFilters=new List<Button>();
+    readonly Dictionary<string,int> stateCounts=new Dictionary<string,int>(),aiCounts=new Dictionary<string,int>();
     readonly string[] states={"","作業中","要確認","待機","完了"};
     readonly Font sectionFace=new Font("Yu Gothic UI",12,FontStyle.Bold),navFace=new Font("Yu Gothic UI",10.3f,FontStyle.Bold),
         brandFace=new Font("Segoe UI",14.2f,FontStyle.Bold),capFace=new Font("Yu Gothic UI",9,FontStyle.Bold);
-    Button more,refine,detail,quickHelp,usageReport;
+    Button more,refine,detail,quickHelp,usageReport,sakanaFolder,sakanaForget;
     bool filterShown;
     int side,separator1,separator2,listStart;
     string currentSection="home";
@@ -62,11 +64,23 @@ namespace UsageSessions {
         foreach(var key in states){
             var value=key;
             var b=Extra(key==""?"すべて":key,"",()=>{
-                if(value==""){ResetFilters();return;}
+                if(value==""){state.SelectedIndex=0;return;}
                 int i=state.Items.IndexOf(value);state.SelectedIndex=state.SelectedIndex==i?0:i;
             });
-            b.AccessibleName=value==""?"すべての作業を表示":value+"の作業だけ表示";tabs.Add(b);
+            b.AccessibleName=value==""?"すべての状態を表示":value+"の作業だけ表示";tabs.Add(b);
         }
+        foreach(string key in new[]{""}.Concat(Feeds.QuotaSources)){
+            string ai=key;
+            var b=Extra(ai==""?"全AI":ai,"",()=>FilterWorkProvider(ai));
+            b.Tag=ai;b.AccessibleName=ai==""?"すべての AI の作業":ai+" の作業";
+            workFilters.Add(b);
+        }
+        tips.SetToolTip(toolbarTitle,"各 AI から優先度の高い作業を 1 件ずつ先頭に表示します。列名を押すと全件を並べ替えられます。");
+        sakanaFolder=Extra("履歴フォルダーを選ぶ","",()=>SakanaFolder(false));
+        sakanaForget=Extra("解除","",()=>SakanaFolder(true));
+        sakanaFolder.Font=sakanaForget.Font=small;
+        tips.SetToolTip(sakanaFolder,"Sakana Code の作業フォルダーを 1 つ追加します。追加した記録はこの PC だけに表示します。");
+        tips.SetToolTip(sakanaForget,"追加した履歴フォルダーの参照をやめます。元のファイルは残ります。");
         foreach(var c in new[]{provider,scope,state,mode}){
             c.FlatStyle=FlatStyle.Flat;c.BackColor=Color.White;c.ForeColor=ink;
         }
@@ -135,17 +149,74 @@ namespace UsageSessions {
         var r=view[grid.CurrentCell.RowIndex];
         Inside.Say(this,Details(r),"作業の詳細");
     }
+    void SakanaFolder(bool remove){
+        if(mask.Checked || InPage || SelectedProvider!="Sakana")return;
+        try{
+            string path="";
+            if(remove){
+                if(Inside.Say(this,"追加したフォルダーの表示を解除しますか？ 元の作業履歴は残ります。","Sakana Code",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            }else using(var picker=new FolderBrowserDialog{Description="Sakana Code で使ったプロジェクト、またはその中の .sakana フォルダーを選びます。",ShowNewFolderButton=false}){
+                if(Inside.Show(picker,this)!=DialogResult.OK || String.IsNullOrEmpty(picker.SelectedPath))return;
+                path=picker.SelectedPath;
+            }
+            SakanaSessions.SetExtraFolder(path);
+            ResetFilters();FilterWorkProvider("Sakana");Scan();
+        }catch(Exception){
+            Inside.Say(this,"この PC で .sakana フォルダー内に sessions があるプロジェクトを選んでください。ネットワークやリンク先は対象外です。","履歴フォルダーを確認してください");
+        }
+    }
+    void FilterWorkProvider(string ai){
+        int index=provider.Items.IndexOf(ai);
+        provider.SelectedIndex=index<0 || SelectedProvider==ai?0:index;
+    }
+    static void Tally(Dictionary<string,int> counts,string key){
+        int n;counts.TryGetValue(key,out n);counts[key]=n+1;
+    }
+    // Count each choice under the other active filters. This also keeps
+    // search, child-task visibility and time ranges consistent with the grid.
+    List<Row> SelectWork(IEnumerable<Row> source,string ai,string status){
+        stateCounts.Clear();aiCounts.Clear();
+        var result=new List<Row>();
+        foreach(var r in source){
+            string workAI=r.WorkProvider;
+            bool providerOk=ai=="" || workAI==ai, stateOk=status=="" || r.State==status;
+            if(providerOk){
+                Tally(stateCounts,"");
+                if(!String.IsNullOrEmpty(r.State))Tally(stateCounts,r.State);
+            }
+            if(stateOk){
+                Tally(aiCounts,"");
+                if(!String.IsNullOrEmpty(workAI))Tally(aiCounts,workAI);
+            }
+            if(providerOk && stateOk)result.Add(r);
+        }
+        return result;
+    }
     void RefreshTabs(){
         if(tabs.Count==0)return;
         for(int i=0;i<tabs.Count;i++){
             var b=tabs[i];string key=states[i];bool chosen=state.SelectedIndex==0?i==0:key==state.Text;
-            int count=i==0?data.Rows.Count:data.Rows.Count(x=>x.State==key);
+            int count;stateCounts.TryGetValue(key,out count);
             string label=(i==0?"すべて":key)+" "+count.ToString("N0");
             if(b.Text!=label)b.Text=label;
             b.AccessibleDescription=chosen?"選択中":"選択して一覧を絞り込みます";
             b.BackColor=chosen?PaintKit.Soft:pale;
             b.ForeColor=chosen?teal:muted;
             b.FlatAppearance.BorderSize=0;
+        }
+        foreach(var b in workFilters){
+            var ai=(string)b.Tag;bool selected=SelectedProvider==ai;
+            int count;aiCounts.TryGetValue(ai,out count);
+            string label=(ai==""?"全AI":ai)+"  "+(loading?"…":count.ToString("N0"));
+            if(b.Text!=label)b.Text=label;
+            b.AccessibleDescription=(selected?"選択中  ":"")+label+" 件";
+            b.BackColor=selected?teal:Color.White;
+            b.ForeColor=selected?Color.White:count==0?muted:ink;
+            b.FlatAppearance.BorderColor=selected?teal:line;
+            string tip=ai==""?"AI の絞り込みを解除":ai=="Muse"?"Muse デスクトップの直近の作業を 1 行で表示":
+                ai=="Sakana"?"Sakana Code、Claude Code・Codex 経由の Fugu、このアプリで実行した依頼":
+                ai=="Grok"?"Grok Build の会話と Grok Bot の PC 操作":ai+" だけを表示";
+            if(tips.GetToolTip(b)!=tip)tips.SetToolTip(b,tip);
         }
         int filters=(scope.SelectedIndex>0?1:0)+(provider.SelectedIndex>0?1:0)+(mode.SelectedIndex>0?1:0)+
             (children.Checked?0:1)+(state.SelectedIndex>0&&!states.Contains(state.Text)?1:0);
@@ -155,9 +226,18 @@ namespace UsageSessions {
         string suffix=SelectedProvider==""?"":SelectedProvider+"  ・  ";
         summary.Text=loading?"読み込み中…":suffix+view.Count.ToString("N0")+" 件を表示";
         summary.Font=small;summary.ForeColor=muted;summary.AutoEllipsis=true;
+        bool sakana=!mask.Checked && SelectedProvider=="Sakana";
+        summary.Visible=!sakana;
+        sakanaFolder.Visible=sakana;
+        sakanaForget.Visible=sakana && SakanaSessions.HasExtraFolder;
         if(!loading){
-            empty.Text=data.Rows.Count==0?"まだ作業はありません。「AI をつなぐ」で準備するか、「AI に頼む」で最初の依頼を作れます。":
-                "この条件に合う作業がありません。「すべて」を押すと一覧に戻れます。";
+            string selectedAI=SelectedProvider;
+            bool noHistory=selectedAI!="" && view.Count==0 && !data.WorkRows.Any(r=>r.WorkProvider==selectedAI);
+            empty.Text=noHistory && SelectedProvider=="Sakana"?
+                "この PC に Sakana の作業記録が見つかりません。\n"+(mask.Checked?"Sakana Code や Fugu の作業を検出すると表示します。":"下の「履歴フォルダーを選ぶ」で Sakana Code のプロジェクトを追加できます。"):
+                noHistory && SelectedProvider=="Muse"?"この PC に Muse の作業記録がまだありません。デスクトップでの応答や操作待ちを確認すると表示します。":
+                !data.WorkRows.Any()?"まだ作業はありません。「AI をつなぐ」で準備するか、「AI に頼む」で最初の依頼を作れます。":
+                "この条件に合う作業がありません。「ホーム」を押すと絞り込みをすべて解除できます。";
         }
     }
     void UpdateNavigation(){
@@ -271,6 +351,14 @@ namespace UsageSessions {
         Place(refine,w-left-refineW,y,refineW,row);
         Place(query,w-left-refineW-gap-qwidth+30,y+(row-19)/2,qwidth-41,23);
         y+=row+(shortView?7:11);
+        int filterSpace=filterShown?(shortView?35:41):0;
+        int bottom=h-(shortView?69:82);
+        bool showAI=bottom-y-filterSpace>=125;
+        foreach(var b in workFilters)b.Visible=showAI;
+        if(showAI){
+            PlaceButtons(workFilters.ToArray(),new[]{95,103,136,82,80,132,93,82},left,w-left,y,shortView?26:29,narrow?3:6,narrow?capFace:bold);
+            y+=shortView?32:37;
+        }
         var selectors=new[]{provider,scope,state,mode};
         foreach(var c in selectors)c.Visible=filterShown;
         clear.Visible=children.Visible=filterShown;
@@ -287,7 +375,6 @@ namespace UsageSessions {
             clear.Text="リセット";clear.Font=narrow?small:Font;
             y+=shortView?35:41;
         }
-        int bottom=h-(shortView?69:82);
         int space=Math.Max(70,bottom-y-(shortView?7:12));
         grid.ColumnHeadersHeight=D(shortView?29:34);
         grid.DefaultCellStyle.Font=narrow?small:Font;grid.ColumnHeadersDefaultCellStyle.Font=capFace;
@@ -304,8 +391,9 @@ namespace UsageSessions {
         int block=Math.Min(680,width-(narrow?104:158));
         Place(selectedCount,left,bottom,width-block-2,bar);
         PlaceButtons(ops,new[]{112,104,126,132,163},w-left-block,w-left,bottom,bar,gap,narrow?capFace:bold);
-        summary.Visible=true;
         int footer=bottom+bar+2;
+        Place(sakanaFolder,left,footer,172,h-footer-2);
+        Place(sakanaForget,left+176,footer,62,h-footer-2);
         note.TextAlign=ContentAlignment.MiddleRight;
         Place(summary,left,footer,239,h-footer-1);Place(note,left+246,footer,width-247,h-footer-1);
         home.Invalidate();

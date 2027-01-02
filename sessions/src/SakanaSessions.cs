@@ -35,10 +35,11 @@ namespace UsageSessions
         static readonly StringComparer IgnoreCase=StringComparer.OrdinalIgnoreCase;
         static readonly object Gate=new object();
         static Dictionary<string,Observation> cache=new Dictionary<string,Observation>(IgnoreCase);
+        static Dictionary<string,Observation> extraCache=new Dictionary<string,Observation>(IgnoreCase);
         sealed class Observation
         {
-            public DateTime Stamp, Utc;
-            public long Size;
+            public DateTime Stamp, Utc, EventStamp;
+            public long Size, EventSize;
             public string State, Detail;
         }
         internal static List<Row> Scan()
@@ -47,6 +48,61 @@ namespace UsageSessions
             if (String.IsNullOrWhiteSpace(home))
                 home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".sakana");
             return ScanAt(home,DateTime.UtcNow);
+        }
+
+        // Opt-in, PC-only source. Store the canonical sessions directory,
+        // never its rows or any session content. Never follow a project index
+        // outside the chosen directory or fold these rows into automatic sharing.
+        const string FolderTag="Sakana.Sessions.v1\n";
+        static string Setting(string folder){return Path.Combine(folder,"sakana-sessions-folder.bin");}
+        internal static bool HasExtraFolder {
+            get {return Regular(new FileInfo(Setting(Feeds.Root)));}
+        }
+        static string ExtraDirectory(string path)
+        {
+            string local=LocalDirectory(path);
+            if(local==null)return null;
+            var d=new DirectoryInfo(local);
+            if(IgnoreCase.Equals(d.Name,"sessions") && d.Parent!=null && IgnoreCase.Equals(d.Parent.Name,".sakana"))
+                return d.FullName;
+            string folder=IgnoreCase.Equals(d.Name,".sakana")?d.FullName:Path.Combine(d.FullName,".sakana");
+            return LocalDirectory(Path.Combine(folder,"sessions"));
+        }
+        internal static void SetExtraFolder(string path){SetExtraFolderIn(Feeds.Root,path);}
+        internal static void SetExtraFolderIn(string settings,string path)
+        {
+            string target=Setting(settings);
+            if(path==""){
+                if(File.Exists(target)){
+                    if(LocalDirectory(settings)==null || !Regular(new FileInfo(target)))throw new IOException();
+                    File.Delete(target);
+                }
+                return;
+            }
+            string dir=ExtraDirectory(path);
+            if(dir==null)throw new ArgumentException("この PC の .sakana\\sessions がある作業フォルダーを選んでください。");
+            Desk.Write(target,Desk.Seal(FolderTag+dir));
+        }
+        internal static List<Row> ScanExtra(){return ScanExtraIn(Feeds.Root,DateTime.UtcNow);}
+        internal static List<Row> ScanExtraIn(string settings,DateTime now)
+        {
+            lock(Gate){
+                var rows=new Dictionary<string,Row>(IgnoreCase);
+                var next=new Dictionary<string,Observation>(IgnoreCase);
+                try{
+                    var setting=new FileInfo(Setting(settings));
+                    if(!Regular(setting) || setting.Length>16384)return new List<Row>();
+                    string saved=Desk.Unseal(Sharing.ReadBytes(setting.FullName));
+                    if(!saved.StartsWith(FolderTag,StringComparison.Ordinal))return new List<Row>();
+                    string path=saved.Substring(FolderTag.Length);
+                    string dir=ExtraDirectory(path);
+                    if(dir==null || !IgnoreCase.Equals(path,dir))return new List<Row>();
+                    ReadFolder(dir,now,rows,extraCache,next);
+                }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+                 catch(FormatException){}catch(System.Security.Cryptography.CryptographicException){}
+                finally{extraCache=next;}
+                return rows.Values.OrderByDescending(r=>r.Utc).ToList();
+            }
         }
 
         // Reject UNC paths, mapped drives, alternate streams and reparse points,
@@ -143,7 +199,7 @@ namespace UsageSessions
 
         // Read only the bounded tail. Ignore contents, tool arguments, errors,
         // queued inputs, titles and context counts (not account allowances).
-        static Observation Tail(FileInfo f,DateTime now)
+        static IEnumerable<Map> TailRecords(FileInfo f)
         {
             const int MaxBytes=131072;
             byte[] buf;
@@ -162,12 +218,12 @@ namespace UsageSessions
                 if (size>MaxBytes)
                 {
                     first=Array.IndexOf(buf,(byte)10,0,count)+1;
-                    if (first==0) return null;
+                    if (first==0) yield break;
                 }
             }
             string[] lines=Encoding.UTF8.GetString(buf,first,count-first).Split('\n');
             var json=new JavaScriptSerializer {MaxJsonLength=MaxBytes,RecursionLimit=32};
-            for (int i=lines.Length-1;i>=0;i--)
+            for (int i=lines.Length-1;i>=0 && i>=lines.Length-512;i--)
             {
                 if (String.IsNullOrWhiteSpace(lines[i])) continue;
                 Map record;
@@ -176,8 +232,14 @@ namespace UsageSessions
                 catch (InvalidOperationException) { continue; }
                 catch (FormatException) { continue; }
                 catch (OverflowException) { continue; }
+                if(record!=null)yield return record;
+            }
+        }
+        static Observation Tail(FileInfo f,DateTime now)
+        {
+            foreach(var record in TailRecords(f)){
                 object type,ts,role,calls;
-                if (record==null || !record.TryGetValue("type",out type) ||
+                if (!record.TryGetValue("type",out type) ||
                     !record.TryGetValue("ts",out ts) || !(ts is long || ts is int)) continue;
                 DateTime time=Stamp(Convert.ToInt64(ts));
                 if (time==DateTime.MinValue || time>now.AddMinutes(2)) continue;
@@ -185,7 +247,7 @@ namespace UsageSessions
                 switch (type as string)
                 {
                     case "turn_failed":
-                        signal.State="中断"; signal.Detail="直近のターンでエラー"; return signal;
+                        signal.State="要確認"; signal.Detail="直近のターンでエラー"; return signal;
                     case "token_usage":
                         signal.State="待機"; signal.Detail="ターン末尾の使用記録。成否は未確認"; return signal;
                     case "message":
@@ -202,15 +264,50 @@ namespace UsageSessions
             }
             return null;
         }
+        // SakanaAI/SakanaCode cli/src/headless/event_log.rs and core/src/protocol.rs.
+        // Native events have no timestamp. Only pair a current sibling with
+        // its own transcript, using the log's last write as the observation.
+        static void ReadEvents(FileInfo file,Observation obs)
+        {
+            try{
+                foreach(var e in TailRecords(file)){
+                    var msg=Feeds.Get(e,"msg") as Map;
+                    if(msg==null || String.IsNullOrEmpty(Feeds.Get(e,"id") as string) ||
+                        String.IsNullOrEmpty(Feeds.Get(e,"sender_id") as string))continue;
+                    switch(Feeds.Get(msg,"type") as string){
+                        case "turn_complete":obs.State="完了";break;
+                        case "turn_aborted":obs.State="中断";break;
+                        case "error":obs.State="要確認";break;
+                        case "turn_started":case "tool_call_begin":case "tool_call_end":
+                        case "agent_message_delta":case "reasoning_summary_delta":obs.State="作業中";break;
+                        case "user_message":case "token_usage":case "agent_message":return;
+                        default:continue;
+                    }
+                    obs.Utc=file.LastWriteTimeUtc;
+                    obs.Detail="Sakana Code の直近のターン ・ イベント記録の更新時刻";
+                    return;
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
         static void Observe(FileInfo file,string id,DateTime now,Dictionary<string,Row> rows,
-            Dictionary<string,Observation> next)
+            Dictionary<string,Observation> previous,Dictionary<string,Observation> next)
         {
             try
             {
                 if (!Valid(id) || !Regular(file) || next.ContainsKey(file.FullName)) return;
                 Observation obs;
-                if (!cache.TryGetValue(file.FullName,out obs) || obs.Size!=file.Length || obs.Stamp!=file.LastWriteTimeUtc)
+                var events=new FileInfo(Path.ChangeExtension(file.FullName,"events.jsonl"));
+                bool usable=Regular(events) && events.LastWriteTimeUtc>=file.LastWriteTimeUtc &&
+                    events.LastWriteTimeUtc<=now.AddMinutes(2);
+                var eventStamp=usable?events.LastWriteTimeUtc:DateTime.MinValue;
+                long eventSize=usable?events.Length:0;
+                if (!previous.TryGetValue(file.FullName,out obs) || obs.Size!=file.Length || obs.Stamp!=file.LastWriteTimeUtc ||
+                    obs.EventStamp!=eventStamp || obs.EventSize!=eventSize){
                     obs=Tail(file,now);
+                    if(obs==null)return;
+                    obs.EventStamp=eventStamp;obs.EventSize=eventSize;
+                    if(usable && eventStamp>=obs.Utc)ReadEvents(events,obs);
+                }
                 if (obs==null || obs.Utc>now.AddMinutes(2)) return;
                 next[file.FullName]=obs;
                 Row row;
@@ -225,6 +322,15 @@ namespace UsageSessions
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             catch (ArgumentException) { }
+        }
+
+        static void ReadFolder(string dir,DateTime now,Dictionary<string,Row> rows,
+            Dictionary<string,Observation> previous,Dictionary<string,Observation> next)
+        {
+            // No recursion. Side logs require the corresponding transcript.
+            foreach(FileInfo f in new DirectoryInfo(dir).EnumerateFiles("*.jsonl"))
+                if(f.Extension.Equals(".jsonl",StringComparison.OrdinalIgnoreCase))
+                    Observe(f,Path.GetFileNameWithoutExtension(f.Name),now,rows,previous,next);
         }
 
         internal static List<Row> ScanAt(string home,DateTime now)
@@ -248,20 +354,17 @@ namespace UsageSessions
                             dir=LocalDirectory(Path.Combine(entry.Value,".sakana","sessions"));
                             directories[entry.Value]=dir;
                         }
-                        if (dir!=null) Observe(new FileInfo(Path.Combine(dir,entry.Key+".jsonl")),entry.Key,now,rows,next);
+                        if (dir!=null) Observe(new FileInfo(Path.Combine(dir,entry.Key+".jsonl")),entry.Key,now,rows,cache,next);
                     }
                     catch (ArgumentException) { }
                     catch (IOException) { }
                 }
                 // Also supports sessions belonging directly to the home project.
-                // Do not recurse into the user's file tree or inspect .events.jsonl.
+                // Do not recurse or use .events.jsonl as a standalone session.
                 try
                 {
                     string dir=LocalDirectory(Path.Combine(home,"sessions"));
-                    if (dir!=null)
-                        foreach (FileInfo f in new DirectoryInfo(dir).EnumerateFiles("*.jsonl"))
-                            if (f.Extension.Equals(".jsonl",StringComparison.OrdinalIgnoreCase))
-                                Observe(f,Path.GetFileNameWithoutExtension(f.Name),now,rows,next);
+                    if (dir!=null)ReadFolder(dir,now,rows,cache,next);
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }

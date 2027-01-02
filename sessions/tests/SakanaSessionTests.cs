@@ -41,6 +41,10 @@ namespace UsageSessions
         {
             return Item("\"type\":\"message\",\"role\":\""+role+"\",\"content\":\"PRIVATE_TEXT\"",delta);
         }
+        static string Event(string type){
+            return "{\"id\":\"PRIVATE_ID\",\"sender_id\":\"PRIVATE_AGENT\",\"msg\":{\"type\":\""+type+
+                "\",\"message\":\"PRIVATE_ERROR\"}}\n";
+        }
         public static int Main()
         {
             try { Test(); return 0; }
@@ -86,7 +90,33 @@ namespace UsageSessions
                 a=SakanaSessions.ScanAt(home,now).Single();
                 Check(a.State=="待機" && !a.Detail.Contains("95"),"token counts are not account usage");
                 File.AppendAllText(work,Item("\"type\":\"turn_failed\",\"message\":\"PRIVATE_ERROR\""));
-                Check(SakanaSessions.ScanAt(home,now).Single().State=="中断","failure");
+                Check(SakanaSessions.ScanAt(home,now).Single().State=="要確認","failure");
+                string side=Path.ChangeExtension(work,"events.jsonl");
+                File.WriteAllText(work,Message("user"));
+                File.SetLastWriteTimeUtc(work,now);
+                File.WriteAllText(Path.Combine(logs,"orphan.events.jsonl"),Event("turn_complete"));
+                File.WriteAllText(side,Event("turn_complete"));
+                File.SetLastWriteTimeUtc(side,now.AddSeconds(-5));
+                Check(SakanaSessions.ScanAt(home,now).Single().State=="作業中","old side log and orphan ignored");
+                File.WriteAllText(work,Item("\"type\":\"token_usage\""));
+                File.SetLastWriteTimeUtc(work,now);
+                Check(SakanaSessions.ScanAt(home,now).Single().State=="待機","usage alone is not a success event");
+                int offset=0;
+                foreach(var pair in new[]{"turn_started 作業中","agent_message_delta 作業中","turn_complete 完了",
+                    "turn_aborted 中断","error 要確認","turn_started 作業中"}){
+                    var parts=pair.Split(' ');
+                    File.AppendAllText(side,Event(parts[0]));
+                    var seen=now.AddSeconds(++offset);
+                    File.SetLastWriteTimeUtc(side,seen);
+                    var item=SakanaSessions.ScanAt(home,now).Single();
+                    Check(item.State==parts[1] && item.Utc==seen && !(item.Title+item.Detail+item.Model).Contains("PRIVATE"),
+                        "native event "+parts[0]);
+                }
+                Check(SakanaSessions.ScanAt(home,now.AddMinutes(7)).Single().State=="不明","event activity expires");
+                File.WriteAllText(side,"{\"msg\":{\"type\":\"turn_complete\"}}\n");
+                File.SetLastWriteTimeUtc(side,now.AddSeconds(8));
+                Check(SakanaSessions.ScanAt(home,now).Single().State=="待機","unverified event shape");
+                File.Delete(side);
                 File.WriteAllText(Path.Combine(sub,id+".jsonl"),new string('x',150000)+"\n"+Message("user",100));
                 File.WriteAllText(Path.Combine(sub,"active.jsonl"),Message("tool",50));
                 File.WriteAllText(db,"not a database");
@@ -110,6 +140,37 @@ namespace UsageSessions
                 Check(rows.Single(x=>x.Id=="traversal").State=="不明","untrusted path ignored");
                 Check(rows.All(x=>!(x.Title+x.Model+x.Detail).Contains("PRIVATE")),"private contents never shown");
                 Check(before.SequenceEqual(File.ReadAllBytes(db)),"read-only index");
+                string settings=Path.Combine(root,"local-settings");
+                Func<Row[]> extra=()=>SakanaSessions.ScanExtraIn(settings,now).ToArray();
+                Check(extra().Length==0,"no optional source on first use");
+                foreach(string choice in new[]{project,Path.Combine(project,".sakana"),sub}){
+                    SakanaSessions.SetExtraFolderIn(settings,choice);
+                    var projectRows=extra();
+                    Check(projectRows.Length==4 && projectRows.Any(x=>x.Id=="unlisted") &&
+                        projectRows.All(x=>x.Provider=="Sakana" && !x.Title.Contains("PRIVATE")),"opt-in project only");
+                }
+                string setting=Directory.GetFiles(settings).Single();
+                Check(!Encoding.UTF8.GetString(File.ReadAllBytes(setting)).Contains("PRIVATE") &&
+                    Desk.Unseal(File.ReadAllBytes(setting)).EndsWith(sub,StringComparison.OrdinalIgnoreCase),"DPAPI path only");
+                SakanaSessions.SetExtraFolderIn(settings,home);
+                Check(extra().Length==1 && extra()[0].Id==id && extra()[0].Utc==now,"ignore unrelated projects in optional index");
+                foreach(string invalid in new[]{@"\\server\not-local",root+@"\..\not-a-folder",settings,
+                    Path.Combine(root,"missing"),Path.Combine(sub,"active.jsonl")}){
+                    bool rejected=false;
+                    try{SakanaSessions.SetExtraFolderIn(settings,invalid);}catch(ArgumentException){rejected=true;}
+                    Check(rejected && extra().Length==1,"invalid folder leaves previous selection intact");
+                }
+                var moved=Path.Combine(home,"moved");
+                Directory.Move(logs,moved);
+                Check(extra().Length==0,"missing directory");
+                Directory.Move(moved,logs);
+                Check(extra().Length==1,"directory returned");
+                File.WriteAllBytes(setting,Desk.Seal("unrelated\n"+logs));
+                Check(extra().Length==0,"unrelated sealed data");
+                File.WriteAllText(setting,"damaged");
+                Check(extra().Length==0,"corrupt setting");
+                SakanaSessions.SetExtraFolderIn(settings,"");
+                Check(!File.Exists(setting) && extra().Length==0 && File.Exists(work),"disconnect without deleting history");
                 Console.WriteLine("Sakana Code: "+checks+" fixture checks passed");
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root,true); }

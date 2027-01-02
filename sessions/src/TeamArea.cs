@@ -67,8 +67,7 @@ namespace UsageSessions
                 else MemberDialogFlow("settings",name,ai);
             };
             team.FilterLocal=ai=>{
-                int index=data.Providers.IndexOf(ai);
-                provider.SelectedIndex=index<0 || SelectedProvider==ai?0:index+1;
+                FilterWorkProvider(ai);
             };
             team.Masked=mask.Checked;
             team.Changed=TeamChanged;
@@ -250,7 +249,8 @@ namespace UsageSessions
             teamStamp.TextAlign=ContentAlignment.MiddleRight;teamStamp.Visible=edge-x>49 && (team.People.Count!=0 || team.Failed || team.Masked);Place(teamStamp,x,y,Math.Max(1,edge-x),bar);
             y+=bar+(compact?5:8);
             int maxHeight=compact?Math.Max(160,Math.Min(224,h-399)):Math.Min(420,Math.Max(240,h-445));
-            if(team.Matrix)maxHeight=Math.Max(255,Math.Min(550,h-(compact?213:273)-(filterShown?(compact?35:41):0)-(compact?72:112)));
+            // Leave space for the AI selectors and task rows even on a short screen.
+            if(team.Matrix)maxHeight=Math.Max(240,Math.Min(550,h-(compact?213:273)-(filterShown?(compact?35:41):0)-(compact?137:166)));
             int actual=team.MeasureHeight(width,maxHeight,compact);
             Place(team,left,y,width,actual);
             return y+actual+(compact?7:12);

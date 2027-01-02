@@ -66,7 +66,7 @@ namespace UsageSessions
             {
                 case "completed": case "done": case "finished": return "完了";
                 case "aborted": case "interrupted": case "cancelled": case "canceled": return "中断";
-                case "failed": case "blocked": case "error": case "waiting_for_input": return "要確認";
+                case "failed": case "blocked": case "error": case "waiting_for_input": case "waiting_for_approval": return "要確認";
                 case "idle": case "ready": return "待機";
                 case "working": case "pending": case "running": case "streaming": case "thinking":
                     if (when>=DateTime.UtcNow.AddMinutes(-5) && when<=DateTime.UtcNow.AddMinutes(2)) return "作業中";
@@ -118,9 +118,68 @@ namespace UsageSessions
             catch (Exception) { }
             return new string[0];
         }
+        // Kimi Code may retain the preceding turn's lastTurnReason while the
+        // next prompt is running. Inspect only recent main-agent event tails.
+        // Prompt text, model replies and tool parameters never enter the row.
+        static void RecentTurn(string dir,Row row,DateTime now,ref int budget)
+        {
+            if(budget<=0)return;
+            try{
+                string main=Path.Combine(dir,"agents","main");
+                if(!KimiProfile.SafeFolder(main))return;
+                var f=new FileInfo(Path.Combine(main,"wire.jsonl"));
+                if(!Regular(f) || (f.Attributes&FileAttributes.Offline)!=0 || f.LastWriteTimeUtc<now.AddMinutes(-5))return;
+                budget--;
+                const int Max=65536;
+                byte[] b;
+                int start=0,used=0;
+                using(var fs=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                    long size=fs.Length;
+                    b=new byte[(int)Math.Min(size,Max)];
+                    fs.Position=size-b.Length;
+                    while(used<b.Length){
+                        int n=fs.Read(b,used,b.Length-used);
+                        if(n==0)return;
+                        used+=n;
+                    }
+                    if(size>Max){
+                        start=Array.IndexOf(b,(byte)10)+1;
+                        if(start==0)return;
+                    }
+                }
+                var lines=new UTF8Encoding(false,true).GetString(b,start,used-start).Split('\n');
+                for(int i=lines.Length-1;i>=0 && i>=lines.Length-80;i--){
+                    if(lines[i].Length<2)continue;
+                    Map e;
+                    try{e=Feeds.Parse(lines[i].TrimStart('\uFEFF'));}catch(Exception){continue;}
+                    if(Feeds.Get(e,"agentId") as string!="main")continue;
+                    var time=Stamp(e,"time");
+                    if(time>now.AddMinutes(2) || time<now.AddMinutes(-5))continue;
+                    string kind=Feeds.Get(e,"type") as string;
+                    string state;
+                    if(kind=="prompt.completed" || kind=="turn.ended"){
+                        state=State(Text(e,"reason"),time);
+                        if(state=="不明")return;
+                    }else if(kind=="turn.prompt")state="作業中";
+                    else if(kind=="context.append_loop_event"){
+                        switch(Feeds.Get(Feeds.Get(e,"event") as Map,"type") as string){
+                            case "step.begin": case "tool.call": case "tool.result": case "content.part": state="作業中";break;
+                            default:continue;
+                        }
+                    }else continue;
+                    if(time<row.Utc || time==row.Utc && row.State!="不明")return;
+                    row.State=state;
+                    row.Utc=time;
+                    row.Detail=state=="作業中"?"履歴の直近の活動から推定":"Kimi Code の最終ターン";
+                    return;
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+        }
         static IEnumerable<Row> Cli(string root)
         {
             if (!Local(root) || !Regular(new DirectoryInfo(root))) yield break;
+            int budget=64;
+            DateTime now=DateTime.UtcNow;
             foreach (var workspace in Subfolders(Path.Combine(root,"sessions")))
             foreach (var dir in Subfolders(workspace))
             {
@@ -138,8 +197,12 @@ namespace UsageSessions
                 // Skip empty CLI sessions, including those opened only to display /usage.
                 if (title=="" && String.IsNullOrEmpty(Feeds.Get(meta,"lastPrompt") as string)) continue;
                 DateTime when=Stamp(meta,"updatedAt");
-                yield return new Row { Provider="Kimi",Id="cli:"+id,Title=title!=""?title:"Kimi Code · "+id.Substring(0,8),
-                    Model=Text(meta,"model"),State=State(Text(meta,"status"),when),Utc=when,Detail="Kimi Code のセッション情報"+(Text(meta,"status").ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
+                string status=Text(meta,"status");
+                if(status=="")status=Text(meta,"lastTurnReason");
+                var row=new Row { Provider="Kimi",Id="cli:"+id,Title=title!=""?title:"Kimi Code · "+id.Substring(0,8),
+                    Model=Text(meta,"model"),State=State(status,when),Utc=when,Detail="Kimi Code のセッション情報"+(status.ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
+                RecentTurn(dir,row,now,ref budget);
+                yield return row;
             }
         }
         internal static List<Row> ScanAt(string desktop,string cli)

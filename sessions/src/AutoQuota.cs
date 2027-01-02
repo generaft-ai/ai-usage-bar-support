@@ -283,6 +283,9 @@ namespace UsageSessions
             codex.ApplyCodex(data);
             MergeMuse(data,MuseSource.Values());
             var added=new List<Row>();
+            data.DesktopSignals.Clear();
+            foreach(var observe in new Func<List<Row>>[]{MuseSessions.Scan,GrokSessions.Scan})
+                try{data.DesktopSignals.AddRange(observe());}catch(Exception){data.Errors++;}
             foreach(var scan in new Func<List<Row>>[]{Kimi.Scan,Antigravity.Scan,SakanaSessions.Scan})
             {
                 try{added.AddRange(scan());} catch(Exception){data.Errors++;}
@@ -290,6 +293,13 @@ namespace UsageSessions
             try{Feeds.ApplyTitles(added);}catch(Exception){data.Errors++;}
             data.Rows.AddRange(added);
             data.Rows=data.Rows.GroupBy(x=>x.Key).Select(g=>g.OrderByDescending(x=>x.Utc).First()).ToList();
+            try{
+                var extra=SakanaSessions.ScanExtra();
+                if(extra.Count>0){
+                    var known=new HashSet<string>(data.Rows.Where(r=>r.Provider=="Sakana").Select(r=>r.Id),StringComparer.OrdinalIgnoreCase);
+                    data.DesktopSignals.AddRange(extra.Where(r=>known.Add(r.Id)));
+                }
+            }catch(Exception){data.Errors++;}
             var claude=Claude.Values();
             data.Duet=duet.Latest(out data.ShowDuet);
             if(claude.Count==0 && Claude.Enabled && !data.Quotas.Any(q=>q.Detail=="Claude statusLine"))

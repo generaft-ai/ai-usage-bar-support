@@ -13,6 +13,21 @@ namespace UsageSessions
     internal class Row
     {
         public string Provider, Id, Title, Model, State, Detail;
+        // The official Claude Code and Codex launchers can both use Fugu.
+        // Keep the native provider and key for history, sharing and billing.
+        // Only a known model on a native session changes its work-list label.
+        internal string WorkProvider {
+            get {
+                if((Provider!="Claude Code" && Provider!="Codex") || String.IsNullOrEmpty(Model) ||
+                    !Model.StartsWith("fugu",StringComparison.OrdinalIgnoreCase) || String.IsNullOrEmpty(Id) ||
+                    Id.IndexOf(':')>=0)return Provider;
+                switch(Model.ToLowerInvariant()){
+                    case "fugu":case "fugu-max":case "fugu-ultra":case "fugu-ultra-v1.0":
+                    case "fugu-ultra-v1.1":case "fugu-cyber":return "Sakana";
+                    default:return Provider;
+                }
+            }
+        }
         internal string WorkProject="";
         public DateTime Utc;
         // Sorting, filtering and painting read the same key repeatedly. Keep

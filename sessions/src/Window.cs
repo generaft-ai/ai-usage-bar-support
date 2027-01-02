@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.16.0")]
-[assembly: AssemblyFileVersion("1.4.16.0")]
-[assembly: AssemblyInformationalVersion("1.4.16")]
+[assembly: AssemblyVersion("1.4.17.0")]
+[assembly: AssemblyFileVersion("1.4.17.0")]
+[assembly: AssemblyInformationalVersion("1.4.17")]
 namespace UsageSessions
 {
     internal static class Program
@@ -197,7 +197,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.16  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.17  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -224,7 +224,7 @@ namespace UsageSessions
                 box.SelectedIndexChanged+=(s,e)=>{if(updating)return; if(box==provider && box.SelectedIndex>0)team.Page=team.PageFor(SelectedProvider,data);Filter();};
             }
             provider.AccessibleName="AI で絞り込む"; state.AccessibleName="稼働"; scope.AccessibleName="対象";
-            provider.Items.Add("すべての AI");provider.Items.AddRange(Feeds.Sources);provider.SelectedIndex=0;
+            provider.Items.Add("すべての AI");provider.Items.AddRange(Feeds.QuotaSources);provider.SelectedIndex=0;
             state.Items.Add("全ステータス");state.Items.AddRange(Feeds.States);
             scope.Items.AddRange(new[]{"全セッション","作業中・起動中","24時間以内","7日以内","起動中のみ"});
             tips.SetToolTip(scope,"「起動中のみ」はプロセスを確認できた Claude Code と Grok のみ。");
@@ -462,7 +462,7 @@ namespace UsageSessions
         {
             switch(i)
             {
-                case 0:return r.Provider+(data.Children.Contains(r.Key)?"  / 子":"");
+                case 0:return r.WorkProvider+(data.Children.Contains(r.Key)?"  / 子":"");
                 case 1:return mask.Checked?"—":String.IsNullOrEmpty(r.Model)?"—":r.Model;
                 case 2:return r.State;
                 case 3:return mask.Checked?"非表示":r.Title;
@@ -479,7 +479,8 @@ namespace UsageSessions
         }
         string Details(Row r)
         {
-            return r.Provider+"   "+r.State+"   "+TimeText(r.Utc)+(mask.Checked?"":"\n"+Cell(r,1)+"   "+r.Title+"\nプロジェクト　"+Cell(r,6)+"　　確認事項　"+Cell(r,7)+"\n"+r.Detail+"\nID   "+r.Id);
+            string name=r.WorkProvider==r.Provider?r.Provider:r.WorkProvider+"（"+r.Provider+" 経由）";
+            return name+"   "+r.State+"   "+TimeText(r.Utc)+(mask.Checked?"":"\n"+Cell(r,1)+"   "+r.Title+"\nプロジェクト　"+Cell(r,6)+"　　確認事項　"+Cell(r,7)+"\n"+r.Detail+"\nID   "+r.Id);
         }
         void ShowNote()
         {
@@ -523,18 +524,19 @@ namespace UsageSessions
         internal void Present(Snapshot result)
         {
             var old=loading?prefs.Provider:SelectedProvider;
-            if(pendingProvider!=null && (pendingProvider=="" || result.Providers.Contains(pendingProvider)))
+            var workProviders=result.WorkProviders;
+            if(pendingProvider!=null && (pendingProvider=="" || workProviders.Contains(pendingProvider)))
             {
                 old=pendingProvider;team.Page=team.PageFor(old,result);
                 pendingProvider=null;
             }
             updating=true;data=result;
-            if(!provider.Items.Cast<string>().Skip(1).SequenceEqual(data.Providers)){
+            if(!provider.Items.Cast<string>().Skip(1).SequenceEqual(workProviders)){
                 provider.BeginUpdate();
-                try{provider.Items.Clear();provider.Items.Add("すべての AI");provider.Items.AddRange(data.Providers.ToArray());}
+                try{provider.Items.Clear();provider.Items.Add("すべての AI");provider.Items.AddRange(workProviders.ToArray());}
                 finally{provider.EndUpdate();}
             }
-            provider.SelectedIndex=1+data.Providers.IndexOf(old);
+            provider.SelectedIndex=1+workProviders.IndexOf(old);
             if(loading && provider.SelectedIndex>0)team.Page=team.PageFor(old,result);
             loading=false; updating=false;
             var nowUtc=DateTime.UtcNow;
@@ -547,7 +549,7 @@ namespace UsageSessions
             }
             SyncTeam();
             ApplyFilter(true);
-            string tip="作業中 "+data.Rows.Count(x=>x.State=="作業中")+"   要確認 "+data.Rows.Count(x=>x.State=="要確認");
+            string tip="作業中 "+data.WorkRows.Count(x=>x.State=="作業中")+"   要確認 "+data.WorkRows.Count(x=>x.State=="要確認");
             foreach(string source in Feeds.QuotaSources)
             {
                 var q=data.Quotas.FirstOrDefault(x=>x.Provider==source);
@@ -581,17 +583,18 @@ namespace UsageSessions
             var now=DateTime.UtcNow;
             int limit=scope.SelectedIndex, taskMode=mask.Checked?0:mode.SelectedIndex;
             bool includeChildren=children.Checked;
-            var source=sort<0?data.OrderedRows:data.Rows;
-            IEnumerable<Row> rows=source.Where(x=>
-                (name=="" || x.Provider==name) && (status=="" || x.State==status) &&
+            var source=sort<0?data.OrderedRows:data.WorkRows;
+            var matches=source.Where(x=>
                 (includeChildren || !data.Children.Contains(x.Key)) &&
                 (limit==0 || limit==1 && (data.Live.Contains(x.Key) || x.State=="作業中") ||
                 limit==2 && x.Utc>now.AddDays(-1) || limit==3 && x.Utc>now.AddDays(-7) || limit==4 && data.Live.Contains(x.Key)) &&
-                TaskMatch(x,taskMode) && (text=="" || (x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
-            if(sort==5)rows=descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc);
-            else if(sort>=0)rows=descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort));
+                TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
+            var rows=SelectWork(matches,name,status);
+            if(sort==5)rows=(descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc)).ToList();
+            else if(sort>=0)rows=(descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort))).ToList();
+            else if(name=="")rows=ShowProvidersFirst(rows);
             updating=true;
-            try{BindView(rows.ToList(),refreshData);}finally{updating=false;}
+            try{BindView(rows,refreshData);}finally{updating=false;}
             grid.Invalidate();UpdateActions();
             empty.Visible=view.Count==0;
             RefreshTabs();
