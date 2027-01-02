@@ -8,6 +8,12 @@ namespace UsageSessions
 {
     internal partial class Snapshot
     {
+        // Desktop signals have no shareable transcript. Keep them outside Rows
+        // so exports, automatic sharing and monthly conversation totals cannot
+        // mistake a PC activity indicator for a new conversation.
+        internal readonly List<Row> DesktopSignals=new List<Row>();
+        internal IEnumerable<Row> WorkRows {get{return Rows.Concat(DesktopSignals);}}
+        internal List<string> WorkProviders {get{return Feeds.QuotaSources.Concat(Providers).Distinct().ToList();}}
         // A snapshot is complete after the collectors, dispatch and local overrides.
         // Never reorder Rows: exports and the other views use the source order.
         List<Row> ordered;
@@ -19,10 +25,10 @@ namespace UsageSessions
             return Live.Contains(r.Key)?2:3;
         }
         internal List<Row> OrderedRows {
-            get {return ordered??(ordered=Rows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList());}
+            get {return ordered??(ordered=WorkRows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList());}
         }
         internal void PrepareList(){
-            ordered=Rows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList();
+            ordered=WorkRows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList();
             PrepareMonth(DateTime.Now);
         }
         void PrepareMonth(DateTime local){
@@ -44,6 +50,20 @@ namespace UsageSessions
 
     internal sealed partial class Window
     {
+        // Keep one representative per AI in reach even when another provider
+        // owns thousands of newer rows. Explicit column sorts remain exact.
+        internal static List<Row> ShowProvidersFirst(List<Row> rows){
+            var seen=new HashSet<string>();
+            var first=new List<Row>();
+            var rest=new List<Row>();
+            foreach(var r in rows){
+                if(seen.Add(r.WorkProvider))first.Add(r);
+                else rest.Add(r);
+            }
+            if(first.Count<2)return rows;
+            first.AddRange(rest);
+            return first;
+        }
         readonly Timer searchDelay=new Timer{Interval=150}, resumeList=new Timer{Interval=90};
         readonly Stopwatch scrollQuiet=new Stopwatch();
         Snapshot queued;
@@ -81,7 +101,7 @@ namespace UsageSessions
             if(quit || (queued==null && !pendingLayout && !grid.PendingViewport))resumeList.Stop();
         }
         void BindView(List<Row> nextRows,bool refreshData){
-            int top=grid.FirstDisplayedScrollingRowIndex;
+            int top=refreshData?grid.FirstDisplayedScrollingRowIndex:0;
             int current=grid.CurrentCellAddress.Y;
             bool initial=view.Count==0;
             string active=current>=0 && current<view.Count?view[current].Key:null;

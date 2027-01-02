@@ -125,7 +125,7 @@ namespace UsageSessions
                     }
                     int count=s.MonthCount(ai,local);
                     if(count>0)x.Conversations=count;
-                    x.Running=s.Rows.Count(r=>r.Provider==ai && r.State=="作業中");x.RunningKnown=true;
+                    x.Running=s.WorkRows.Count(r=>r.State=="作業中" && r.WorkProvider==ai);x.RunningKnown=true;
                     string msg;x.Info=status.TryGetValue(ai,out msg)?msg:"";
                     mine[ai]=x;
                 }
@@ -689,7 +689,7 @@ namespace UsageSessions
             if(r<0)return;
             if(CreditHit((int)(e.Y/factor))){hover.SetToolTip(this,DuetSummary());return;}
             string hint=heading?"利用枠の詳細を確認":r==0?
-                ai=="Muse"?"この PC の Muse 利用枠":LocalFilter==ai?"クリックで絞り込みを解除":ai+" のセッションで絞り込み":"メンバーの内訳を確認";
+                LocalFilter==ai?"クリックで絞り込みを解除":ai+" の作業で絞り込み":"メンバーの内訳を確認";
             hover.SetToolTip(this,ai=="" && r==0?hint:hint+"\n"+Caption(name,ai,true));
         }
         protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);ForgetHover();}

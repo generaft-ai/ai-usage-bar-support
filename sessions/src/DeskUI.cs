@@ -162,6 +162,7 @@ namespace UsageSessions {
         updating=true;
         try{
             provider.SelectedIndex=state.SelectedIndex=scope.SelectedIndex=mode.SelectedIndex=0;
+            if(sort>=0){grid.Columns[sort].HeaderCell.SortGlyphDirection=SortOrder.None;sort=-1;}
             children.Checked=true;query.Clear();focusKeys.Clear();
             if(team.Page!=0){team.Page=0;team.Rebuild();}
         }finally{updating=false;}

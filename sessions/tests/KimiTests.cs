@@ -14,6 +14,7 @@ namespace UsageSessions
                 var rows=Kimi.Scan();
                 Console.WriteLine("Sessions="+rows.Count+" titled="+rows.Count(x=>!x.Title.Contains(" · "))+
                     " model="+rows.Count(x=>x.Model!="")+" context="+rows.Count(x=>x.Detail.Contains("文脈")));
+                foreach(var g in rows.GroupBy(x=>x.State))Console.WriteLine(g.Key+"="+g.Count());
                 return;
             }
             if (args.Contains("--live-usage"))
@@ -67,6 +68,30 @@ namespace UsageSessions
                 var found=Kimi.ScanAt(temp,temp);
                 Check(found.Count==2 && found.All(x=>!x.Title.Contains("private") && !x.Id.Contains("private")) &&
                     found.Any(x=>x.State=="完了" && x.Detail.Contains("55 / 500")),"sessions");
+                Func<Row> cliRow=()=>Kimi.ScanAt(temp,temp).Single(x=>x.Id.StartsWith("cli:"));
+                string state=Path.Combine(cli,"state.json");
+                long ms=(long)(DateTime.UtcNow-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalMilliseconds;
+                string last="{\"title\":\"example\",\"lastTurnReason\":\"completed\",\"updatedAt\":"+(ms-5000)+"}";
+                File.WriteAllText(state,last);
+                Check(cliRow().State=="完了","Kimi Code last turn");
+                File.WriteAllText(state,last.Replace("completed","failed"));
+                Check(cliRow().State=="要確認","failure");
+                File.WriteAllText(state,last.Replace("{","{\"status\":\"idle\","));
+                Check(cliRow().State=="待機","explicit status takes priority");
+                File.WriteAllText(state,last);
+                string wire=Path.Combine(Directory.CreateDirectory(Path.Combine(cli,"agents","main")).FullName,"wire.jsonl");
+                string prompt="{\"agentId\":\"main\",\"type\":\"turn.prompt\",\"time\":"+ms+",\"input\":\"PRIVATE\"}\n";
+                File.WriteAllText(wire,new string('x',70000)+"\n"+prompt+"{");
+                var active=cliRow();
+                Check(active.State=="作業中" && !(active.Title+active.Detail).Contains("PRIVATE"),"recent main prompt, bounded tail");
+                File.WriteAllText(wire,prompt.Replace("main","sub"));
+                Check(cliRow().State=="完了","ignore other agents");
+                File.WriteAllText(wire,prompt.Replace(ms.ToString(),(ms-7000).ToString()));
+                Check(cliRow().State=="完了","ignore old prompts");
+                File.WriteAllText(wire,prompt.Replace("turn.prompt","context.append_loop_event").Replace("\"input\"","\"event\":{\"type\":\"tool.call\"},\"input\""));
+                Check(cliRow().State=="作業中","recent tool activity");
+                File.AppendAllText(wire,"{\"agentId\":\"main\",\"type\":\"prompt.completed\",\"reason\":\"completed\",\"time\":"+ms+"}\n");
+                Check(cliRow().State=="完了","end supersedes tool activity");
                 File.WriteAllText(Path.Combine(cli,"state.json"),"{\"title\":\"synthetic\",\"archived\":true}");
                 Check(Kimi.ScanAt(temp,temp).Count==1,"archived");
                 Console.WriteLine("Kimi fixtures passed");

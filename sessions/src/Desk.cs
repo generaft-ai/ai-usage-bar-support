@@ -109,7 +109,7 @@ namespace UsageSessions {
         return r==null?"":Current.Marks.TryGetValue(r.Key,out m)?m.Project:r.WorkProject;
     }
     internal static void Apply(DeskConfig c,Snapshot s){
-        foreach(var r in s.Rows){
+        foreach(var r in s.WorkRows){
             Mark m;
             if(!c.Marks.TryGetValue(r.Key,out m))continue;
             if(m.Project!="")r.Detail="["+m.Project+"] "+r.Detail;
@@ -216,7 +216,7 @@ namespace UsageSessions {
     internal string Step(Snapshot s,DeskConfig d,DateTime now){
         int done=0,check=0,stale=0,limited=0,approvals=0,early=0;
         Problems.Clear();Anomalies.Clear();Risks.Clear();
-        foreach(var r in s.Rows){
+        foreach(var r in s.WorkRows){
             Trace t;
             if(!trace.TryGetValue(r.Key,out t)){
                 if(r.State!="作業中" && r.State!="要確認" && r.State!="中断" && !(r.State=="待機" && r.Id.StartsWith("run:")))continue;
