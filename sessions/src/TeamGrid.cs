@@ -193,6 +193,7 @@ namespace UsageSessions
             Page=Math.Max(0,Math.Min(Pages-1,Page));
             LowCount=People.Count(p=>IsLow(p,now));
             shown.Clear();shown.AddRange(People.Where(p=>!LowOnly || IsLow(p,now)));
+            memberFamily=shown.Any(p=>p.Cells.Any(c=>c.Provider=="Claude Code" && c.Quotas.Any(SharedFamily)));
             if(Person(focusName)==null)focusName="";
             if(!Matrix)accountFocus=1;
             if(!Sources.Skip(Page*ColumnsPerPage).Take(ColumnsPerPage).Contains(focusAI) && !(focusAI==DuetColumn && CreditAfter>=0))focusAI="";

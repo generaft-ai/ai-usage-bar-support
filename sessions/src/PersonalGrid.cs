@@ -154,15 +154,28 @@ namespace UsageSessions
                     minimum=Math.Max(minimum,32*meters.Count+16);
             }
             if(Credit(1)!=null && room>=122)minimum=Math.Max(minimum,90);
+            var claude=Account(1,"Claude Code");
+            var localClaude=Pick("","Claude Code");
+            var observations=claude!=null?claude.Quotas:localClaude==null?null:localClaude.Quotas;
+            if(observations!=null){
+                var values=AccountLimits("Claude Code",observations,DateTime.UtcNow);
+                if(values.Any(SharedFamily)){
+                    int need=values.Sum(q=>SharedFamily(q)?48:32);
+                    minimum=Math.Max(minimum,Math.Min(need,room-17));
+                }
+            }
             accountRow=Math.Max(17,Math.Min(accountRow,(room-minimum)/9));
             // Keep reset times on their own line. Grow just the linked rows on
             // short displays. Scroll the extra accounts only if they cannot fit.
             int oldCount=visibleAccounts,extras=0;
             visibleAccounts=9;
-            bool[] web=new bool[11];
+            bool[] web=new bool[11],family=new bool[11];
             foreach(var r in Personal)
-                if(r.Provider=="Muse" && r.Kind=="login" && r.Slot>=2 && r.Slot<=10)web[r.Slot]=true;
-            int linked=web.Count(v=>v),webHeight=32;
+                if(r.Slot>=2 && r.Slot<=10){
+                    if(r.Provider=="Muse" && r.Kind=="login")web[r.Slot]=true;
+                    if(r.Provider=="Claude Code" && r.Quotas.Any(q=>SharedFamily(q) && Match(q)))family[r.Slot]=true;
+                }
+            int linked=Enumerable.Range(2,9).Count(i=>web[i] || family[i]),webHeight=32;
             if(linked>0){
                 minimum=Math.Max(minimum,64);
                 int space=room-minimum;
@@ -178,7 +191,7 @@ namespace UsageSessions
                 else accountRow=Math.Min(48,space/9);
             }else visibleAccounts=Math.Max(1,Math.Min(9,(room-minimum)/accountRow));
             for(int i=2;i<=10;i++){
-                heights[i]=web[i]?Math.Max(webHeight,accountRow):accountRow;
+                heights[i]=web[i]?Math.Max(webHeight,accountRow):family[i]?Math.Max(32,accountRow):accountRow;
                 if(i<=visibleAccounts+1)extras+=heights[i];
             }
             primaryHeight=Math.Max(minimum,Math.Min(114,room-extras));
@@ -257,13 +270,13 @@ namespace UsageSessions
             if(q.Provider=="Codex")return s;
             if(q.Provider=="Claude Code"){
                 if(s=="Opus（全モデル共通 7日）")return "Opus 全体7日";
-                if(s.StartsWith(Family+" 共通") || s.StartsWith("Fable/Mythos"))return "Fable/Mythos "+PeriodOf(q);
+                if(s.StartsWith(Family+" 共通") || s.StartsWith("Fable/Mythos"))return Family+" "+PeriodOf(q);
             }
             return Short(s.Replace("プラン枠  /  ","").Replace("セッション ",""));
         }
         // Small widths use explicit tags, never the position alone, to identify periods.
         static string MiniTag(string name){
-            return name.Replace("Fable/Mythos","F/M").Replace("Opus 全体7日","Opus 共通").Replace("週間","週")
+            return name.Replace(Family,"Fable/Mythos").Replace("Opus 全体7日","Opus 共通").Replace("週間","週")
                 .Replace("5時間","5h").Replace("月間","月").Replace("Gem ","G ").Replace(" 7日","週").Replace(" 5h","5h");
         }
         static int OrderInCell(Quota q){
@@ -272,12 +285,35 @@ namespace UsageSessions
             int group=t.StartsWith("Claude/GPT ")?3:0;
             return group+(Fits(t,1)?0:Fits(t,2)?1:2);
         }
+        // Give both model names a full line when the shared label and value
+        // cannot fit together. A +N indicator only competes with the second line.
+        string FamilyCaption(Graphics g,int width){
+            return TextWidth(g,Family,small)<=width?Family:"Fable/Mythos";
+        }
+        void FamilyGauge(Graphics g,Quota q,int x,int y,int w,int h,int marker=0){
+            string amount=Percent(q,Metric==1),periodName=PeriodOf(q);
+            int vw=TextWidth(g,amount,skyline)+1;
+            string caption=FamilyCaption(g,w);
+            TextAt(g,caption,small,muted,x,y,w,16);
+            int right=x+w-marker;
+            int th=h>=36?h-20:h-16;
+            int space=right-x-vw-2;
+            if(periodName=="7日" && TextWidth(g,"週間",small)<=space)periodName="週間";
+            TextAt(g,periodName,small,muted,x,y+16,space,th);
+            TextAt(g,amount,skyline,StateTone(q,true),right-vw,y+16,vw,th,true);
+            if(h>=36)Bar(g,x,y+h-4,w,3,q,true);
+        }
         void AccountGauge(Graphics g,Quota q,int x,int y,int w,int h,bool showBar){
             int bar=showBar && h>=20?3:0;
             var tone=StateTone(q,true);
             string name=AccountTag(q), value=Percent(q,Metric==1);
             int vw=TextWidth(g,value,skyline)+1;
+            if(SharedFamily(q) && h>=32 && TextWidth(g,name,small)+vw+4>w){
+                FamilyGauge(g,q,x,y,w,h);
+                return;
+            }
             if(TextWidth(g,name,small)+vw+4>w)name=MiniTag(name);
+            if(name=="Opus 共通" && TextWidth(g,name,small)+vw+4>w)name="Opus 週";
             int tw=TextWidth(g,name,small);
             int track=w-tw-vw-13;
             if(!showBar && track>=22){
@@ -380,6 +416,14 @@ namespace UsageSessions
                 TextAt(g,missing,small,muted,x+w-39,y,39,h,true);
                 return;
             }
+            if(SharedFamily(q) && h>=32 && TextWidth(g,AccountTag(q),small)+TextWidth(g,Percent(q,Metric==1),skyline)+5>w){
+                if(h<48){FamilyGauge(g,q,x,y,w,h);return;}
+                int blockHeight=Math.Min(h,60);
+                int top=y+(h-blockHeight)/2;
+                FamilyGauge(g,q,x,top,w,blockHeight-16);
+                ResetLine(g,q,x,top+blockHeight-16,w);
+                return;
+            }
             int block=Math.Min(h,46);
             y+=(h-block)/2;
             int meter=block-16;
@@ -466,6 +510,19 @@ namespace UsageSessions
                 return;
             }
             if(ai=="Codex" && main && CodexCell(g,limits,true,pos,y,span,h))return;
+            if(ai=="Claude Code" && limits.Any(SharedFamily) && (main || limits.Count==1)){
+                int shared=limits.Count(SharedFamily);
+                int baseHeight=(h-16*shared)/limits.Count;
+                if(baseHeight>=32){
+                    foreach(var q in limits.OrderBy(OrderInCell)){
+                        int part=baseHeight+(SharedFamily(q)?16:0);
+                        AccountBand(g,q,q.DisplayLabel,pos,y,span,part);
+                        y+=part;
+                    }
+                    return;
+                }
+                if(limits.Count==1 && h>=32){FamilyGauge(g,limits[0],pos,y,span,h);return;}
+            }
             if(main && limits.Count==1 && limits[0].GrokResetClock!="" && h>=32){
                 var q=limits[0];
                 if(h>=48){
@@ -551,6 +608,11 @@ namespace UsageSessions
             int i=0;
             foreach(var q in limits.OrderBy(a=>a.Remaining).Take(lines).OrderBy(OrderInCell)){
                 bool marker=++i==lines;
+                if(SharedFamily(q) && height>=32 && marker){
+                    FamilyGauge(g,q,pos,y+(i-1)*height,span,height,21);
+                    TextAt(g,"+"+more,small,indigo,pos+span-21,y+(i-1)*height+16,21,height-16,true);
+                    continue;
+                }
                 AccountGauge(g,q,pos,y+(i-1)*height,span-(marker?22:0),height,main);
                 if(marker)TextAt(g,"+"+more,small,indigo,pos+span-21,y+(i-1)*height,21,height,true);
             }

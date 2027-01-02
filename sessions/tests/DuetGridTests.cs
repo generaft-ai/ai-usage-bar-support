@@ -483,12 +483,54 @@ namespace UsageSessions
                     Check(TeamGrid.ResetStamp(new Quota{Provider="Sakana",Detail=detail})=="未確認","non-API reset "+detail);
             }
         }
+        static void ClaudeFamilyLabels(int width,float scale){
+            using(var t=new TeamGrid(scale)){
+                var now=DateTime.UtcNow;
+                var snapshot=new Snapshot{Loaded=DateTime.Now};
+                var first=Windows("Claude Code",1,0,now);
+                var shared=first.Quotas.Last();
+                shared.Remaining=100;
+                snapshot.Quotas.AddRange(first.Quotas);
+                t.SetLocal(snapshot,new List<AccountData>(),new Dictionary<string,string>(),"");
+                var extra=Windows("Claude Code",2,0,now);
+                extra.Quotas.Last().Remaining=0;
+                t.SetPersonal(new List<PersonalReading>{extra},false);
+                foreach(bool member in new[]{false,true}){
+                    if(member){
+                        var person=new MemberUsage{Name="Demo"};
+                        person.Cells.Add(new MemberCell{Provider="Claude Code",Quotas=first.Quotas.ToList()});
+                        t.SetPeople(new List<MemberUsage>{person},now,false);
+                    }
+                    int h=t.MeasureHeight(width,member?329:255,width<900);
+                    t.Size=new Size((int)(width*scale),(int)(h*scale));t.CreateControl();
+                    int col=t.Sources.IndexOf("Claude Code");
+                    int span=(int)Run(t,"ColumnEnd",col)-(int)Run(t,"Step",col);
+                    int inside=span-(span<118?10:18);
+                    Check((int)Field(t,"primaryHeight")>=112 && ((int[])Field(t,"heights"))[2]>=32,"shared model rows");
+                    Check((int)Field(t,"CreditLeft")==(int)Run(t,"ColumnEnd",col),"separate Duet hit area");
+                    using(var b=new Bitmap(t.Width,t.Height)){
+                        using(var g=Graphics.FromImage(b)){
+                            string title=(string)Run(t,"FamilyCaption",g,inside);
+                            Check(title.Replace(" ","")=="Fable/Mythos" && (int)Run(t,"TextWidth",g,title,Field(t,"small"))<=inside,"both names fit");
+                            if(member)Check(span>=150,"member column accommodates both names");
+                        }
+                        t.DrawToBitmap(b,t.ClientRectangle);
+                    }
+                }
+                var mini=typeof(TeamGrid).GetMethod("MiniTag",BindingFlags.Static|BindingFlags.NonPublic);
+                Check(((string)mini.Invoke(null,new object[]{"Fable / Mythos 7日"})).Contains("Fable/Mythos"),"no initials");
+                Check(TeamGrid.ReportScope(shared).StartsWith("Fable / Mythos 共通"),"one shared limit");
+            }
+        }
         [STAThread]
         static int Main(){
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
                 AccountWindows();
+                ClaudeFamilyLabels(752,1);
+                ClaudeFamilyLabels(1027,1);
+                ClaudeFamilyLabels(1400,1.5f);
                 SakanaDates();
                 MuseAccounts(804,255,1,1,true);
                 MuseAccounts(804,255,1,10,true);
