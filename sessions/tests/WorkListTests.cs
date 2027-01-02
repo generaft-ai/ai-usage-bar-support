@@ -48,7 +48,35 @@ namespace UsageSessions {
             dataSet.PrepareList();
             ClientSize=new Size(1250,900);
             Present(dataSet);
-            WorkCheck(view.Count==528 && view.Take(7).Select(x=>x.Provider).Distinct().Count()==7,"all providers in reach");
+            WorkCheck(view.Count==528 && view.Take(507).All(x=>x.State=="作業中") &&
+                view.Select(x=>x.Provider).Distinct().Count()==7,"priority across all providers");
+            WorkCheck(grid.Columns[UpdatedColumn].HeaderCell.SortGlyphDirection==SortOrder.Descending,"default update arrow");
+            var sortSample=new Snapshot{Loaded=DateTime.Now};
+            Func<string,string,int,Row> item=(id,status,minutes)=>new Row{Provider="Codex",Id=id,Title=id,Detail="",State=status,Utc=now.AddMinutes(minutes)};
+            var oldDone=item("old","完了",-6000);
+            sortSample.Live.Add(oldDone.Key);
+            var oldWait=item("wait","待機",-2400);
+            var unknown=item("no-time","完了",0);unknown.Utc=DateTime.MinValue;
+            var otherAi=item("other","完了",-2345);otherAi.Provider="Antigravity";otherAi.Model="gemini-4-neon-high";
+            sortSample.Rows.AddRange(new[]{unknown,oldDone,otherAi,item("run0","作業中",-30),oldWait,item("check","要確認",-100),
+                item("new","完了",-1),item("recent-wait","待機",-60),item("run1","作業中",-5)});
+            sortSample.DesktopSignals.Add(new Row{Provider="Muse",Id="latest",Utc=now,State="完了",Title="recent"});
+            sortSample.PrepareList();Present(sortSample);
+            Func<string> sequence=()=>String.Join(",",view.Select(r=>r.Id));
+            const string expected="run1,run0,check,recent-wait,wait,latest,new,other,old,no-time";
+            WorkCheck(sequence()==expected,"active, attention, waiting, then recency even across live and desktop rows");
+            SortByColumn(UpdatedColumn);
+            WorkCheck(sequence()=="run0,run1,check,wait,recent-wait,old,other,new,latest,no-time","reverse within groups, missing last");
+            SortByColumn(UpdatedColumn);WorkCheck(sequence()==expected,"descending again");
+            TestClick(tabs[4]);WorkCheck(sequence()=="latest,new,other,old,no-time","completed only by update");
+            SortByColumn(3);SortByColumn(UpdatedColumn);WorkCheck(sequence()=="latest,new,other,old,no-time","return to recent first");
+            ResetFilters();WorkCheck(sequence()==expected,"home restores default");
+            oldDone.Utc=now.AddSeconds(1);
+            sortSample.PrepareList();Present(sortSample);
+            WorkCheck(sequence()=="run1,run0,check,recent-wait,wait,old,latest,new,other,no-time","refresh moves newly finished row");
+            oldWait.State="作業中";oldWait.Utc=now.AddSeconds(2);
+            sortSample.PrepareList();Present(sortSample);WorkCheck(view.First()==oldWait,"resumed session first");
+            Present(dataSet);
             WorkCheck(!dataSet.Providers.Contains("Muse") && !Feeds.Sources.Contains("Muse") &&
                 !Activity.Latest(dataSet,now).Any(x=>x.Provider=="Muse"),"local indicators do not add conversations");
             WorkCheck(!ShareTask.Eligible(dataSet,dataSet.DesktopSignals[0]),"no Muse task export");
@@ -100,7 +128,8 @@ namespace UsageSessions {
             }
             models.Rows.Add(new Row{Provider="Codex",Id="demo",Title="例",State="作業中",Model="other",Utc=now});
             models.PrepareList();Present(models);
-            WorkCheck(view.Count==8 && view.Distinct().Count()==8 && view.Take(5).Contains(models.Rows[2]),"Neon representative");
+            WorkCheck(view.Count==8 && view.Distinct().Count()==8 &&
+                sequence()=="demo,ag0,ag1,ag2,ag3,ag4,ag6,ag5","Gemini families follow status and update order");
             var neon=models.Rows[2];
             WorkCheck(Cell(neon,1)=="Gemini Neon" && Cell(neon,8)=="High" && Details(neon).Contains("gemini-4-neon-high"),"Neon name and original ID");
             WorkCheck(Cell(models.Rows[0],1)=="Gemini Hydrogen" && Cell(models.Rows[3],1)=="Gemini Carbon","separate families");
