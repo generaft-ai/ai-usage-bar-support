@@ -105,7 +105,7 @@ namespace UsageSessions {
                 child
             });
             s.Children.Add(child.Key);
-            s.Live.Add(s.Rows[3].Key);
+            s.Live.Add(s.Rows[4].Key); // A completed but live process must not outrank waiting.
             var input=s.Rows.ToArray();
             s.PrepareList();
             GridExpect(s.Rows.SequenceEqual(input),"source order untouched");

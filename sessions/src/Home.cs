@@ -84,7 +84,7 @@ namespace UsageSessions {
             var b=Extra(key,"",()=>{agFilter=key==agFilter?"":key;Filter();});
             b.Tag=key;b.Visible=false;agButtons.Add(b);
         }
-        tips.SetToolTip(toolbarTitle,"各 AI から 1 件ずつ、その次に Antigravity のほかの Gemini モデルも 1 件ずつ表示します。列名で全件を並べ替えられます。");
+        tips.SetToolTip(toolbarTitle,"作業中・要確認・待機を優先し、それぞれ更新の新しい順に表示します。ホームでこの順に戻ります。");
         sakanaFolder=Extra("履歴フォルダーを選ぶ","",()=>SakanaFolder(false));
         sakanaForget=Extra("解除","",()=>SakanaFolder(true));
         sakanaFolder.Font=sakanaForget.Font=small;
@@ -105,6 +105,7 @@ namespace UsageSessions {
         grid.AlternatingRowsDefaultCellStyle.BackColor=Color.White;
         grid.Columns[0].HeaderText="AI";grid.Columns[1].HeaderText="モデル";grid.Columns[2].HeaderText="状態";
         grid.Columns[3].HeaderText="作業内容";grid.Columns[4].HeaderText="くわしい状態";grid.Columns[5].HeaderText="更新";
+        grid.Columns[UpdatedColumn].ToolTipText="作業中 → 要確認 → 待機 → その他の順です。押すと各グループ内の新しい順と古い順を切り替えます。";
         grid.Columns[7].HeaderText="確認ポイント";
         grid.Columns[3].DisplayIndex=1;grid.Columns[2].DisplayIndex=2;grid.Columns[1].DisplayIndex=3;
         grid.Columns[8].DisplayIndex=4;

@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.20.0")]
-[assembly: AssemblyFileVersion("1.4.20.0")]
-[assembly: AssemblyInformationalVersion("1.4.20")]
+[assembly: AssemblyVersion("1.4.21.0")]
+[assembly: AssemblyFileVersion("1.4.21.0")]
+[assembly: AssemblyInformationalVersion("1.4.21")]
 namespace UsageSessions
 {
     internal static class Program
@@ -166,8 +166,9 @@ namespace UsageSessions
         internal bool quit,loading=true,updating;
         bool again,ready,restoreMax;
         string pendingProvider;
-        int sort=-1;
-        bool descending;
+        const int UpdatedColumn=5;
+        int sort=UpdatedColumn;
+        bool descending=true;
         readonly float scale;
         int D(int px) {return (int)Math.Round(scale*px);}
         static string TimeText(DateTime utc)
@@ -197,7 +198,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.20  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.21  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -454,14 +455,20 @@ namespace UsageSessions
             };
             grid.CellToolTipTextNeeded+=(s,e)=>{if(e.RowIndex>=0 && e.RowIndex<view.Count)e.ToolTipText=Details(view[e.RowIndex]);};
             grid.CellDoubleClick+=(s,e)=>{if(e.RowIndex>=0 && e.RowIndex<view.Count && !mask.Checked)Inside.Say(this,Details(view[e.RowIndex]),"作業の詳細");};
-            grid.ColumnHeaderMouseClick+=(s,e)=>{
-                if(sort==e.ColumnIndex)descending=!descending;
-                else {sort=e.ColumnIndex;descending=sort==5;}
-                foreach(DataGridViewColumn c in grid.Columns)c.HeaderCell.SortGlyphDirection=SortOrder.None;
-                grid.Columns[sort].HeaderCell.SortGlyphDirection=descending?SortOrder.Descending:SortOrder.Ascending;
-                Filter();
-            };
+            SetListOrder(UpdatedColumn,true);
+            grid.ColumnHeaderMouseClick+=(s,e)=>SortByColumn(e.ColumnIndex);
             grid.CurrentCellChanged+=(s,e)=>{if(!updating) ShowNote();};
+        }
+        void SetListOrder(int column,bool newestFirst){
+            sort=column;descending=newestFirst;
+            foreach(DataGridViewColumn c in grid.Columns)c.HeaderCell.SortGlyphDirection=SortOrder.None;
+            grid.Columns[sort].HeaderCell.SortGlyphDirection=descending?SortOrder.Descending:SortOrder.Ascending;
+        }
+        void SortByColumn(int column){
+            if(column<0 || column>=grid.Columns.Count)return;
+            SetListOrder(column,sort==column?!descending:column==UpdatedColumn);
+            Filter();
+            if(grid.RowCount>0)grid.FirstDisplayedScrollingRowIndex=0;
         }
         string Cell(Row r,int i)
         {
@@ -605,16 +612,17 @@ namespace UsageSessions
             var now=DateTime.UtcNow;
             int limit=scope.SelectedIndex, taskMode=mask.Checked?0:mode.SelectedIndex;
             bool includeChildren=children.Checked;
-            var source=sort<0?data.OrderedRows:data.WorkRows;
+            bool recent=sort==UpdatedColumn && descending;
+            var source=recent?data.OrderedRows:data.WorkRows;
             var matches=source.Where(x=>
                 (includeChildren || !data.Children.Contains(x.Key)) &&
                 (limit==0 || limit==1 && (data.Live.Contains(x.Key) || x.State=="作業中") ||
                 limit==2 && x.Utc>now.AddDays(-1) || limit==3 && x.Utc>now.AddDays(-7) || limit==4 && data.Live.Contains(x.Key)) &&
                 TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+Antigravity.SearchTerms(x)+" "+x.EffortName+" "+x.Effort+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
             var rows=SelectWork(matches,name,status);
-            if(sort==5)rows=(descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc)).ToList();
-            else if(sort>=0)rows=(descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort))).ToList();
-            else if(name=="")rows=ShowProvidersFirst(rows,!mask.Checked);
+            if(sort==UpdatedColumn){
+                if(!recent)rows=Snapshot.ByUpdated(rows,false);
+            }else rows=(descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort))).ToList();
             updating=true;
             try{BindView(rows,refreshData);}finally{updating=false;}
             grid.Invalidate();UpdateActions();

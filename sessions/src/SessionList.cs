@@ -19,16 +19,24 @@ namespace UsageSessions
         List<Row> ordered;
         Dictionary<string,int> monthly;
         string month;
-        int Rank(Row r){
+        static int Rank(Row r){
             if(r.State=="作業中")return 0;
             if(r.State=="要確認")return 1;
-            return Live.Contains(r.Key)?2:3;
+            return r.State=="待機"?2:3;
+        }
+        // Apply the same priority to every provider. A live process does not
+        // promote a completed session. Unknown times follow known times.
+        internal static List<Row> ByUpdated(IEnumerable<Row> rows,bool newestFirst){
+            var groups=rows.OrderBy(Rank);
+            var timed=newestFirst?groups.ThenByDescending(r=>r.Utc):
+                groups.ThenBy(r=>r.Utc==DateTime.MinValue).ThenBy(r=>r.Utc);
+            return timed.ThenBy(r=>r.Key,StringComparer.Ordinal).ToList();
         }
         internal List<Row> OrderedRows {
-            get {return ordered??(ordered=WorkRows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList());}
+            get {return ordered??(ordered=ByUpdated(WorkRows,true));}
         }
         internal void PrepareList(){
-            ordered=WorkRows.OrderBy(Rank).ThenByDescending(r=>r.Utc).ToList();
+            ordered=ByUpdated(WorkRows,true);
             PrepareMonth(DateTime.Now);
         }
         void PrepareMonth(DateTime local){
@@ -50,26 +58,6 @@ namespace UsageSessions
 
     internal sealed partial class Window
     {
-        // Keep one representative per AI in reach even when another provider
-        // owns thousands of newer rows. Explicit column sorts remain exact.
-        internal static List<Row> ShowProvidersFirst(List<Row> rows,bool showModels=true){
-            var seen=new HashSet<string>();
-            var families=new HashSet<string>();
-            var examples=new List<Row>();
-            var first=new List<Row>();
-            var rest=new List<Row>();
-            foreach(var r in rows){
-                string family=showModels?Antigravity.Family(r):"";
-                bool newFamily=family!="" && families.Add(family);
-                if(seen.Add(r.WorkProvider))first.Add(r);
-                else if(newFamily)examples.Add(r);
-                else rest.Add(r);
-            }
-            if(first.Count<2 && examples.Count==0)return rows;
-            first.AddRange(examples);
-            first.AddRange(rest);
-            return first;
-        }
         readonly Timer searchDelay=new Timer{Interval=150}, resumeList=new Timer{Interval=90};
         readonly Stopwatch scrollQuiet=new Stopwatch();
         Snapshot queued;
