@@ -14,7 +14,7 @@ namespace UsageSessions
         readonly Label title,note;
         readonly DeskPanel overview,chart;
         readonly Button preview;
-        public Welcome():base("AI Usage Bar Sessions   /   1.4.24",848,552)
+        public Welcome():base("AI Usage Bar Sessions   /   1.4.25",848,552)
         {
             ShowInTaskbar=true;
             StartPosition=FormStartPosition.CenterScreen;
@@ -31,9 +31,9 @@ namespace UsageSessions
             Step(0,"report","1　まずは「見本を見る」",
                 "練習用のグラフが出ます。「説明に戻る」でいつでもこの画面に戻れます。");
             Step(1,"help","2　自分の記録を見るときは「この PC で始める」",
-                "「はじめてガイド」が開きます。「AI を選ぶ」で、ふだん使っている AI を探しましょう。");
+                "「はじめてガイド」が開きます。使う AI に合わせて、記録の方法を選べます。");
             Step(2,"team","3　「活用レポートを見る」で会話や作業の件数を確認",
-                "初めは記録がなくても大丈夫です。ガイドの「ホーム」を押すと、AI の一覧に戻れます。");
+                "「AI を選ぶ」は残量の設定用です。後回しにできます。「ホーム」で一覧に戻ります。");
             var sample=UsageReport.Demo();
             chart=Add(new DeskPanel{AccessibleRole=AccessibleRole.Chart,Visible=false},24,85,800,322,"活用レポートの見本・架空データ");
             chart.AccessibleDescription="2026 年 9 月 "+Number(sample.Current.Count)+" 件。"+
@@ -78,7 +78,7 @@ namespace UsageSessions
         void ShowSample(bool show)
         {
             title.Text=show?"活用レポートの見本":"はじめて使う方へ";
-            note.Text=show?"2026 年 9 月の架空のデータです。次は「この PC で始める」で設定に進めます。":
+            note.Text=show?"2026 年 9 月の架空のデータです。左は月別の件数、右は選んだ月の内訳です。":
                 "見本だけなら、ログインは不要です。このパソコンの記録も読みません。";
             overview.Visible=!show;
             chart.Visible=show;

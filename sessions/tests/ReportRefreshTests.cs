@@ -30,8 +30,56 @@ namespace UsageSessions {
         static string Values(DataGridView grid){
             return String.Join("|",grid.Rows.Cast<DataGridViewRow>().SelectMany(r=>r.Cells.Cast<DataGridViewCell>()).Select(x=>x.Value));
         }
+        static void GraphWalkthrough(){
+            var data=new Snapshot{Loaded=DateTime.Now};
+            var month=new DateTime(DateTime.Today.Year,DateTime.Today.Month,1);
+            var target=month.AddMonths(-1);
+            for(int i=0;i<4;i++)data.Rows.Add(new Row{
+                Id="synthetic-"+i,Provider=i==1?"Kimi":"Codex",
+                Utc=target.AddMonths(i==0?-1:0).AddDays(5).ToUniversalTime()});
+            int reads=0;
+            using(var f=new UsageReportForm(()=>{reads++;return data;},true)){
+                f.ReadReport=(s,d,t)=>UsageReport.Build(s,d,t,null,false);
+                f.Opacity=0;f.FormBorderStyle=FormBorderStyle.None;f.StartPosition=FormStartPosition.Manual;
+                f.Location=new Point(-10000,-10000);f.Show();
+                var picker=f.Controls.OfType<DateTimePicker>().Single();
+                var demo=f.Controls.OfType<CheckBox>().Single();
+                var grid=f.Controls.OfType<DataGridView>().Single();
+                var labels=f.Controls.OfType<Label>();
+                Func<string,bool> says=text=>labels.Any(l=>l.Visible && l.Text.Contains(text));
+                Func<string,Button> button=text=>f.Controls.OfType<Button>().Single(b=>b.Text==text);
+                var prev=button("前月");var next=button("翌月");var now=button("今月");
+                Wait(()=>demo.Checked && says("43 件多い") && says("全体に占める割合") && says("チェックを外す"),"sample-first explanation");
+                if(reads!=0 || prev.Visible || next.Visible || now.Visible || picker.Visible)throw new Exception("demo touched real data or filters");
+                demo.Checked=false;
+                Wait(()=>prev.Visible && prev.Enabled && says("使っていないとは限りません"),"initial empty month");
+                if(now.Enabled || next.Enabled || grid.Rows.Count!=0)throw new Exception("current month and sample isolation");
+                prev.PerformClick();
+                Wait(()=>picker.Value==target && next.Enabled && says("2 件多い") && grid.Rows.Count==2,"previous month: grouped 3 vs 1");
+                if(!Values(grid).Contains("Kimi|1") || !Values(grid).Contains("Codex|2"))throw new Exception("wrong AI counts");
+                prev.PerformClick();
+                Wait(()=>picker.Value==target.AddMonths(-1) && next.Enabled && says("左は月ごとの件数") && !says("件多い"),"missing baseline");
+                next.PerformClick();
+                Wait(()=>picker.Value==target && next.Enabled && says("2 件多い"),"next month");
+                demo.Checked=true;demo.Checked=false;
+                Wait(()=>picker.Value==target && next.Enabled && says("2 件多い"),"restore selected month");
+                now.PerformClick();
+                Wait(()=>picker.Value==month && prev.Enabled && !next.Enabled && !now.Enabled,"go to current month");
+                picker.Value=picker.MinDate;
+                Wait(()=>picker.Enabled && !prev.Enabled && next.Enabled,"oldest month");
+                f.Close();
+            }
+            var r=UsageReport.Build(data,target,false,null,false);
+            r.Partial=true;
+            if(UsageReportForm.ReadChart(r).Contains("件多い"))throw new Exception("partial comparison");
+            r.Partial=false;r.InProgress=true;
+            if(UsageReportForm.ReadChart(r).Contains("件多い"))throw new Exception("unfinished comparison");
+            r.InProgress=false;r.Team=true;
+            if(UsageReportForm.ReadChart(r).Contains("件多い"))throw new Exception("shared comparison");
+        }
         [STAThread] public static void Main(){
             Application.EnableVisualStyles();
+            GraphWalkthrough();
             var data=new Snapshot{Loaded=DateTime.Now};
             using(var f=new UsageReportForm(()=>data)){
                 f.ReadReport=Load;

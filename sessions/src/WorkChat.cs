@@ -41,8 +41,8 @@ namespace UsageSessions
             note=L("質問をコピーして公式サイトに貼り付け、内容を確認してから送信します。",62,285,432,46);
             copy=B("質問をコピーして公式サイトを開く",496,290,270,CopyAndOpen,true);
             StudioGuide.Number(L("3",23,345,26,26,Strong));
-            L("送ったら、この PC に 1 件記録する",61,341,434,33,Strong);
-            L("任意です。日時と AI 名だけを記録します。質問と回答は保存しません。",62,373,477,26);
+            L("送信後にこの画面に戻り、右のボタンで 1 件記録",61,341,434,33,Strong);
+            L("任意です。質問と回答は残さず、活用レポートに 1 件加えます。",62,373,477,26);
             record=B("送信したので記録する",551,343,215,Record);record.Enabled=false;
             counts=L("",23,404,579,38,Small);
             undo=B("直近の記録を消す",607,405,159,Undo);UpdateCount();
@@ -75,7 +75,7 @@ namespace UsageSessions
             try{Clipboard.SetText(draft.Text);}
             catch{Warn("コピーできませんでした。他のアプリでクリップボードを使っていないか確認してください。");return;}
             pending=true;record.Enabled=true;note.ForeColor=Teal;
-            note.Text="コピーしました。公式サイトで宛先を確かめ、Ctrl + V で貼り付けて送信してください。";
+            note.Text="公式サイトで Ctrl + V で貼り付け、確認して送信します。送信後はここに戻り、下の手順 3 へ進みます。";
             Open();
         }
         async void Undo(){

@@ -158,7 +158,11 @@ namespace UsageSessions {
         switch(action){
           case "active":case "reset":case "hide":case "alert":case "mini":case "tray":return true;
           case "connect":Configure();break;
-          case "report":using(var f=new UsageReportForm(()=>data))Inside.Show(f,this);break;
+          case "report":case "sample-report":
+            using(var f=new UsageReportForm(()=>data,action=="sample-report"))Inside.Show(f,this);
+            break;
+          case "copilot-web":case "gemini-web":
+            WorkChat.ShowFor(this,action=="copilot-web","",OnQuota);break;
           case "forecast":using(var f=new QuotaReport(()=>data))Inside.Show(f,this);break;
           case "invite":StartMember();break;
           case "monthly":LaunchMonthly();break;
