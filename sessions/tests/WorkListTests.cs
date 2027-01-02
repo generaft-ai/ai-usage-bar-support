@@ -89,6 +89,44 @@ namespace UsageSessions {
             mask.Checked=false;
             Present(new Snapshot{Loaded=DateTime.Now});
             WorkCheck(view.Count==0 && empty.Text.Contains("Sakana"),"empty state without a fake task");
+            ResetFilters();
+            var models=new Snapshot{Loaded=DateTime.Now};
+            var ids=new[]{"gemini-4-hydrogen-tiered-high","gemini-4-hydrogen-tiered-high","gemini-4-neon-high",
+                "gemini-4-carbon-medium","gemini-3.8-flash-high","gemini-4-neon-xhigh",""};
+            for(int i=0;i<ids.Length;i++){
+                var record=new Row{Provider="Antigravity",Id="ag"+i,Title="例",State=i==5?"完了":"待機",Utc=now.AddMinutes(-i)};
+                Antigravity.SetModel(record,ids[i]);
+                models.Rows.Add(record);
+            }
+            models.Rows.Add(new Row{Provider="Codex",Id="demo",Title="例",State="作業中",Model="other",Utc=now});
+            models.PrepareList();Present(models);
+            WorkCheck(view.Count==8 && view.Distinct().Count()==8 && view.Take(5).Contains(models.Rows[2]),"Neon representative");
+            var neon=models.Rows[2];
+            WorkCheck(Cell(neon,1)=="Gemini Neon" && Cell(neon,8)=="High" && Details(neon).Contains("gemini-4-neon-high"),"Neon name and original ID");
+            WorkCheck(Cell(models.Rows[0],1)=="Gemini Hydrogen" && Cell(models.Rows[3],1)=="Gemini Carbon","separate families");
+            foreach(var q in new[]{"Gemini Neon","Neon","ジェミニネオン","ネオン","Gemini 4 Neon","gemini-4-neon"}){
+                query.Text=q;Filter();
+                WorkCheck(view.Count==2 && view.All(x=>Antigravity.Family(x)=="Gemini Neon"),"model search "+q);
+            }
+            query.Text="";Filter();
+            TestClick(workFilters.Single(b=>(string)b.Tag=="Antigravity"));
+            var selectNeon=agBar.Single(b=>(string)b.Tag=="Gemini Neon");
+            WorkCheck(agCounts["Gemini Neon"]==2 && agCounts["その他"]==1 && agBar.Length==6,"counts");
+            foreach(var size in new[]{new Size(930,620),new Size(1100,780),new Size(1250,1100)}){
+                ClientSize=size;LayoutUi();
+                WorkCheck(selectNeon.Height>0 && selectNeon.Top>=workFilters[0].Bottom && selectNeon.Bottom<grid.Top &&
+                    grid.Height>grid.ColumnHeadersHeight && grid.Bottom<=detail.Top,"model bar layout "+size.Width);
+            }
+            TestClick(selectNeon);
+            WorkCheck(view.Count==2 && stateCounts["待機"]==1 && stateCounts["完了"]==1,"Neon filter");
+            TestClick(tabs[4]);WorkCheck(view.Single().Effort=="xhigh","model plus status");
+            TestClick(tabs[1]);WorkCheck(view.Count==0 && agBar.Contains(selectNeon),"leave zero results");
+            TestClick(tabs[0]);TestClick(selectNeon);WorkCheck(view.Count==7 && agFilter=="","release model");
+            TestClick(selectNeon);TestClick(workFilters[0]);WorkCheck(view.Count==8 && agBar.Length==0 && agFilter=="","release by provider");
+            TestClick(workFilters.Single(b=>(string)b.Tag=="Antigravity"));TestClick(selectNeon);
+            mask.Checked=true;
+            WorkCheck(view.Count==7 && agBar.Length==0 && Cell(neon,1)=="—" && !Details(neon).Contains("Neon"),"no family disclosure");
+            mask.Checked=false;
             ResetFilters();Present(dataSet);
             foreach(var size in new[]{new Size(930,620),new Size(1100,780),new Size(1250,1100)}){
                 ClientSize=size;LayoutUi();

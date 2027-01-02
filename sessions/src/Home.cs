@@ -13,6 +13,10 @@ namespace UsageSessions {
     readonly string[] navIcons={"plus","home","search","receipt","files","meter","money","team","history","link","edit","bell","help","chat"};
     readonly List<Button> tabs=new List<Button>();
     readonly List<Button> workFilters=new List<Button>();
+    readonly List<Button> agButtons=new List<Button>();
+    readonly Dictionary<string,int> agCounts=new Dictionary<string,int>();
+    Button[] agBar=new Button[0];
+    string agFilter="";
     readonly Dictionary<string,int> stateCounts=new Dictionary<string,int>(),aiCounts=new Dictionary<string,int>();
     readonly string[] states={"","作業中","要確認","待機","完了"};
     readonly Font sectionFace=new Font("Yu Gothic UI",12,FontStyle.Bold),navFace=new Font("Yu Gothic UI",10.3f,FontStyle.Bold),
@@ -75,7 +79,12 @@ namespace UsageSessions {
             b.Tag=ai;b.AccessibleName=ai==""?"すべての AI の作業":ai+" の作業";
             workFilters.Add(b);
         }
-        tips.SetToolTip(toolbarTitle,"各 AI から優先度の高い作業を 1 件ずつ先頭に表示します。列名を押すと全件を並べ替えられます。");
+        foreach(string family in new[]{"","Gemini Neon","Gemini Carbon","Gemini Hydrogen","Gemini Helium","Gemini 3.8 Flash","その他"}){
+            string key=family;
+            var b=Extra(key,"",()=>{agFilter=key==agFilter?"":key;Filter();});
+            b.Tag=key;b.Visible=false;agButtons.Add(b);
+        }
+        tips.SetToolTip(toolbarTitle,"各 AI から 1 件ずつ、その次に Antigravity のほかの Gemini モデルも 1 件ずつ表示します。列名で全件を並べ替えられます。");
         sakanaFolder=Extra("履歴フォルダーを選ぶ","",()=>SakanaFolder(false));
         sakanaForget=Extra("解除","",()=>SakanaFolder(true));
         sakanaFolder.Font=sakanaForget.Font=small;
@@ -177,11 +186,19 @@ namespace UsageSessions {
     // Count each choice under the other active filters. This also keeps
     // search, child-task visibility and time ranges consistent with the grid.
     List<Row> SelectWork(IEnumerable<Row> source,string ai,string status){
-        stateCounts.Clear();aiCounts.Clear();
+        stateCounts.Clear();aiCounts.Clear();agCounts.Clear();
+        bool ag=ai=="Antigravity" && !mask.Checked;
+        if(!ag)agFilter="";
         var result=new List<Row>();
         foreach(var r in source){
             string workAI=r.WorkProvider;
             bool providerOk=ai=="" || workAI==ai, stateOk=status=="" || r.State==status;
+            if(ag && providerOk){
+                string model=Antigravity.Family(r);
+                if(model=="")model="その他";
+                if(stateOk){Tally(agCounts,"");Tally(agCounts,model);}
+                if(agFilter!="" && agFilter!=model)providerOk=false;
+            }
             if(providerOk){
                 Tally(stateCounts,"");
                 if(!String.IsNullOrEmpty(r.State))Tally(stateCounts,r.State);
@@ -194,8 +211,39 @@ namespace UsageSessions {
         }
         return result;
     }
+    void RefreshAgModels(){
+        var bar=new List<Button>();
+        bool show=agFilter!="" || agCounts.Keys.Any(k=>k!="" && k!="その他");
+        foreach(var b in agButtons){
+            string key=(string)b.Tag;
+            int count;agCounts.TryGetValue(key,out count);
+            if(!show || count==0 && key!="" && agFilter!=key){b.Visible=false;continue;}
+            bool selected=agFilter==key;
+            string label=key==""?"全モデル":key;
+            b.AccessibleName=label+" "+count.ToString("N0")+" 件";
+            b.AccessibleDescription=selected?"選択中":"このモデルの作業を表示";
+            b.BackColor=selected?PaintKit.Soft:Color.White;
+            b.ForeColor=selected?teal:ink;
+            b.FlatAppearance.BorderColor=selected?teal:line;
+            bar.Add(b);
+        }
+        bool changed=!agBar.SequenceEqual(bar);
+        agBar=bar.ToArray();
+        if(changed)LayoutUi();
+        else if(agBar.Length>0)LabelAgButtons();
+    }
+    void LabelAgButtons(){
+        foreach(var b in agBar){
+            string key=(string)b.Tag;
+            int count;agCounts.TryGetValue(key,out count);
+            string name=key==""?"全モデル":key;
+            if(b.Width<D(158))name=name.Replace("Gemini ","");
+            b.Text=name+"  "+count.ToString("N0");
+        }
+    }
     void RefreshTabs(){
         if(tabs.Count==0)return;
+        RefreshAgModels();
         for(int i=0;i<tabs.Count;i++){
             var b=tabs[i];string key=states[i];bool chosen=state.SelectedIndex==0?i==0:key==state.Text;
             int count;stateCounts.TryGetValue(key,out count);
@@ -217,6 +265,7 @@ namespace UsageSessions {
             b.FlatAppearance.BorderColor=selected?teal:line;
             string tip=ai==""?"AI の絞り込みを解除":ai=="Muse"?"Muse デスクトップの直近の作業を 1 行で表示":
                 ai=="Sakana"?"Sakana Code、Claude Code・Codex 経由の Fugu、このアプリで実行した依頼":
+                ai=="Antigravity"?"Antigravity の作業を表示し、使用した Gemini モデルごとに絞り込みます":
                 ai=="Grok"?"Grok Build の会話と Grok Bot の PC 操作":ai+" だけを表示";
             if(tips.GetToolTip(b)!=tip)tips.SetToolTip(b,tip);
         }
@@ -361,6 +410,16 @@ namespace UsageSessions {
         if(showAI){
             PlaceButtons(workFilters.ToArray(),new[]{95,103,136,82,80,132,93,82},left,w-left,y,shortView?26:29,narrow?3:6,narrow?capFace:bold);
             y+=shortView?32:37;
+        }
+        if(agBar.Length>0){
+            int step=shortView?31:35;
+            bool fits=bottom-y-filterSpace>=step+76;
+            foreach(var b in agBar)b.Visible=fits;
+            if(fits){
+                PlaceButtons(agBar,agBar.Select(b=>(string)b.Tag==""?110:160).ToArray(),left,w-left,y,step-6,narrow?3:6,capFace);
+                LabelAgButtons();
+                y+=step;
+            }
         }
         var selectors=new[]{provider,scope,state,mode};
         foreach(var c in selectors)c.Visible=filterShown;

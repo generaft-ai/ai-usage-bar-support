@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.18.0")]
-[assembly: AssemblyFileVersion("1.4.18.0")]
-[assembly: AssemblyInformationalVersion("1.4.18")]
+[assembly: AssemblyVersion("1.4.19.0")]
+[assembly: AssemblyFileVersion("1.4.19.0")]
+[assembly: AssemblyInformationalVersion("1.4.19")]
 namespace UsageSessions
 {
     internal static class Program
@@ -197,7 +197,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.18  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.19  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -468,7 +468,10 @@ namespace UsageSessions
             switch(i)
             {
                 case 0:return r.WorkProvider+(data.Children.Contains(r.Key)?"  / 子":"");
-                case 1:return mask.Checked || String.IsNullOrEmpty(r.Model)?"—":r.Model+(Row.FromSetting(r.ModelSource)?" ※":"");
+                case 1:
+                    if(mask.Checked || String.IsNullOrEmpty(r.Model))return "—";
+                    string family=Antigravity.Family(r);
+                    return (family!=""?family:r.Model)+(Row.FromSetting(r.ModelSource)?" ※":"");
                 case 8:return mask.Checked || r.Effort==""?"—":r.EffortName+(Row.FromSetting(r.EffortSource)?" ※":"");
                 case 2:return r.State;
                 case 3:return mask.Checked?"非表示":r.Title;
@@ -487,6 +490,8 @@ namespace UsageSessions
         {
             string model=String.IsNullOrEmpty(r.Model)?"記録なし":r.Model+
                 (String.IsNullOrEmpty(r.ModelSource)?"":"（"+r.ModelSource+"）");
+            string family=Antigravity.Family(r);
+            if(family!="")model=family+"  /  "+model;
             string effort=r.Effort==""?"記録なし":r.EffortName+
                 (String.IsNullOrEmpty(r.EffortSource)?"":"（"+r.EffortSource+"）");
             bool settings=(!String.IsNullOrEmpty(r.Model) && Row.FromSetting(r.ModelSource)) ||
@@ -605,11 +610,11 @@ namespace UsageSessions
                 (includeChildren || !data.Children.Contains(x.Key)) &&
                 (limit==0 || limit==1 && (data.Live.Contains(x.Key) || x.State=="作業中") ||
                 limit==2 && x.Utc>now.AddDays(-1) || limit==3 && x.Utc>now.AddDays(-7) || limit==4 && data.Live.Contains(x.Key)) &&
-                TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.EffortName+" "+x.Effort+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
+                TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+Antigravity.SearchTerms(x)+" "+x.EffortName+" "+x.Effort+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
             var rows=SelectWork(matches,name,status);
             if(sort==5)rows=(descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc)).ToList();
             else if(sort>=0)rows=(descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort))).ToList();
-            else if(name=="")rows=ShowProvidersFirst(rows);
+            else if(name=="")rows=ShowProvidersFirst(rows,!mask.Checked);
             updating=true;
             try{BindView(rows,refreshData);}finally{updating=false;}
             grid.Invalidate();UpdateActions();
