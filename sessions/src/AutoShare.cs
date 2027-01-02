@@ -112,16 +112,18 @@ namespace UsageSessions
                 if (link.Tasks==null || link.Tasks.Length>ShareTask.Limit)throw new FormatException();
                 if (!link.Plans && !link.Payments && !link.Counts && !link.Quotas && link.Tasks.Length==0)
                     throw new FormatException("共有する項目を選択してください。");
-                if (link.Providers==null || link.Providers.Length==0 || link.Providers.Length>Feeds.Sources.Length)
+                if (link.Providers==null || link.Providers.Length==0 || link.Providers.Length>WorkAi.ShareSources.Length)
                     throw new FormatException("共有する AI を選択してください。");
                 var providers=new List<string>();
                 foreach (var value in link.Providers)
                 {
-                    string name=Feeds.Sources.FirstOrDefault(s=>String.Equals(s,(value??"").Trim(),StringComparison.OrdinalIgnoreCase));
+                    string name=WorkAi.ShareSources.FirstOrDefault(s=>String.Equals(s,(value??"").Trim(),StringComparison.OrdinalIgnoreCase));
                     if (name==null) throw new FormatException("対応していない AI です。");
                     if (!providers.Contains(name)) providers.Add(name);
                 }
                 link.Providers=providers.ToArray();
+                if(providers.Any(WorkAi.Known) && !link.Counts && !link.Quotas)
+                    throw new FormatException("Copilot と Gemini は残量または会話数を選んでください。");
                 ShareTask.Validate(link);
                 link.Folder=(link.Folder??"").Replace('/','\\').TrimEnd('\\');
                 if (!Regex.IsMatch(link.Folder,@"\A[A-Za-z]:\\.+") ||
@@ -199,7 +201,7 @@ namespace UsageSessions
                 // invitation and output location out of the item generator.
                 var items=collect(data,new AutoLink {Providers=(string[])link.Providers.Clone(),Plans=link.Plans,
                     Payments=link.Payments,Counts=link.Counts,Quotas=link.Quotas,UntilUtc=link.UntilUtc});
-                if (items==null || items.Any(x=>x==null || !link.Providers.Contains(x.Provider) ||
+                if (items==null || items.Any(x=>x==null || !link.Providers.Contains(x.Provider) || !WorkAi.ShareItem(x) ||
                     !(x.Kind=="quota" && link.Quotas || x.Kind=="activity" && link.Counts ||
                       x.Kind=="account" && (link.Plans || link.Payments))))
                     throw new FormatException("共有の選択に含まれない項目があります。");

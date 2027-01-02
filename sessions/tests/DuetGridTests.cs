@@ -48,7 +48,8 @@ namespace UsageSessions
                 int band=(int)Field(t,"duetHeight"),left=(int)Field(t,"CreditLeft"),w=(int)Field(t,"CreditWidth");
                 Check((band>0)==(pc && links<10),"PC band");
                 Check(t.PersonalCount==Math.Min(10,links+1) && t.NextSlot()==(links==10?0:links+2),"Duet-only occupied rows");
-                Check(t.Sources.SequenceEqual(Feeds.QuotaSources) && w>=104,"separate column");
+                Check(t.Sources.SequenceEqual(Feeds.QuotaSources.Concat(new[]{WorkAi.Copilot,WorkAi.Gemini})) && w>=104,
+                    "Duet remains separate from home providers");
                 int x=px(left+w/2);
                 var hover=(ToolTip)Field(t,"hover");
                 for(int i=1;i<=10;i++){
@@ -139,7 +140,7 @@ namespace UsageSessions
                 Check(TeamGrid.DisplayMeters(s.Quotas).Single()==q && s.Quotas.Contains(manual),"prefer app without removing custom feed");
                 Check(TeamGrid.DisplayMeters(new[]{manual}).Single()==manual,"keep manual fallback");
                 t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
-                Check(t.Pages==1 && t.Sources.Last()=="Muse" && t.PageFor("Muse",s)==0,"Muse on first page");
+                Check(t.Sources[6]=="Muse" && t.PageFor("Muse",s)==0,"Muse on first page");
                 Check(TeamGrid.Fits(TeamGrid.Scope(q),2) && !TeamGrid.Fits(TeamGrid.Scope(q),1),"weekly filter");
                 var date=q.MuseResetDate.ToString("M/d",Activity.Iso);
                 Check(TeamGrid.ResetStamp(q)==date && !date.Contains(":"),"local date without invented time");
@@ -222,8 +223,8 @@ namespace UsageSessions
                 t.Metric=4;t.Page=0;
                 q.Detail="Muse 公式 Web";q.LocalPlan="Maximum";q.Utc=DateTime.UtcNow;
                 t.InvalidateLocal();t.SetLocal(s,new List<AccountData>(),new Dictionary<string,string>(),"");
-                Check(t.Sources.Count==7 && t.Sources.Last()=="Muse" && t.Pages==1 &&
-                    ((string)Run(t,"Caption","","Muse",true)).Contains("プラン Maximum（公式 Web）"),"all main plans on one page");
+                Check(t.Sources.Count==9 && t.Sources[6]=="Muse" && t.PageFor("Muse")==0 &&
+                    ((string)Run(t,"Caption","","Muse",true)).Contains("プラン Maximum（公式 Web）"),"Muse plan on first page");
                 t.Size=new Size(px(width),px(t.MeasureHeight(width,255,width<=850)));
                 using(var picture=new Bitmap(t.Width,t.Height))t.DrawToBitmap(picture,t.ClientRectangle);
                 q.Detail="前回 Muse 公式 Web";
@@ -233,10 +234,10 @@ namespace UsageSessions
                 s.Providers.Add("Fixture");
                 Check(t.PageFor("Fixture",s)==1,"custom provider page before rendering");
                 t.Page=1;t.Rebuild();
-                Check(t.Pages==2 && (string)Run(t,"LabelFor",0)=="Fixture" && (int)Field(t,"CreditWidth")==0,
-                    "next page starts after Muse");
+                Check(t.Pages==2 && (string)Run(t,"LabelFor",2)=="Fixture" && (int)Field(t,"CreditWidth")==0,
+                    "custom provider after both work columns");
                 t.Metric=3;t.Rebuild();
-                Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",0)=="Fixture","quota only");
+                Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",2)=="Fixture","quota only");
             }
         }
         static void MuseAccounts(int width,int budget,float scale,int linked,bool member){
@@ -522,11 +523,83 @@ namespace UsageSessions
                 Check(TeamGrid.ReportScope(shared).StartsWith("Fable / Mythos 共通"),"one shared limit");
             }
         }
+        static void WorkColumns(int width,float scale){
+            using(var t=new TeamGrid(scale)){
+                var now=DateTime.UtcNow;
+                var snap=new Snapshot{Loaded=now.ToLocalTime()};
+                // Simulate both a recorded work provider and a provider that
+                // has never had a conversation. Neither is an AG model group.
+                snap.Providers.Add(WorkAi.Copilot);
+                snap.Quotas.Add(new Quota{Provider="Antigravity",Label="Gemini 週間",Utc=now,Remaining=81});
+                snap.Quotas.Add(new Quota{Provider=WorkAi.Copilot,Label="月間",Utc=now,Remaining=62,Detail="手動入力"});
+                t.SetLocal(snap,new List<AccountData>(),new Dictionary<string,string>(),"");
+                var member=new MemberUsage{Name="Sample",Updated=now};
+                member.Cells.Add(new MemberCell{Provider=WorkAi.Copilot,Conversations=8,Updated=now});
+                member.Cells.Add(new MemberCell{Provider=WorkAi.Gemini,Conversations=13,Updated=now});
+                t.SetPeople(new List<MemberUsage>{member},now,false);
+                Func<int,int> px=v=>(int)Math.Round(v*scale);
+                int workPage=width<1460?1:0;
+                var names=new[]{WorkAi.Copilot,WorkAi.Gemini};
+                Check(TeamGrid.HomeName(names[0])=="Copilot" && TeamGrid.HomeName(names[1])=="Gemini","short work labels");
+                Check(((MemberCell)Run(t,"Pick","",names[0])).Quotas.Single().Remaining==62 &&
+                    !((MemberCell)Run(t,"Pick","",names[1])).Quotas.Any(),"AG does not supply Gemini capacity");
+                t.SetPageWidth(width);
+                foreach(int metric in new[]{0,1,2,4}){
+                    t.Metric=metric;t.Page=workPage;t.Rebuild();
+                    Check(t.Pages==workPage+1 && t.Sources.Count==(metric==2?8:9),"work and main providers");
+                    int height=t.MeasureHeight(width,430,width<900);
+                    t.Size=new Size(px(width),px(height));t.CreateControl();
+                    foreach(string ai in names){
+                        Check(t.PageFor(ai,snap)==workPage && t.Sources.Count(v=>v==ai)==1,"one work column");
+                        int col=t.Sources.IndexOf(ai)-workPage*(int)Field(t,"ColumnsPerPage");
+                        int x=(int)Run(t,"Step",col),end=(int)Run(t,"ColumnEnd",col);
+                        Check(end<=width && end-x>=110 && (string)Run(t,"LabelFor",col)==ai,"work column fits");
+                        if(ai==WorkAi.Gemini)Check(end==width,"use full last page");
+                        if(t.Matrix){
+                            string found;
+                            int mainY=px((int)Field(t,"head")+12);
+                            Check(t.AccountHit(new Point(px(x+9),mainY),out found)==1 && found==ai,
+                                "local account in work column");
+                            int slot=0;
+                            string edited="";
+                            t.EditPersonal=(n,key)=>{slot=n;edited=key;};
+                            Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,px(x+9),mainY,0));
+                            Check(slot==1 && edited==ai,"edit work meter from main row");
+                            Run(t,"OnKeyDown",new KeyEventArgs(Keys.End));
+                            Run(t,"OnKeyDown",new KeyEventArgs(Keys.Enter));
+                            Check(slot==10 && edited==ai,"edit work meter from tenth row");
+                        }
+                        if(metric==2){
+                            string count=(string)Run(t,"MetricValue",Run(t,"Pick",member.Name,ai));
+                            Check(count==(ai==WorkAi.Copilot?"8 件":"13 件"),"member count with no plan or quota");
+                        }
+                        string person=null,opened=null;
+                        t.Details=(who,key)=>{person=who;opened=key;};
+                        Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,px(x+12),px((int)Field(t,"SelfBottom")+12),0));
+                        Check(person==member.Name && opened==ai,"member work detail");
+                    }
+                    using(var pic=new Bitmap(t.Width,t.Height))t.DrawToBitmap(pic,t.ClientRectangle);
+                }
+                t.SetPageWidth(1800);
+                Check(t.Page==0 && t.Pages==1,"wide after compact");
+                t.SetPageWidth(752);
+                Check(t.Page==1 && (string)Run(t,"LabelFor",1)==WorkAi.Gemini,"focused Gemini retained");
+                t.HideMembers(true);
+                Check(!t.People.Any() && !t.AccessibleDescription.Contains(member.Name),"no masked member");
+                snap.Providers.AddRange(Enumerable.Range(1,10).Select(n=>"Custom"+n));
+                t.Rebuild();t.Page=t.PageFor("Custom10");t.Rebuild();
+                Check(t.Page==2 && (string)Run(t,"LabelFor",4)=="Custom10","custom providers retained");
+            }
+        }
         [STAThread]
         static int Main(){
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
+                WorkColumns(752,1);
+                WorkColumns(1100,1.25f);
+                WorkColumns(1460,1.5f);
+                WorkColumns(1940,1);
                 AccountWindows();
                 ClaudeFamilyLabels(752,1);
                 ClaudeFamilyLabels(1027,1);

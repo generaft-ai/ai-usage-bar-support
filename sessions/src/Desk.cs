@@ -121,7 +121,7 @@ namespace UsageSessions {
     }
     internal static string Name(Quota q){return q.Provider+"\n"+q.Label;}
     internal static bool Usable(Quota q,DateTime now){
-        return q!=null && q.Fresh(now) && q.Detail!="手動入力" && q.Detail!="JSON" &&
+        return q!=null && q.Fresh(now) && q.Detail!="手動入力" && q.Detail!="JSON" && !WorkAi.Known(q.Provider) &&
           !ClaudeWeb.IsWeb(q) && !(q.Detail??"").StartsWith("Sakana AI Console") && q.Remaining>=0 && q.Remaining<=100;
     }
     internal static bool Sample(DeskConfig d,IEnumerable<Quota> limits,DateTime now){

@@ -25,7 +25,7 @@ namespace UsageSessions
         {
             data=get;
             Copy("メンバーと AI の利用状況を共有",24,8,420,39,Heading);
-            Copy("Gmail で招待すれば、共有フォルダーの準備は不要です。",451,12,335,32);
+            Copy("Copilot・Gemini も相手が選んで共有できます。",451,12,335,32);
             Rule(52);
 
             Copy("相手を招待する",24,63,153,30,Strong).ForeColor=Indigo;
@@ -35,14 +35,14 @@ namespace UsageSessions
             start.Add(first);
             StepCard("1　自分の Gmail を設定","招待する人が最初に 1 回だけ行います。",24);
             StepCard("2　相手にメールを送る","名前とメールアドレスを入力します。",284);
-            StepCard("3　相手が共有を許可する","相手の残量などが一覧に届きます。",544);
+            StepCard("3　相手が共有を許可する","Copilot・Gemini も選べます。",544);
             connected.Add(setup);
             connected.Add(Copy("相手の名前（ニックネーム可）",24,95,213,23));
             connected.Add(Copy("招待する相手のメールアドレス",248,95,335,23));
             alias=Add(new TextBox{MaxLength=32},24,121,211,28,"相手の表示名");
             to=Add(new TextBox{MaxLength=254},248,121,337,28,"招待先メールアドレス");
             invite=ActionButton("招待メールを送る",598,116,188,Send,true);
-            inviteHint=Copy("送信前に宛先を確認できます。相手が Windows で許可した内容だけが、自動で届きます。",24,151,762,26);
+            inviteHint=Copy("相手が共有する AI と項目を選びます。Copilot・Gemini の共有には双方で最新版をお使いください。",24,151,762,26);
             connected.AddRange(new Control[]{alias,to,invite,inviteHint});
             alias.TextChanged+=delegate{EnableInvite();};
             to.TextChanged+=delegate{EnableInvite();};
@@ -73,6 +73,7 @@ namespace UsageSessions
             notice=Band("",498,46);
             ActionButton("従来のファイル共有・登録",24,557,222,()=>{Choice="legacy";Close();});
             ActionButton("フォルダー共有の設定・停止",255,557,238,()=>{Choice="send";Close();});
+            ActionButton("組織の使用量",502,557,153,()=>{if(!busy)WorkAdmin.ShowFor(this);});
             CancelButton=ActionButton("閉じる",664,557,122,Close);
             FormClosing+=(o,e)=>{if(busy && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
             // The main app performs the automatic network sync. Only refresh this

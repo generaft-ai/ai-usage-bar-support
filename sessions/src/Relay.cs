@@ -84,10 +84,10 @@ namespace UsageSessions
             @"[0-9]{1,3}(?:日|時間)|週間|月間|(?:Claude/GPT|Gemini) (?:5時間|週間))   残り (?:100|[0-9]{1,2}(?:[.,][0-9])?)%\z",
             RegexOptions.CultureInvariant);
         static Match Check(PromptItem i,bool sending){
-            if(i==null || !Feeds.Sources.Contains(i.Provider) || Sharing.Check(i)!="" ||
+            if(i==null || !WorkAi.ShareItem(i) || Sharing.Check(i)!="" ||
                !String.IsNullOrEmpty(i.Session) || (i.Kind!="quota" && i.Kind!="account" && i.Kind!="activity"))
                 throw new FormatException();
-            if(i.Kind!="quota")return Match.Empty;
+            if(i.Kind!="quota" || WorkAi.Known(i.Provider))return Match.Empty;
             var m=Meter.Match(i.Text);
             if(!m.Success || (m.Groups["extra"].Success && (!sending || i.Provider!="Claude Code" ||
                 !ClaudeQuotaLabel.Extra(m.Groups["extra"].Value))))
@@ -247,7 +247,8 @@ namespace UsageSessions
             return new MailLink{Sending=true,Name=Email((string)r["owner"]),Deployment=parts[0],Id=parts[1],Public=pub,Token=MailEnvelope.Token()};
         }
         internal void Accept(MailLink l,string fragment,int days,Snapshot data){
-            if(!l.Sending || (days!=7 && days!=30) || l.Providers.Length==0 || l.Providers.Any(p=>!Feeds.Sources.Contains(p))
+            if(!l.Sending || (days!=7 && days!=30) || l.Providers.Length==0 || l.Providers.Any(p=>!WorkAi.ShareSources.Contains(p))
+               || (l.Providers.Any(WorkAi.Known) && !l.Quotas && !l.Counts)
                || !(l.Counts || l.Quotas || l.Plans || l.Payments))throw new FormatException();
             var parts=fragment.Split('.');
             if(parts.Length!=4 || parts[0]!=l.Deployment || parts[1]!=l.Id || MailEnvelope.Pin(l.Public)!=parts[3])throw new FormatException();

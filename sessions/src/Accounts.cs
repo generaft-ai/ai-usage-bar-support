@@ -255,16 +255,18 @@ namespace UsageSessions
         }
         internal static List<PromptItem> ForShare(Snapshot snap,AutoLink link)
         {
-            return Select(snap,link,link.Payments || link.Plans?ReceiptCache.Load():new ReceiptCache());
+            return Select(snap,link,(link.Payments || link.Plans) && link.Providers.Any(p=>Feeds.Sources.Contains(p))
+                ?ReceiptCache.Load():new ReceiptCache());
         }
         internal static List<PromptItem> Select(Snapshot snap,AutoLink link,ReceiptCache cache)
         {
             var result=new List<PromptItem>();
             string month=Activity.Period(DateTime.Now);
-            var counts=link.Counts?Activity.Local(snap):new List<Activity>();
+            var counts=link.Counts?Activity.Local(snap,forSharing:true):new List<Activity>();
             if(cache.Updated<DateTime.UtcNow.AddHours(-48))cache=new ReceiptCache();
-            foreach(var p in link.Providers.Distinct().Where(s=>Feeds.Sources.Contains(s))){
-                if(link.Plans || link.Payments){
+            foreach(var p in link.Providers.Distinct().Where(s=>WorkAi.ShareSources.Contains(s))){
+                bool workplace=WorkAi.Known(p);
+                if(!workplace && (link.Plans || link.Payments)){
                     var x=Local(p,month,cache);
                     if(!link.Plans)x.Plan="";
                     if(!link.Payments){x.Jpy=x.Usd=x.Meter=null;x.PaidDay="";}
@@ -273,9 +275,10 @@ namespace UsageSessions
                 if(link.Counts)result.AddRange(counts.Where(v=>v.Month==month && v.Provider==p).Select(v=>v.Item()));
                 if(link.Quotas){
                     int i=0;
-                    foreach(var q in snap.Quotas.Where(x=>x.Provider==p && !ClaudeWeb.IsWeb(x) && !(x.Detail??"").StartsWith("Claude Desktop") && x.Fresh(DateTime.UtcNow)).Take(8)){
+                    foreach(var q in snap.Quotas.Where(x=>x.Provider==p && (!workplace || WorkMeters.Shareable(x)) &&
+                        !ClaudeWeb.IsWeb(x) && !(x.Detail??"").StartsWith("Claude Desktop") && x.Fresh(DateTime.UtcNow)).Take(8)){
                         if(Double.IsInfinity(q.Remaining) || Double.IsNaN(q.Remaining) || q.Remaining<0 || q.Remaining>100)continue;
-                        string label=Regex.IsMatch(q.Label??"",@"\A(?:[0-9]{1,3}(?:時間|日)|週間|月間|(?:Claude/GPT|Gemini) (?:5時間|週間))\z")?q.Label:"枠 "+(++i);
+                        string label=workplace || Regex.IsMatch(q.Label??"",@"\A(?:[0-9]{1,3}(?:時間|日)|週間|月間|(?:Claude/GPT|Gemini) (?:5時間|週間))\z")?q.Label:"枠 "+(++i);
                         if(link.NamedWindows && p=="Claude Code" && (q.Detail??"").StartsWith("Claude Code /usage",StringComparison.Ordinal) &&
                            ClaudeQuotaLabel.Allowed(q.Label))label=q.Label;
                         // Keep the shared record readable even if Windows uses a non-ASCII decimal separator.

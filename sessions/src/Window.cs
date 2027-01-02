@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.21.0")]
-[assembly: AssemblyFileVersion("1.4.21.0")]
-[assembly: AssemblyInformationalVersion("1.4.21")]
+[assembly: AssemblyVersion("1.4.22.0")]
+[assembly: AssemblyFileVersion("1.4.22.0")]
+[assembly: AssemblyInformationalVersion("1.4.22")]
 namespace UsageSessions
 {
     internal static class Program
@@ -198,7 +198,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.21  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.22  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -287,6 +287,7 @@ namespace UsageSessions
             reader.DoWork+=(s,e)=>{
                 var snap=Snapshot.Load();links.Merge(snap);
                 WorkAi.Current.Merge(snap);
+                WorkMeters.Merge(snap,accounts,DateTime.UtcNow);
                 Dispatch.Merge(snap);
                 Desk.Observe(snap);
                 snap.PrepareList();
@@ -474,7 +475,7 @@ namespace UsageSessions
         {
             switch(i)
             {
-                case 0:return r.WorkProvider+(data.Children.Contains(r.Key)?"  / 子":"");
+                case 0:return TeamGrid.HomeName(r.WorkProvider)+(data.Children.Contains(r.Key)?"  / 子":"");
                 case 1:
                     if(mask.Checked || String.IsNullOrEmpty(r.Model))return "—";
                     string family=Antigravity.Family(r);
@@ -564,6 +565,7 @@ namespace UsageSessions
                 provider.BeginUpdate();
                 try{provider.Items.Clear();provider.Items.Add("すべての AI");provider.Items.AddRange(workProviders.ToArray());}
                 finally{provider.EndUpdate();}
+                LayoutUi();
             }
             provider.SelectedIndex=1+workProviders.IndexOf(old);
             if(loading && provider.SelectedIndex>0)team.Page=team.PageFor(old,result);

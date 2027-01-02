@@ -1,8 +1,8 @@
 # Gmail 招待で AI の利用状況を共有する
 
-**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.21/AI-Usage-Bar-Sessions-1.4.21-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.21/AI-Usage-Bar-Sessions-1.4.21-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.21) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.22/AI-Usage-Bar-Sessions-1.4.22-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.22/AI-Usage-Bar-Sessions-1.4.22-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.22) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で無料の Windows 版 AI Usage Bar Sessions 1.4.21 を起動してください（旧版は beta.12 以降に対応）。更新前は通知アイコンを右クリックして「終了」を選びます。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
+**招待する人が利用状況を受け取り、招待を受けた人が自分の共有範囲を決めます。** 双方で無料の Windows 版 AI Usage Bar Sessions 1.4.22 を起動してください（旧版は beta.12 以降に対応）。更新前は通知アイコンを右クリックして「終了」を選びます。共有フォルダーの作成、同期先の指定、共有鍵の受け渡しは不要です。スマートフォンやブラウザーだけでは PC 上の利用状況を取得できません。
 
 ## どちらから始めますか？
 
@@ -19,9 +19,16 @@
 1. 招待した人をメール以外の手段でも確認します。**リンクは転送しないでください。** 48 時間以内に最初に許諾した端末が使います。宛先のメールアカウントと端末の所有者は自動照合されません。
 2. Windows で MSI を開いてインストールし、スタートメニューから「AI Usage Bar Sessions」を起動します。ZIP 版はすべて展開し、AIUsageBarSessions.exe を開きます。初回は画面共有を切って「この PC で始める」を押します。「見本を見る」だけでは連携しません。メールのリンクを開き、案内ページの「Sessions で許諾内容を確認」を押します。アプリを開く確認が出たら、開くアプリ名を確認してください。案内ページでパスワードや管理キーを求めることはありません。
 3. アプリの「相手を確認する」に表示されたアドレスとメールの実際の送信元を照合してください。この表示は連携先の自己申告です。心当たりがない、または一致しない場合は「共有せずに閉じる」を選びます。確認時に招待元の Google Apps Script に招待の有効性を問い合わせます。この時点で AI の利用状況は送りません。
-4. 「共有する AI と内容を選ぶ」と「期間を選ぶ」で共有範囲を決めます。初期値は対応する全 AI の残量のみ、7 日間です。不要な AI の選択を外してください。期間は 7 日間または 30 日間です。**「許諾して共有」** を押すと初回送信が始まります。招待を受けた方には Apps Script の設定や Gmail の受信箱へのアクセス許可は不要です。
+4. 「共有する AI と内容を選ぶ」と「期間を選ぶ」で共有範囲を決めます。初期値は従来の 6 社の残量のみ、7 日間です。不要な AI の選択を外してください。期間は 7 日間または 30 日間です。**「許諾して共有」** を押すと初回送信が始まります。招待を受けた方には Apps Script の設定や Gmail の受信箱へのアクセス許可は不要です。
 
 **リンクで開かない場合**　アプリは通常利用の開始時に Windows ユーザー単位で「aiusagebar」リンクを登録しようとします。既存の関連付けや端末の制限で登録できないことがあります。「招待リンクをコピー」を押し、ホーム右上の「メンバーを招待」→「届いた招待を開く」の欄に貼り付けて「許諾内容を確認」を選んでください。メールからコピーする場合は、末尾まで含む元の招待 URL を使います。リンクの書き換えや切り詰め、期限切れ、使用済みの場合は、元の招待を解除して再発行してもらってください。
+
+### Microsoft 365 Copilot と Gemini を共有する
+
+双方で 1.4.22 以降を使い、受け取る側の新しい招待に対して、共有する側が AI と項目を選んでください。最初は 2 社とも未選択です。既存の許諾範囲はそのままです。
+
+- 「残りの利用枠」は自分の 01 に登録した割合と確認時刻を共有します。ホームのマスから公式画面の数値を入力するか、更新されるローカルファイルを指定します。「5時間」「週間」「月間」「契約枠」が対象です。
+- 「会話数」は今月アプリに記録した送信件数と更新日数を共有します。この 2 社のプラン・支払い・02〜10 の残量・本文・組織レポートは送りません。会社全体の確認には「組織の使用量」を使います。
 
 ### Gmail 招待後の確認
 

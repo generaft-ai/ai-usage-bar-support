@@ -304,7 +304,7 @@ namespace UsageSessions
         static void OnlyMetrics(List<PromptItem> items,bool sealedFile)
         {
             if(items==null || items.Any(i=>i==null || (i.Kind!="account" && i.Kind!="activity" && i.Kind!="quota" && !(sealedFile && i.Kind=="task" && ShareTask.IsSummary(i))) ||
-                !Feeds.Sources.Contains(i.Provider)))throw new FormatException("自動共有の対象外です。");
+                !WorkAi.ShareItem(i)))throw new FormatException("自動共有の対象外です。");
         }
         internal static void Publish(string folder,string id,string invite,List<PromptItem> items,bool create,string secret="")
         {
