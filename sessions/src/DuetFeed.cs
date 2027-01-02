@@ -105,12 +105,14 @@ namespace UsageSessions
         }
         async void Drain(){
             busy=true;
+            var attempted=UsageSchedule.Continuous?null:new HashSet<string>();
             try{
                 while(!closed){
                     DateTime now=DateTime.UtcNow;
-                    var x=Store.Rows.Values.Where(v=>v.Slot!=editing && v.Binding==Binding(v.Slot) &&
+                    var x=Store.Rows.Values.Where(v=>v.Slot!=editing && (attempted==null || !attempted.Contains(v.Id)) && v.Binding==Binding(v.Slot) &&
                         (v.Due<=now || v.Due>now.AddMinutes(6))).OrderBy(v=>v.Due).ThenBy(v=>v.Slot).FirstOrDefault();
                     if(x==null)return;
+                    if(attempted!=null)attempted.Add(x.Id);
                     x.Due=now.AddMinutes(5);
                     string plan="";
                     try{

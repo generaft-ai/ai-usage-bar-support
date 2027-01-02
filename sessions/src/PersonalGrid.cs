@@ -523,6 +523,11 @@ namespace UsageSessions
                     TextAt(g,MuseLinked?"連携を確認":"＋ ログイン",skyline,indigo,pos,h>=34?y+h/2:y,span,h>=34?17:h);
                     return;
                 }
+                if(!UsageSchedule.Continuous && !all.Any(q=>q.Fresh(now)) &&
+                    ((main && src==null && Feeds.Sources.Contains(ai)) || (src!=null && src.Status=="期限切れ"))){
+                    TextAt(g,"更新で確認",small,muted,pos,y,span,h);
+                    return;
+                }
                 string caption=all.Any(q=>q.Fresh(now))?"対象外":src==null?Feeds.Sources.Contains(ai)?"＋ ログイン":"未取得":src.Status=="確認中"?"確認中":
                     src.Status=="期限切れ"?"期限切れ":(src.Status??"").Contains("待って")?"記録待ち":(src.Status??"").Contains("ログイン")?"再ログイン":"要確認";
                 TextAt(g,caption,small,caption=="要確認"?amber:muted,pos,y,span,h);

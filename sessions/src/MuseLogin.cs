@@ -41,9 +41,9 @@ namespace UsageSessions
             save.Visible=save.Enabled=resume;
             if(resume)save.Text="自動取得を再開";
             heading.Text="公式 Web と連携済み"+(String.IsNullOrEmpty(account.RowName)?"":"  ・  "+account.RowName);
-            info.Text=!account.Direct?"「保存して再確認」で 01 の自動取得をオンにすると、Muse 終了後も約 4 分ごとに確認します。":
-                resume?"この行の自動取得はオフです。再開すると、約 4 分ごとに確認します。":
-                "Muse を閉じても、このアプリの起動中は約 4 分ごとに自動更新します。";
+            info.Text=!account.Direct?"「保存して再確認」で 01 の自動取得をオンにすると、Muse 終了後も"+UsageSchedule.Timing("約 4 分ごと")+"に確認します。":
+                resume?"この行の自動取得はオフです。再開すると、"+UsageSchedule.Timing("約 4 分ごと")+"に確認します。":
+                "Muse を閉じても、このアプリの起動中は"+UsageSchedule.Timing("約 4 分ごと")+"に自動更新します。";
             origin.Text="この行のアカウントを切り替えるには「再ログイン」を選びます。";
             details=Notice("");
             UpdateDetails();

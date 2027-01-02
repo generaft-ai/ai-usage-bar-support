@@ -322,7 +322,7 @@ namespace UsageSessions
             if(full && p==null && ai=="Muse"){
                 entries.Add("各行の「＋ ログイン」から Muse 公式ログインを行います。最大10アカウントまで接続できます。");
                 entries.Add("メインの連携は 01 のマス、追加分は各行のマスから確認・変更できます。");
-                entries.Add("連携後は Muse を閉じても、本アプリの起動中は約4分ごとに確認します。日時はこの PC の現地時刻です。");
+                entries.Add("連携後は Muse を閉じても、本アプリの起動中は"+UsageSchedule.Timing("約4分ごと")+"に確認します。日時はこの PC の現地時刻です。");
                 entries.Add("メインのみ、未連携で自動取得を有効にすると Muse の「設定 → 一般」も読み取れます。日付のみなら時刻は不明です。");
             }
             else if(full)entries.Add(p==null?"数字をクリックでセッションを絞り込み　・　AI 名をクリックで全利用枠を確認":"クリックでメンバーの内訳");

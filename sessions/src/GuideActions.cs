@@ -114,7 +114,7 @@ namespace UsageSessions {
         if(!muse)desired[index]=true;
         return new GuideChange{
             Title=source.Name+(muse?" 01":"")+" の残りを自動で調べる",IsConnection=true,
-            Effect=muse?"01 の残量とリセット日時を約 4 分ごとに確認します。未連携なら Muse の「設定 → 一般」を文字認識で読みます。02〜10 の設定は変わりません。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
+            Effect=muse?"01 の残量とリセット日時を"+UsageSchedule.Timing("約 4 分ごと")+"に確認します。未連携なら Muse の「設定 → 一般」を文字認識で読みます。02〜10 の設定は変わりません。":"この PC の連携を使って利用状況を確認します。ログインや許可が必要なら「AI をつなぐ」で進めてください。",
             NextStep=muse?"01 の自動確認をオンにしたよ。初回はホームの「残量」→「全枠」で Muse 列の「＋ ログイン」を押そう。01〜10 の行に 1 つずつ追加できるよ。":null,
             Before=Yes(source.Enabled),After=Yes(true),current=()=>Yes(source.Enabled),
             write=undo=>{
@@ -171,7 +171,7 @@ namespace UsageSessions {
           case "history":ShowHistory();break;
           case "manual":Open(Guide);break;
           case "feedback":Open(Feedback);break;
-          case "refresh":Scan();break;
+          case "refresh":RefreshAll();break;
           case "how":Inside.Say(this,"1. ホームで作業をひとつ選びます。\n\n2. 「メモする」で次にやることを書きます。「別の AI に渡す」なら、続きのお願いを書いた下書きができます。\n\n3. 片づけるときは「完了にする」か「ほかの操作」を選びます。元の会話は消えません。","作業を整理する");break;
           case "practice":using(var f=new Studio(()=>data,OnQuota,null,GuideLesson.PracticePrompt,true))Inside.Show(f,this);break;
           case "new":case "notice":case "results":case "search":case "money":case "team":case "files":

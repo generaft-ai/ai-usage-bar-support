@@ -55,20 +55,64 @@ namespace UsageSessions
         internal readonly List<UsageMonth> Trend=new List<UsageMonth>();
         internal readonly List<UsageLine> Lines=new List<UsageLine>();
         internal bool HasShared {get{return Lines.Any(x=>x.Shared);}}
+        // Keep only the scope of a contribution, never a peer name or its text.
+        // A changed amount/count does not authorize an out-of-cycle refresh.
+        HashSet<string> sharedScope;
+        internal static HashSet<string> Scope(IEnumerable<KeyValuePair<string,PromptItem>> peers,DateTime month)
+        {
+            var keys=new HashSet<string>();
+            string first=Activity.Period(month.AddMonths(-5)),last=Activity.Period(month);
+            using(var hash=System.Security.Cryptography.SHA256.Create())
+            foreach(var pair in peers){
+                var item=pair.Value;
+                if(item==null || (item.Kind!="activity" && item.Kind!="account") ||
+                   (item.Kind=="account" && !String.IsNullOrEmpty(item.Session)) || Sharing.Check(item)!="")continue;
+                string period=PromptCenter.TargetMonth(item);
+                if(String.CompareOrdinal(period,first)<0 || String.CompareOrdinal(period,last)>0)continue;
+                string fields="";
+                if(item.Kind=="account"){
+                    if(period!=last)continue;
+                    var a=AccountData.Parse(item);
+                    fields=(a.Plan!=""?"P":"")+(a.Jpy.HasValue?"J":"")+(a.Usd.HasValue?"U":"")+(a.Meter.HasValue?"M":"");
+                }
+                string key=String.Join("\0",pair.Key,item.Kind,item.Provider,period,fields,item.SharedUtc==DateTime.MinValue?"single":"live");
+                keys.Add(Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(key))));
+            }
+            return keys;
+        }
+        internal bool StillShared()
+        {
+            if(sharedScope==null || sharedScope.Count==0)return true;
+            bool problems;
+            var peers=PromptCenter.ReportRows(out problems,summaryOnly:true);
+            return sharedScope.IsSubsetOf(Scope(peers,Month));
+        }
         internal UsageMonth Current {get{return Trend.Last();}}
         internal List<UsageSlice> Providers {get{return Current.Slices;}}
         internal bool SakanaUnknown;
-        internal int SakanaApiCount,SakanaChecks;
+        internal int SakanaApiCount,SakanaChecks,SakanaExternalCount,SakanaHermes,SakanaOpenCode;
         internal string SakanaNote {get{
-            if(SakanaApiCount==0)return "";
-            return "Sakana 01 の API 会話 "+SakanaApiCount.ToString(Activity.Iso)+" 件"+
-                (SakanaChecks>0?"（うち動作確認 "+SakanaChecks.ToString(Activity.Iso)+" 件）":"")+"。";
+            var note=SakanaApiCount==0?"":"Sakana 01 の API 会話 "+SakanaApiCount.ToString(Activity.Iso)+" 件（アプリ内 "+
+                (SakanaApiCount-SakanaExternalCount).ToString(Activity.Iso)+" 件、外部連携 "+SakanaExternalCount.ToString(Activity.Iso)+" 件"+
+                (SakanaChecks>0?"、うち動作確認 "+SakanaChecks.ToString(Activity.Iso)+" 件":"")+"）。";
+            if(SakanaHermes+SakanaOpenCode>0)note+=" 別集計（アカウント未確認） Hermes "+SakanaHermes.ToString(Activity.Iso)+
+                " 件、OpenCode "+SakanaOpenCode.ToString(Activity.Iso)+" 件。";
+            return note;
         }}
+        internal void DescribeApps(IEnumerable<Row> entries)
+        {
+            var month=entries.Where(x=>x.Utc.Kind==DateTimeKind.Utc && x.Utc<=AsOf.ToUniversalTime().AddMinutes(2)
+                && Activity.Period(x.Utc.ToLocalTime())==Activity.Period(Month)).Select(x=>x.Id).Distinct().ToList();
+            SakanaHermes=month.Count(x=>x.StartsWith(SakanaExternal.HermesPrefix,StringComparison.Ordinal));
+            SakanaOpenCode=month.Count(x=>x.StartsWith(SakanaExternal.OpenCodePrefix,StringComparison.Ordinal));
+        }
         internal void DescribeApi(IEnumerable<Row> entries)
         {
             var rows=entries.Where(x=>x.Utc.Kind==DateTimeKind.Utc && x.Utc<=AsOf.ToUniversalTime().AddMinutes(2)
                 && Activity.Period(x.Utc.ToLocalTime())==Activity.Period(Month)).ToList();
             SakanaApiCount=rows.Count;
+            SakanaExternalCount=rows.Count(x=>x.Id.StartsWith(SakanaApiLog.External,StringComparison.Ordinal)
+                || x.Id.StartsWith(SakanaApiLog.ExternalCheck,StringComparison.Ordinal));
             SakanaChecks=rows.Count(x=>x.Id.StartsWith(SakanaApiLog.Check,StringComparison.Ordinal));
         }
         internal const string MissingSakana="Sakana は残量連携のみでは会話数を確認できません。";
@@ -113,14 +157,18 @@ namespace UsageSessions
                 try{extra.AddRange(scan());}catch(Exception){failures++;}
             }
             var direct=new List<Row>();
+            var apps=new List<Row>();
             if(Feeds.Root==Feeds.UserRoot){
                 try{direct=SakanaApiLog.Scan();}catch(Exception){failures++;}
+                try{apps=SakanaExternal.Scan();}catch(Exception){failures++;}
             }
-            var view=WithLocalHistory(data,extra.Concat(direct));
+            var view=WithLocalHistory(data,extra.Concat(direct).Concat(apps));
             view.Errors+=failures;
             var report=Build(view,selected,team,peers,problem,accounts);
+            if(team && !UsageSchedule.Continuous)report.sharedScope=Scope(peers,report.Month);
             report.DescribeLocalSources(SakanaLink.Registered);
             report.DescribeApi(direct);
+            report.DescribeApps(apps);
             if(cache.Failed || (report.InProgress && cache.Updated!=DateTime.MinValue &&
                 cache.Updated<DateTime.UtcNow.AddHours(-48)))report.Partial=true;
             return report;
@@ -243,8 +291,8 @@ namespace UsageSessions
                 if(Partial)b.Append("一部集計不可・");
                 if(Team)b.Append("共有範囲は月ごとに異なります（Gmail は当月のみ）・");
                 if(SakanaUnknown && m==Current)b.Append(MissingSakana);
-                if(m==Current && x!=null && x.Name=="Sakana" && SakanaApiCount>0)
-                    b.Append(SakanaNote).Append("この PC からの直接送信分を内数として表示。");
+                if(m==Current && x!=null && x.Name=="Sakana" && SakanaNote!="")
+                    b.Append(SakanaNote).Append("いずれもこの PC の集計の内数です。");
                 b.Append("手入力を含む最終更新月別。送信回数や利用率は示しません,,,,\r\n");
             }
             foreach(var line in Lines){

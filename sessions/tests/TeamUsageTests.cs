@@ -198,6 +198,17 @@ namespace UsageSessions
             var account=new AccountData{Provider="Kimi",Month=month,Stamp=now,Plan="Sample",Jpy=1234,Usd=5,PaidDay=month+"-01"};
             var a=account.Item();
             var recordItem=record.Item();
+            var shown=new List<MemberUsage>{Build(recordItem,a)};
+            var changed=new Activity{Provider="Kimi",Month=month,Count=12,Days=2,Utc=now}.Item();
+            var allowed=new List<MemberUsage>{Build(changed,a)};
+            Check(Window.StillShared(shown,allowed).Single().Cells.Single().Conversations==9,"audit retains displayed count");
+            Check(Window.StillShared(shown,new List<MemberUsage>{Build(changed)}).Count==0,"narrow grant removes account");
+            Check(Window.StillShared(shown,new List<MemberUsage>()).Count==0,"revocation removes member");
+            Func<PromptItem,string,HashSet<string>> scopes=(item,name)=>UsageReport.Scope(
+                new[]{new KeyValuePair<string,PromptItem>(name,item)},now.ToLocalTime());
+            var original=scopes(recordItem,"A");
+            Check(original.Count==1 && original.SetEquals(scopes(changed,"A")),"count change preserves grant");
+            Check(!original.IsSubsetOf(scopes(changed,"B")) && !original.IsSubsetOf(scopes(a,"A")),"other peer or kind cannot renew grant");
             c=Build(task,a,recordItem).Cells.Single();
             Check(c.RunningKnown && c.Running==1 && !c.Info.Contains("private"),"task count without label");
             Check(c.Plan=="Sample" && c.Paid=="¥1,234 / $5" && c.Conversations==9,"monthly account");

@@ -89,7 +89,7 @@ namespace UsageSessions
             var detail=new Label { Font=small, ForeColor=Muted, AutoEllipsis=true, TextAlign=ContentAlignment.MiddleLeft };
             Place(panel,state,254,0,120,24);
             Place(panel,detail,14,45,523,22);
-            LabelText(panel,"約 4 分ごとに更新。02〜10 は「全枠」の「＋ ログイン」から",small,Muted,14,23,360,22);
+            LabelText(panel,UsageSchedule.Timing("約 4 分ごと")+"に更新。02〜10 は「全枠」の「＋ ログイン」から",small,Muted,14,23,360,22);
             var button=ButtonFor(panel,"Muse 公式ログイン",377,4,154,false);
             button.Enabled=!masked;
             const string local="未連携の 01 は Muse の「設定 → 一般」を Windows の文字認識で読み取ります。";
@@ -111,7 +111,7 @@ namespace UsageSessions
                 else message=linked?help:local;
                 detail.AccessibleName=detail.Text=message;
                 tips.SetToolTip(detail,message);
-                muse.AccessibleDescription=(linked?"Muse を閉じても、このアプリの起動中は 01 の残量とリセット日時を約 4 分ごとに確認します。":
+                muse.AccessibleDescription=(linked?"Muse を閉じても、このアプリの起動中は 01 の残量とリセット日時を"+UsageSchedule.Timing("約 4 分ごと")+"に確認します。":
                     local+"画面の保存・送信は行いません。")+"\n"+help+"\n"+accounts;
                 tips.SetToolTip(muse,muse.AccessibleDescription);
             };
@@ -234,7 +234,7 @@ namespace UsageSessions
             }
             else if(index==4){
                 var note=new Label {Font=small,ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft};
-                Action update=delegate{note.Text=SakanaLink.Registered?"登録済み ・ ブラウザーを閉じても約 1 分ごとに確認":"公式ログインで連携すると、画面を閉じても確認できます";};
+                Action update=delegate{note.Text=SakanaLink.Registered?"登録済み ・ ブラウザーを閉じても"+UsageSchedule.Timing("約 1 分ごと")+"に確認":"公式ログインで連携すると、画面を閉じても確認できます";};
                 Place(panel,note,14,51,390,23);update();
                 var link=new LinkLabel{LinkColor=Teal,Text="請求画面を開く",Font=small,TextAlign=ContentAlignment.MiddleRight};
                 link.LinkClicked+=delegate{try{Sakana.Open();}catch{Inside.Say(this,"公式ページを開けませんでした。",Text);}};

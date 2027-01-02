@@ -67,7 +67,7 @@ namespace UsageSessions
             L("2   現在の内容と今後の共有範囲",492,55,466,28,Strong);
             preview=BodyBox("共有する相手・場所・期限・項目と現在の値",492,91,466,210+dy);
             L("共有鍵は受け取る側の「メンバーの設定」で発行し、招待メールや同期先とは別の安全な経路で受け取ります。暗号化を外すと、フォルダーを開ける全員が読めます。タスクの自動共有は暗号化が必要です。",492,309+dy,466,70);
-            L("招待コード・共有 ID・AI 名・日時も記録します。起動中は約5分ごとに上書きし、月が変わると新しい月の情報を共有します。",492,382+dy,466,53);
+            L("招待コード・共有 ID・AI 名・日時も記録します。起動中は"+UsageSchedule.Timing("約5分ごと")+"に上書きし、月が変わると新しい月の情報を共有します。",492,382+dy,466,53);
             consent=Add(new CheckBox {Font=Strong,Text="共有先・期限・暗号化の設定を確認し、選んだ範囲で今後取得する値も自動共有することに同意します。"},
                 492,443+dy,466,52);
             start=B("自動共有を開始",492,506+dy,466,BeginSharing,true);
@@ -231,7 +231,7 @@ namespace UsageSessions
         {
             var link=reviewed;
             if (link==null || !consent.Checked) return;
-            if (!Confirm(Destination(link)+"\n\n表示された保存方式で、選んだ項目を約 5 分ごとに上書きします。"+
+            if (!Confirm(Destination(link)+"\n\n表示された保存方式で、選んだ項目を"+UsageSchedule.Timing("約 5 分ごと")+"に上書きします。"+
                 "\n停止後も相手のコピーや同期サービスの履歴は残る場合があります。\n\nこの内容で自動共有を開始しますか？"))
             { consent.Checked=false;return; }
             bool attempted=false;

@@ -83,7 +83,7 @@ namespace UsageSessions
                 "直近 28 日　　"+(Ms?"レポート更新日":"集計基準日（UTC）")+"　"+(s.AsOf.HasValue?s.AsOf.Value.ToString("yyyy/MM/dd"):"—")+
                 "　　　取得　"+Stamp(view.ReadUtc);
             hint.Text=demo?"「メンバーを見る」で 1 人ずつの利用状況を確認できます。見本を外すと管理者の接続に戻ります。":
-                "「—」は未確認です。公式レポートの反映には時間がかかる場合があります。\nアプリ起動時と起動中は 6 時間ごとに更新します。"+(view.Connected && !view.Busy && !view.Reauth && view.DueUtc>DateTime.UtcNow?"  次回　"+Stamp(view.DueUtc):"");
+                "「—」は未確認です。公式レポートの反映には時間がかかる場合があります。\n"+(UsageSchedule.Continuous?"起動時と 6 時間ごとに更新します。":"起動中は毎日 9 時と 18 時に更新します。")+(UsageSchedule.Continuous && view.Connected && !view.Busy && !view.Reauth && view.DueUtc>DateTime.UtcNow?"  次回　"+Stamp(view.DueUtc):"");
             status.ForeColor=!demo && !view.Busy && view.Message!=""?Color.SaddleBrown:Teal;
             status.Text=demo?"見本は保存されません。どちらの AI でも、集計をもとに相談文を作れます。":
                 view.Message!=""?view.Message:

@@ -79,6 +79,8 @@ namespace UsageSessions
         static readonly OrgSync googleSync=new OrgSync(false,Feeds.Root,new OrgBackend());
         internal static OrgSync For(bool ms){return ms?msSync:googleSync;}
         internal static void Tick(){msSync.Poll(DateTime.UtcNow);googleSync.Poll(DateTime.UtcNow);}
+        // Start without a credential only runs for an existing, authorized connection.
+        internal static void RefreshConnected(){msSync.Start();googleSync.Start();}
         internal static void Stop(){msSync.Cancel();googleSync.Cancel();}
         readonly string path;
         readonly bool ms;

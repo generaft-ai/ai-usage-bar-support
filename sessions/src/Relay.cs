@@ -321,6 +321,7 @@ namespace UsageSessions
             lock(gate){
                 l=Load().Links.FirstOrDefault(x=>x.Id==item.Id);
                 if(l==null || working.Contains(item.Id) || (!l.Stopping && l.State=="共有終了"))return;
+                if(snap==null && l.Sending && !MaintenanceDue(l,DateTime.UtcNow))return;
                 if(!l.Stopping && l.Until>DateTime.UtcNow.Ticks)working.Add(l.Id);
                 else if(!l.Stopping && !l.Sending)working.Add(l.Id);
                 else {l.Stopping=true;}
@@ -356,6 +357,10 @@ namespace UsageSessions
                         if(expires>DateTime.UtcNow.AddDays(31).Ticks || expires<=DateTime.UtcNow.Ticks)throw new FormatException();
                     }
                     if(flag=="active"){
+                        // An already displayed grant can be revoked between refreshes.
+                        // The relay's get response includes a sealed payload. Do not
+                        // open it or import new readings during a revocation check.
+                        if(snap==null)return;
                         v.Items=MailEnvelope.Unpack(l,(string)r["blob"],DateTime.UtcNow);
                         state=v.Items.Count==0?AwaitingData:"受信中";
                     }else if(flag=="waiting")state="許諾待ち";
@@ -386,12 +391,18 @@ namespace UsageSessions
                 throw;
             }finally{lock(gate)working.Remove(l.Id);}
         }
-        DateTime next;
+        DateTime next,nextMaintenance;
         bool running;
+        internal static bool MaintenanceDue(MailLink l,DateTime now){
+            return l.Stopping || (l.Sending && l.Until<=now.Ticks);
+        }
         internal Task Tick(Snapshot snap,bool manual=false){
+            bool maintenance=snap==null;
             lock(gate){
-                if(running || !File.Exists(path) || (!manual && DateTime.UtcNow<next))return Task.FromResult(false);
-                running=true;next=DateTime.UtcNow.AddSeconds(20);
+                if(running || !File.Exists(path) || (!manual && DateTime.UtcNow<(maintenance?nextMaintenance:next)))return Task.FromResult(false);
+                running=true;
+                if(maintenance)nextMaintenance=DateTime.UtcNow.AddSeconds(20);
+                else next=DateTime.UtcNow.AddSeconds(20);
             }
             return Task.Run(delegate{
                 try{
@@ -399,7 +410,12 @@ namespace UsageSessions
                     foreach(var l in cfg.Links){
                         lock(gate){
                             DateTime then;
-                            if(!l.Stopping && (l.State=="共有終了" || due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && (!manual || l.Sending)))continue;
+                            if(maintenance && !MaintenanceDue(l,DateTime.UtcNow)){
+                                MailView shown;
+                                if(l.Sending || !received.TryGetValue(l.Id,out shown) || shown.Items.Count==0 ||
+                                    (due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow))continue;
+                            }
+                            if(!maintenance && !l.Stopping && (l.State=="共有終了" || due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && (!manual || l.Sending)))continue;
                             if(l.Stopping && due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && then<DateTime.UtcNow.AddSeconds(65))continue;
                             due[l.Id]=DateTime.UtcNow.AddSeconds(l.Stopping?60:l.Sending?300:l.State=="許諾待ち"?60:120);
                         }

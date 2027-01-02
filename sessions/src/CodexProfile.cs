@@ -146,7 +146,7 @@ namespace UsageSessions
                 return result;
             }
             bool Initialize(string home){
-                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.29"}});
+                var init=Call("initialize",new{clientInfo=new{name="ai_usage_bar_sessions",title="AI Usage Bar Sessions",version="1.4.30"}});
                 string actual=(Text(init,"codexHome")??"").Replace('/','\\');
                 if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual.Substring(4);
                 if(!String.Equals(actual.TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))return false;

@@ -60,7 +60,7 @@ namespace UsageSessions
             duration=Combo("共有期間",184,390,119);
             duration.Items.AddRange(new[]{"7 日間","30 日間"});
             duration.SelectedIndex=0;
-            Copy("許可するとすぐに共有し、アプリの起動中は約 5 分ごとに更新します。",318,388,468,29);
+            Copy("許可するとすぐに共有し、アプリの起動中は"+UsageSchedule.Timing("約 5 分ごと")+"に更新します。",318,388,468,29);
             Band("選んだ項目は、後から取得した分も暗号化して相手の Google Apps Script 経由で送ります。\n氏名、会話名、入力した指示、メール本文は送りません。「メンバーを招待」からいつでも止められます。\n共有を止めても、すでに相手が保存したコピーは残ることがあります。",429,74);
             status=Copy("招待を確認しています…",24,509,762,41,Strong);
             cancel=ActionButton("共有せずに閉じる",24,557,178,Close);

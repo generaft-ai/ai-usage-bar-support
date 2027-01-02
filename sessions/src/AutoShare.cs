@@ -283,6 +283,7 @@ namespace UsageSessions
                         }
                         invalid=false;
                         Active=peers.Count;
+                        if(data==null)return; // Maintenance only. Never publish a stale snapshot.
                         foreach (var p in peers)
                         {
                             DateTime due;

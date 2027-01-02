@@ -23,6 +23,9 @@ namespace UsageSessions
         readonly DataGridView details;
         readonly Timer poll=new Timer{Interval=15000};
         internal Func<Snapshot,DateTime,bool,UsageReport> ReadReport=UsageReport.Load;
+        internal bool Continuous=UsageSchedule.Continuous;
+        internal Func<UsageReport,bool> CheckSharing=r=>r.StillShared();
+        int renderedRevision=-1;
         bool polling;
         int revision;
         public UsageReportForm(Func<Snapshot> get):this(get,false){}
@@ -73,7 +76,12 @@ namespace UsageSessions
             html=B("HTML を保存",429,669,137,()=>Save("html"));
             csv=B("CSV を保存",574,669,126,()=>Save("csv"));
             B("閉じる",708,669,110,()=>Close());
-            poll.Tick+=delegate{if(Visible && Enabled && !demo.Checked && !polling && !busy)Reload(true);};
+            poll.Tick+=delegate{
+                if(!Visible || !Enabled || demo.Checked || polling || busy)return;
+                var current=snapshot();
+                if(Continuous || renderedRevision<0 || (current!=null && current.UsageRevision!=renderedRevision))Reload(true);
+                else if(report!=null && report.Team && (report.HasShared || report.Trend.Any(m=>m.Shared>0)))AuditSharing();
+            };
             Disposed+=delegate{poll.Dispose();};
             Shown+=delegate{poll.Start();Reload();};
             period.ValueChanged+=delegate{Reload();};
@@ -87,7 +95,7 @@ namespace UsageSessions
             var today=DateTime.Today;
             var target=step==0?MonthStart(today):MonthStart(period.Value).AddMonths(step);
             if(target<period.MinDate || target>today)return;
-            period.MaxDate=today;
+            if(period.MaxDate!=today)period.MaxDate=today;
             period.Value=target;
         }
         void SetBusy(bool value)
@@ -136,9 +144,11 @@ namespace UsageSessions
                 (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
             reading.Text=ReadChart(next);
             coverage.Text=next.Sample?"見本はすべて架空のデータです。":
-                next.SakanaApiCount>0?next.SakanaNote+" この PC の直接送信分。Muse はメイン会話のみ。":
+                next.SakanaNote!=""?next.SakanaNote:
                 next.SakanaUnknown?"Sakana の会話数は未確認。右のボタンで開始できます。Muse はメイン会話のみ。":
                 "Muse はメイン会話のみ。Sakana は確認できた会話・作業のみです。";
+            coverage.AutoEllipsis=true;
+            coverage.AccessibleDescription=coverage.Text;
             if(!changed)return;
             panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
                 "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));
@@ -163,6 +173,19 @@ namespace UsageSessions
             status.Text=message;reading.Text=coverage.Text="";
         }
         void Reload(){Reload(false);}
+        async void AuditSharing()
+        {
+            var shown=report;
+            polling=true;
+            bool allowed=false;
+            try{allowed=await Task.Run(()=>CheckSharing(shown));}
+            catch{ }
+            finally{polling=false;}
+            if(!allowed && !IsDisposed && shown==report && !busy){
+                ClearReport("共有の許可や記録を確認できません。「再集計」で確認してください。");
+                SetBusy(false);
+            }
+        }
         async void Reload(bool automatic)
         {
             if(busy || IsDisposed)return;
@@ -173,11 +196,12 @@ namespace UsageSessions
                 if(demo.Checked){Display(UsageReport.Demo());return;}
                 var data=snapshot();var month=period.Value;bool team=scope.SelectedIndex==1;
                 if(data==null || (data.Loaded==DateTime.MinValue && data.Rows.Count==0 && data.Errors==0)){
-                    ClearReport("読み込み中です。自動で再集計します。");return;
+                    renderedRevision=-1;ClearReport("読み込み中です。自動で再集計します。");return;
                 }
+                renderedRevision=data.UsageRevision;
                 var next=await Task.Run(()=>ReadReport(data,month,team));
                 if(!IsDisposed && current==revision)Display(next);
-            }catch{if(!IsDisposed && current==revision)ClearReport("集計できませんでした。接続や共有の状態を確認してください。自動で再試行します。");}
+            }catch{if(!IsDisposed && current==revision)ClearReport("集計できませんでした。接続や共有の状態を確認してください。"+(Continuous?"自動で再試行します。":"「再集計」で再試行できます。"));}
             finally{
                 if(automatic)polling=false;
                 if(!IsDisposed && current==revision)SetBusy(false);

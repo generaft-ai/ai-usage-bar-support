@@ -93,12 +93,12 @@ namespace UsageSessions
                 else current=saved=DuetHistory.Load();
             }
         }
-        internal DuetCredits Latest(out bool show){
+        internal DuetCredits Latest(out bool show,bool probe=true,Action changed=null){
             lock(gate){
                 show=enabled;
                 if(!enabled)return null;
                 var now=DateTime.UtcNow;
-                if(!busy && (now>=due || due>now.AddSeconds(30))){
+                if(probe && !busy && (now>=due || due>now.AddSeconds(30))){
                     busy=true;
                     int id=generation;
                     ThreadPool.QueueUserWorkItem(delegate{
@@ -121,6 +121,7 @@ namespace UsageSessions
                             }
                             due=at.AddSeconds(23);
                         }
+                        if(changed!=null)changed();
                     });
                 }
                 return current!=null && current.Visible(now)?current:null;
