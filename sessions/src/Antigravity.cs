@@ -68,7 +68,8 @@ namespace UsageSessions
             return state=="IDLE" && !active ? "待機" : "不明";
         }
         // The latest generation has an explicit model ID in gen_metadata.data
-        // (protobuf field 3, nested field 28). Read only wire headers and the
+        // (3.28 preferred, 1.19 in the same generation as a fallback).
+        // Read only wire headers and the
         // model bytes. Never materialize a blob, step payload or message.
         sealed class Header
         {
@@ -87,33 +88,50 @@ namespace UsageSessions
                 }
                 return -1;
             }
-            // Return end of the requested length-delimited field. Its value
-            // starts at pos. Unknown fields are skipped by width or length.
+            bool SkipScalar(int end)
+            {
+                // Scalar varints can span all 64 bits. Lengths and offsets
+                // continue to use the stricter nonnegative Int32 decoder.
+                for(int i=0;i<10 && pos<end && budget-- > 0;i++){
+                    int b=read(pos++);
+                    if(b<0 || b>255 || (i==9 && b>1))return false;
+                    if(b<128)return true;
+                }
+                return false;
+            }
+            // Return end of the requested field. -1 means absent. Malformed
+            // or incomplete records return -2 and never trigger a fallback.
             int Find(int field,int end)
             {
                 while(pos<end && pos<131072)
                 {
                     int tag=Number(end),n;
-                    if(tag<8)return -1;
+                    if(tag<8 || (tag>>3)==field && (tag&7)!=2)return -2;
                     switch(tag&7)
                     {
-                        case 0: if(Number(end)<0)return -1;continue;
+                        case 0: if(!SkipScalar(end))return -2;continue;
                         case 1: n=8;break;
                         case 2: n=Number(end);break;
                         case 5: n=4;break;
-                        default:return -1;
+                        default:return -2;
                     }
-                    if(n<0 || n>end-pos)return -1;
+                    if(n<0 || n>end-pos)return -2;
                     if(tag==(field<<3|2))return pos+n;
                     pos+=n;
                 }
-                return -1;
+                return pos==end?-1:-2;
             }
             internal string Model(int size)
             {
                 int meta=Find(3,size);
-                if(meta<0 || meta-pos>1024*1024)return "";
-                int end=Find(28,meta);
+                if(meta==-2 || meta-pos>1024*1024)return "";
+                int end=meta<0?-1:Find(28,meta);
+                if(end==-1){
+                    pos=0;
+                    int other=Find(1,size);
+                    if(other<0 || other-pos>1024*1024)return "";
+                    end=Find(19,other);
+                }
                 if(end<=pos || end-pos>80)return "";
                 var text=new StringBuilder();
                 while(pos<end)
@@ -123,16 +141,35 @@ namespace UsageSessions
                     text.Append((char)b);
                 }
                 string id=text.ToString();
-                return Regex.IsMatch(id,@"\A(?:gemini-[0-9]|claude-|gpt-[0-9])[a-z0-9.-]+\z")?id:"";
+                return Regex.IsMatch(id,@"\A(?:(?:gemini-[0-9]|claude-|gpt-[0-9])[a-z0-9.-]+|gemini-(?:neon|helium|carbon|hydrogen)(?:-[a-z0-9.]+)*)\z")?id:"";
             }
         }
         internal static string ReadModel(int size,Func<int,int> read){return new Header(read).Model(size);}
+        // Friendly names from agy models. Preserve the raw generation ID and
+        // separate effort; never derive this from a global selection or quota.
+        static readonly Regex GeminiId=new Regex(@"\Agemini-(?:(?:4-)?(neon|carbon|hydrogen|helium)|4-(hydrogen-tiered)|3\.8-(flash))(?:-(?:minimal|low|medium|high|xhigh))?\z",RegexOptions.Compiled);
+        internal static string Family(Row row)
+        {
+            if(row.Provider!=Name || String.IsNullOrEmpty(row.Model))return "";
+            var m=GeminiId.Match(row.Model);
+            if(!m.Success)return "";
+            if(m.Groups[3].Success)return "Gemini 3.8 Flash";
+            if(m.Groups[2].Success)return "Gemini Hydrogen";
+            string s=m.Groups[1].Value;
+            return "Gemini "+Char.ToUpperInvariant(s[0])+s.Substring(1);
+        }
+        internal static string SearchTerms(Row row)
+        {
+            if(row.Provider!=Name || String.IsNullOrEmpty(row.Model))return "";
+            string family=Family(row);
+            return family+" "+row.Model.Replace('-',' ')+(family=="Gemini Neon"?" Gemini ネオン ジェミニネオン ジェミニ ネオン":"");
+        }
         internal static void SetModel(Row row,string id)
         {
             if(String.IsNullOrEmpty(id))return;
             row.Model=id;
             row.ModelSource="直近の生成記録";
-            var level=Regex.Match(id,@"\Agemini-.*-(minimal|low|medium|high)\z");
+            var level=Regex.Match(id,@"\Agemini-.*-(minimal|low|medium|high|xhigh)\z");
             if(level.Success){row.Effort=level.Groups[1].Value;row.EffortSource="モデル名の末尾";}
         }
         static string Generation(string path,Guid id)

@@ -251,6 +251,7 @@ namespace UsageSessions
             int maxHeight=compact?Math.Max(160,Math.Min(224,h-399)):Math.Min(420,Math.Max(240,h-445));
             // Leave space for the AI selectors and task rows even on a short screen.
             if(team.Matrix)maxHeight=Math.Max(240,Math.Min(550,h-(compact?213:273)-(filterShown?(compact?35:41):0)-(compact?137:166)));
+            if(agBar.Length>0)maxHeight=Math.Max(140,maxHeight-(compact?31:35));
             int actual=team.MeasureHeight(width,maxHeight,compact);
             Place(team,left,y,width,actual);
             return y+actual+(compact?7:12);

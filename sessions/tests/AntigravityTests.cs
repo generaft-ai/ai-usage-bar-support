@@ -5,6 +5,12 @@ namespace UsageSessions
     internal static class AntigravityTests
     {
         static void Check(bool yes,string label){ if(!yes) throw new Exception(label); Console.WriteLine("PASS "+label); }
+        static byte[] Record(byte outer,byte inner,string model)
+        {
+            byte[] data=System.Text.Encoding.ASCII.GetBytes(model);
+            return new byte[]{outer,(byte)(data.Length+3),inner,1,(byte)data.Length}.Concat(data).ToArray();
+        }
+        static string Read(byte[] data){return Antigravity.ReadModel(data.Length,i=>data[i]);}
         static void GenerationChecks()
         {
             string model="gemini-4-carbon-medium";
@@ -36,6 +42,25 @@ namespace UsageSessions
             bytes[header.Length+4]=32;
             Check(Antigravity.ReadModel(bytes.Length,i=>bytes[i])=="" && Antigravity.ReadModel(1000,i=>-1)=="" &&
                 Antigravity.ReadModel(1000,i=>255)=="","invalid ID, unavailable bytes and malformed length");
+            var fallback=Record(10,154,"gemini-neon");
+            var primary=Record(26,226,"gemini-helium-high");
+            Check(Read(fallback)=="gemini-neon" && Read(new byte[]{26,2,8,1}.Concat(fallback).ToArray())=="gemini-neon",
+                "same generation fallback only when model absent");
+            Check(Read(fallback.Concat(primary).ToArray())=="gemini-helium-high" &&
+                Read(primary.Concat(fallback).ToArray())=="gemini-helium-high","prefer primary regardless of field order");
+            Check(Read(Record(10,226,"gemini-neon"))=="" && Read(Record(26,154,"gemini-neon"))=="" &&
+                Read(fallback.Concat(Record(26,226,"invalid")).ToArray())=="" &&
+                Read(fallback.Concat(new byte[]{26,50,8}).ToArray())=="","wrong path and damaged primary cannot borrow a model");
+            var scalar=new byte[]{8,255,255,255,255,255,255,255,255,255,1};
+            Check(Read(scalar.Concat(primary).ToArray())=="gemini-helium-high","skip 64-bit varint");
+            scalar[10]=2;
+            Check(Read(scalar.Concat(primary).ToArray())=="","reject varint overflow");
+            r=new Row();
+            Antigravity.SetModel(r,Read(fallback));
+            Check(r.Model=="gemini-neon" && r.Effort=="","no assumed strength on Neon");
+            r=new Row();
+            Antigravity.SetModel(r,Read(Record(26,226,"gemini-4-neon-xhigh")));
+            Check(r.Model=="gemini-4-neon-xhigh" && r.Effort=="xhigh","explicit xhigh");
         }
         static int Main(string[] args)
         {

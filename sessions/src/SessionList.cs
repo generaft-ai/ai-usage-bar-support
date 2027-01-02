@@ -52,15 +52,21 @@ namespace UsageSessions
     {
         // Keep one representative per AI in reach even when another provider
         // owns thousands of newer rows. Explicit column sorts remain exact.
-        internal static List<Row> ShowProvidersFirst(List<Row> rows){
+        internal static List<Row> ShowProvidersFirst(List<Row> rows,bool showModels=true){
             var seen=new HashSet<string>();
+            var families=new HashSet<string>();
+            var examples=new List<Row>();
             var first=new List<Row>();
             var rest=new List<Row>();
             foreach(var r in rows){
+                string family=showModels?Antigravity.Family(r):"";
+                bool newFamily=family!="" && families.Add(family);
                 if(seen.Add(r.WorkProvider))first.Add(r);
+                else if(newFamily)examples.Add(r);
                 else rest.Add(r);
             }
-            if(first.Count<2)return rows;
+            if(first.Count<2 && examples.Count==0)return rows;
+            first.AddRange(examples);
             first.AddRange(rest);
             return first;
         }
