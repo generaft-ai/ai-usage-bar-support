@@ -127,12 +127,20 @@ namespace UsageSessions {
  internal sealed partial class GettingStarted {
     internal void ClickReport(){
         // The shell is deliberately invisible, so PerformClick() would be ignored.
-        var button=pages[0].Controls.OfType<Button>().Single(b=>b.Text=="活用レポートを見る");
+        var button=pages[3].Controls.OfType<Button>().Single(b=>b.Text=="活用レポートを見る");
         typeof(Button).GetMethod("OnClick",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(button,new object[]{EventArgs.Empty});
     }
     internal void CheckGuide(){
         Action<bool,string> checkTest=GuideTests.Check;
-        checkTest(!Visible && !shell.Visible && choices.Count==20,"directory in hidden page");
+        checkTest(!Visible && !shell.Visible && choices.Count==21,"directory in hidden page");
+        foreach(var label in new[]{"見本で練習","AI を選ぶ","Copilot","Gemini","活用レポートを見る"})
+            checkTest(pages[3].Controls.OfType<Button>().Count(b=>b.Text==label)==1,"graph route "+label);
+        foreach(var label in pages[3].Controls.OfType<Label>().Where(c=>c.Text.Length>5)){
+            var size=TextRenderer.MeasureText(label.Text,label.Font,new System.Drawing.Size(label.Width,int.MaxValue),
+                TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak);
+            checkTest(size.Height<=label.Height,"first graph instructions fit: "+label.Text);
+        }
+        checkTest(choices.Any(b=>((string[])b.Tag)[0]=="report"),"report discoverable");
         foreach(var item in GuideLesson.All)checkTest(item.Action=="practice" || choices.Any(x=>((string[])x.Tag)[0]==item.Action),"lesson "+item.Action);
         foreach(var item in GuideLesson.All.Take(4)){
             foreach(var pair in new[]{new{label=hint,text=item.Hint},new{label=check,text=item.Check}}){

@@ -9,8 +9,8 @@ namespace UsageSessions {
  internal sealed partial class GettingStarted {
     readonly Window shell;
     readonly GuideProgress progress=GuideProgress.Load();
-    readonly Button[] tabs=new Button[3],lessons=new Button[GuideLesson.All.Length];
-    readonly Panel[] pages=new Panel[3];
+    readonly Button[] tabs=new Button[4],lessons=new Button[GuideLesson.All.Length];
+    readonly Panel[] pages=new Panel[4];
     Label summary,number,mission,hint,check,saveInfo;
     Button open,complete,later;
     Panel bar,results;
@@ -24,21 +24,20 @@ namespace UsageSessions {
     volatile int generation;
     internal GettingStarted(Window parent,bool assistant=false,string initial=""):base("はじめてガイド",840,504){
         shell=parent;
-        var labels=new[]{"順番にやってみる","AI に頼む","機能を探す"};
-        var icons=new[]{"check","help","search"};
-        for(int i=0;i<3;i++){
-            int tab=i;
-            var b=tabs[i]=B(labels[i],21+i*187,13,178,()=>ShowTab(tab));
-            ((PaintedButton)b).Symbol=icons[i];b.Font=Strong;b.Height=D(39);
+        var labels=new[]{"機能別に練習","AI に頼む","機能を探す","グラフまでの3手順"};
+        var icons=new[]{"check","help","search","report"};
+        for(int i=0;i<tabs.Length;i++){
+            int tab=(i+3)%tabs.Length;
+            var b=tabs[tab]=B(labels[tab],21+i*201,13,192,()=>ShowTab(tab));
+            ((PaintedButton)b).Symbol=icons[tab];b.Font=Strong;b.Height=D(39);
         }
-        summary=L("",596,13,220,39,Strong);summary.TextAlign=ContentAlignment.MiddleRight;
-        summary.ForeColor=Teal;
         Add(new Panel{BackColor=Line},22,61,794,1);
+        pages[3]=BuildPage(BuildFirstGraph);
         pages[0]=BuildPage(BuildCourse);
         pages[1]=BuildPage(BuildAssistant);
         pages[2]=BuildPage(BuildDirectory);
         DrawStep();
-        ShowTab(assistant?1:0);
+        ShowTab(assistant?1:3);
         if(assistant && initial!=""){request.Text=initial;Resolve();}
         FormClosing+=delegate{generation++;};
     }
@@ -67,7 +66,33 @@ namespace UsageSessions {
         if(index==1){if(Visible)request.Focus();else ActiveControl=pages[1];}
         else if(index==2)filter.Focus();
     }
+    void StepHeading(int step,int y,string text){
+        var n=L(step.ToString(),22,y,31,31,Strong);
+        n.TextAlign=ContentAlignment.MiddleCenter;n.BackColor=PaintKit.Soft;n.ForeColor=Teal;
+        L(text,66,y,521,31,Strong);
+    }
+    void BuildFirstGraph(){
+        StepHeading(1,77,"まず、練習用のグラフを見てみましょう");
+        L("左の棒は月ごとの会話・作業の件数、右の表は選んだ月の内訳です。\n見本は自分の記録に入りません。「戻る」でここに戻ります。",66,110,550,49,Font);
+        B("見本で練習",623,95,191,()=>Launch("sample-report"));
+        Add(new Panel{BackColor=Line},22,171,793,1);
+        StepHeading(2,182,"使っている AI に合わせて、記録の方法を選びます");
+        L("Copilot・Gemini をブラウザーで使う方",66,218,545,24,Strong).ForeColor=Teal;
+        L("右の AI を選び、公式サイトで質問を送った後にこのアプリへ戻り、\n「送信したので記録する」を押します。過去の質問は取り込まれません。",66,244,553,48,Font);
+        B("Copilot",623,234,93,()=>Launch("copilot-web"));
+        B("Gemini",721,234,93,()=>Launch("gemini-web"));
+        L("このパソコンで Codex や Claude Code などを使う方",66,296,550,24,Strong).ForeColor=Teal;
+        L("読み取れる作業履歴は自動で集計します。残量も調べたいときだけ、\n「AI を選ぶ」でチェックを入れ、下の「保存して再確認」を押します。",66,322,553,49,Font);
+        B("AI を選ぶ",623,310,191,()=>Launch("connect"));
+        Add(new Panel{BackColor=Line},22,381,793,1);
+        StepHeading(3,391,"自分のグラフを開き、今月と前の月を比べます");
+        L("「見本」を外して「前月」「今月」で月を変えます。記録が出ないときは\n「ホーム」→「更新」を押し、もう一度「活用レポート」を開きます。",66,423,555,48,Font);
+        B("活用レポートを見る",623,409,191,()=>Launch("report"),true);
+        L("次は「機能別に練習」で通知や共有を設定できます。「機能を探す」では目的から探せます。",25,471,791,27).ForeColor=Teal;
+    }
     void BuildCourse(){
+        summary=L("",500,77,144,30,Strong);summary.ForeColor=Teal;
+        summary.TextAlign=ContentAlignment.MiddleRight;
         for(int i=0;i<lessons.Length;i++){
             int step=i;
             var b=lessons[i]=B("",21,77+i*40,253,()=>MoveTo(step));
@@ -75,27 +100,27 @@ namespace UsageSessions {
             b.AccessibleName=(step+1)+"  "+GuideLesson.All[step].Title;
         }
         number=L("",304,77,206,30,Strong);number.ForeColor=Teal;
-        var track=Add(new Panel{BackColor=PaintKit.Soft},545,89,265,8);
+        var track=Add(new Panel{BackColor=PaintKit.Soft},658,89,150,8);
         bar=new Panel{BackColor=Teal,Height=track.Height};track.Controls.Add(bar);
         mission=L("",303,114,510,45,Heading);
         hint=L("",305,163,507,74,Font);hint.ForeColor=Ink;
         open=B("",305,247,245,LaunchLesson,true);open.Font=Strong;open.Height=D(43);
-        var assistant=B("わからない？  AI に頼む",561,247,251,LessonHelp);
+        var assistant=B("この手順を AI に頼む",561,247,251,LessonHelp);
         assistant.Height=D(43);((PaintedButton)assistant).Symbol="help";
-        L("記録がなくても「見本」で試せるよ →",305,309,296,30,Strong).ForeColor=Teal;
+        L("記録がなくても見本で試せます →",305,309,296,30,Strong).ForeColor=Teal;
         B("活用レポートを見る",612,303,200,()=>Launch("report"));
         check=L("",305,341,509,50,Font);
         complete=B("",305,403,245,Complete,true);
         later=B("あとでやる",561,403,119,()=>MoveTo((progress.Step+1)%lessons.Length));
         B("最初の手順へ",690,403,122,()=>MoveTo(0));
-        saveInfo=L("「できた！」は自分でつける印です。後から続きを開けます。",305,449,510,34);
+        saveInfo=L("終わったら「確認した」を押します。進み具合はこの PC に残ります。",305,449,510,34);
     }
     void MoveTo(int step){
         progress.Step=step;
         bool saved=progress.Save();
         DrawStep();
         saveInfo.Text=!saved?"進み具合を保存できませんでした。今回はこのまま続けられます。":
-            progress.Done.All(x=>x)?"ぜんぶできました！ 何度でも練習できます。":"ここまでの進み具合をこのパソコンに保存しました。";
+            progress.Done.All(x=>x)?"すべての手順を確認しました。何度でも練習できます。":"ここまでの進み具合をこのパソコンに保存しました。";
     }
     void Complete(){
         int i=progress.Step;
@@ -108,7 +133,7 @@ namespace UsageSessions {
     }
     void DrawStep(){
         int done=progress.Done.Count(x=>x),i=progress.Step;
-        summary.Text=done==lessons.Length?"すべてできました！":done+" / "+lessons.Length+"  できた";
+        summary.Text=done==lessons.Length?"確認済み":done+" / "+lessons.Length+"  確認済み";
         number.Text="ステップ "+(i+1)+"  /  "+lessons.Length;
         bar.Width=bar.Parent.Width*done/lessons.Length;
         for(int j=0;j<lessons.Length;j++){
@@ -122,7 +147,7 @@ namespace UsageSessions {
         var item=GuideLesson.All[i];
         mission.Text=item.Title;hint.Text=item.Hint;open.Text=item.Button;
         check.Text=item.Check;
-        complete.Text=progress.Done[i]?"できた印をはずす":done==lessons.Length-1?"できた！":"できた！  次へ";
+        complete.Text=progress.Done[i]?"確認の印を外す":done==lessons.Length-1?"確認した":"確認した　次へ";
         later.Enabled=done!=lessons.Length;
     }
     void LaunchLesson(){Launch(GuideLesson.All[progress.Step].Action);}
@@ -140,7 +165,7 @@ namespace UsageSessions {
         request.Clear();
         if(item.Action=="notice"){Example("夜は静かにして","quiet");return;}
         if(item.Action=="connect"){
-            ClearOffer("どの AI を使いたい？","上の「自動で調べる AI」で選び「設定を見る」を押そう。リストにない AI は、下の「AI をつなぐ」で確認しよう。");
+            ClearOffer("どの AI を使いますか？","上の「自動で調べる AI」で選び「設定を見る」を押します。リストにない場合は、下の「AI をつなぐ」を押します。");
             alternate.Text="AI をつなぐ";alternate.Tag="connect";
             provider.Focus();return;
         }

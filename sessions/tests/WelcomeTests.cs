@@ -13,6 +13,7 @@ namespace UsageSessions
         [STAThread]
         static void Main()
         {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             Application.EnableVisualStyles();
             var root=Path.Combine(Path.GetTempPath(),"UsageBar-first-"+Guid.NewGuid().ToString("N"));
             typeof(Feeds).GetField("Root",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,root);

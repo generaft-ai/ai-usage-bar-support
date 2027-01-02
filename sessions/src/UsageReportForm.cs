@@ -15,9 +15,9 @@ namespace UsageSessions
         readonly DateTimePicker period;
         readonly ComboBox scope;
         readonly CheckBox demo;
-        readonly Button refresh,html,csv,discuss;
+        readonly Button refresh,html,csv,discuss,previous,nextMonth,thisMonth;
         readonly DeskPanel panel;
-        readonly Label status,demoPeriod;
+        readonly Label status,demoPeriod,reading;
         UsageReport report;
         bool busy;
         readonly DataGridView details;
@@ -25,23 +25,30 @@ namespace UsageSessions
         internal Func<Snapshot,DateTime,bool,UsageReport> ReadReport=UsageReport.Load;
         bool polling;
         int revision;
-        public UsageReportForm(Func<Snapshot> get):base("活用レポート",836,726)
+        public UsageReportForm(Func<Snapshot> get):this(get,false){}
+        internal UsageReportForm(Func<Snapshot> get,bool showSample):base("活用レポート",836,726)
         {
             snapshot=get;
-            L("AI 活用レポート",20,11,186,38,Heading);
-            L("対象月",218,15,49,30);
+            L("活用レポート",18,11,134,38,Heading);
+            L("対象月",156,15,48,30);
+            previous=B("前月",206,12,55,()=>ChooseMonth(-1));
             period=Add(new DateTimePicker{Format=DateTimePickerFormat.Custom,CustomFormat="yyyy 年 MM 月",
-                MinDate=new DateTime(1970,1,1),MaxDate=DateTime.Today,Value=DateTime.Today,ShowUpDown=true},
-                268,18,145,30,"対象月");
-            scope=Combo("集計の範囲",424,18,156);
+                MinDate=new DateTime(1970,1,1),MaxDate=DateTime.Today,Value=MonthStart(DateTime.Today),ShowUpDown=true},
+                267,18,132,30,"対象月");
+            nextMonth=B("翌月",405,12,55,()=>ChooseMonth(1));
+            thisMonth=B("今月",466,12,55,()=>ChooseMonth(0));
+            scope=Combo("集計の範囲",532,18,121);
             scope.Items.AddRange(new object[]{"自分のみ","自分＋共有分"});scope.SelectedIndex=0;
-            demoPeriod=L("2026 年 9 月　　 自分＋共有分",268,15,312,31,Strong);demoPeriod.Visible=false;
-            demo=Add(new CheckBox{Text="見本",Font=Strong,ForeColor=Teal},604,15,86,31);
-            refresh=B("再集計",703,12,112,Reload);
+            demoPeriod=L("2026 年 9 月　　 自分＋共有分",213,15,432,31,Strong);demoPeriod.Visible=false;
+            demo=Add(new CheckBox{Text="見本",Font=Strong,ForeColor=Teal},666,15,62,31);
+            demo.Checked=showSample;
+            refresh=B("再集計",735,12,81,Reload);
             status=L("",20,52,797,25,Strong);
             panel=Add(new DeskPanel{BackColor=Paper,AccessibleRole=AccessibleRole.Chart},18,81,800,322,"月別の推移と AI 別の内訳");
             panel.Paint+=(s,e)=>Draw(e.Graphics,report);
-            details=Table("AI 別の会話数・契約プラン・支払済み",18,412,800,167,
+            reading=L("",21,401,795,29,Strong);
+            reading.ForeColor=Teal;
+            details=Table("AI 別の会話数・契約プラン・支払済み",18,433,800,140,
                 new[]{"対象","AI","会話数","契約プラン","支払済み 円","支払済み USD","追加利用 USD"},
                 new[]{80,131,80,0,110,120,120});
             details.ShowCellToolTips=true;
@@ -51,9 +58,10 @@ namespace UsageSessions
                 details.Columns[n].DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;
                 details.Columns[n].HeaderCell.Style.Alignment=DataGridViewContentAlignment.MiddleRight;
             }
-            L("会話・作業は最終更新月で集計し、子タスクを除きます。Gmail 共有は当月分のみ。「—」は未共有・未確認です。",21,586,795,23);
-            L("支払済みは取得した領収書の合計です。追加利用は参考額で、支払済みに足しません。共有分は AI ごとの合計です。",21,609,795,23);
-            L("少人数の集計では個人が推測される場合があります。保存先や共有先にご注意ください。",21,632,795,23);
+            L("会話や作業は最後に更新した月に 1 件と数え、子タスクは除きます。Gmail 共有は当月分のみ。「—」は未共有・未確認です。",21,574,795,22);
+            L("支払済みは取得した領収書の合計です。追加利用は参考額で、支払済みに足しません。共有分は AI ごとの合計です。",21,596,795,22);
+            L("少人数の集計では個人が推測される場合があります。保存先や共有先にご注意ください。",21,618,795,22);
+            L("グラフを保存するなら「HTML を保存」、表計算で開くなら「CSV を保存」を選びます。",21,640,795,25,Strong).ForeColor=Teal;
             B("組織の使用量",21,669,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
             discuss=B("AI に相談",191,669,151,Consult);
             html=B("HTML を保存",371,669,155,()=>Save(true),true);
@@ -66,11 +74,27 @@ namespace UsageSessions
             scope.SelectedIndexChanged+=delegate{Reload();};
             demo.CheckedChanged+=delegate{Reload();};
         }
+        static DateTime MonthStart(DateTime date){return new DateTime(date.Year,date.Month,1);}
+        void ChooseMonth(int step)
+        {
+            if(busy || demo.Checked)return;
+            var today=DateTime.Today;
+            var target=step==0?MonthStart(today):MonthStart(period.Value).AddMonths(step);
+            if(target<period.MinDate || target>today)return;
+            period.MaxDate=today;
+            period.Value=target;
+        }
         void SetBusy(bool value)
         {
             if(value)revision++;
             busy=value;
             period.Visible=scope.Visible=!demo.Checked;demoPeriod.Visible=demo.Checked;
+            previous.Visible=nextMonth.Visible=thisMonth.Visible=!demo.Checked;
+            var selected=MonthStart(period.Value);
+            var current=MonthStart(DateTime.Today);
+            previous.Enabled=!busy && selected>period.MinDate;
+            nextMonth.Enabled=!busy && selected<current;
+            thisMonth.Enabled=!busy && selected!=current;
             period.Enabled=scope.Enabled=!busy;
             demo.Enabled=refresh.Enabled=!busy;
             discuss.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
@@ -79,16 +103,31 @@ namespace UsageSessions
         {
             return value.HasValue?value.Value.ToString(usd?"#,0.00####":"#,0.######",Activity.Iso):"—";
         }
+        internal static string ReadChart(UsageReport view)
+        {
+            if(view.Current.Count==0)
+                return "記録が見つからなくても、使っていないとは限りません。「対象月」で別の月を見てみましょう。";
+            string month=view.Month.Month+" 月";
+            string guide="左は月ごとの件数。右は "+month+" の AI 別の件数と、全体に占める割合です。";
+            // Only compare complete personal months. Membership and the
+            // coverage of shared records may vary even between adjacent months.
+            var prior=view.Trend[view.Trend.Count-2];
+            if(view.Partial || view.InProgress || (view.Team && !view.Sample) || prior.Count<=0)return guide;
+            long change=view.Current.Count-prior.Count;
+            string comparison=change==0?"同じです。":Number(Math.Abs(change))+" 件"+(change>0?"多いです。":"少ないです。");
+            return guide+" "+month+" は "+prior.Month.Month+" 月"+(change==0?"と":"より ")+comparison;
+        }
         void Display(UsageReport next)
         {
             bool changed=report==null || report.Csv()!=next.Csv();
             report=next;
             status.ForeColor=next.Partial?Color.SaddleBrown:Teal;
             status.Text=next.Month.ToString("yyyy 年 M 月")+"    "+
-                (next.Sample?"見本  ／  すべて架空のデータです":next.Team?
+                (next.Sample?"見本（架空のデータ）　「見本」のチェックを外すと元の記録に戻ります。":next.Team?
                 (!next.HasShared?"この月の共有記録はありません":"自分＋共有分"):"自分のみ")+
                 (next.InProgress?"    月の途中":"")+(next.Partial?"    一部の記録を集計できませんでした":"")+
                 (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
+            reading.Text=ReadChart(next);
             if(!changed)return;
             panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
                 "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));
@@ -110,7 +149,7 @@ namespace UsageSessions
         void ClearReport(string message)
         {
             report=null;details.Rows.Clear();panel.AccessibleDescription="";panel.Invalidate();
-            status.Text=message;
+            status.Text=message;reading.Text="";
         }
         void Reload(){Reload(false);}
         async void Reload(bool automatic)
@@ -228,11 +267,11 @@ namespace UsageSessions
             Box(g,325,97,1,213,Line);
             T(g,"AI 別の内訳",Strong,Ink,345,88,181,30);
             T(g,"件数",Small,Muted,527,88,87,30,TextFormatFlags.Right);
-            T(g,"割合",Small,Muted,616,88,91,30,TextFormatFlags.Right);
+            T(g,"全体の何％？",Small,Muted,616,88,91,30,TextFormatFlags.Right);
             T(g,r.Team?"集計元":"更新日数",Small,Muted,708,88,88,30,TextFormatFlags.Right);
             if(r.Providers.Count==0){
                 T(g,"この月の記録を確認できませんでした。",Strong,Ink,346,176,450,26);
-                T(g,"上の「対象月」を変えるか、「見本」にチェックを入れてください。",Small,Muted,346,204,450,29);
+                T(g,"上の「見本」にチェックを入れると、練習用のグラフが出ます。",Small,Muted,346,204,450,29);
             }
             int y=119,step=r.Providers.Count<=7?28:r.Providers.Count==8?25:22;
             foreach(var item in r.Providers){
