@@ -13,7 +13,8 @@ namespace UsageSessions
             {
                 var rows=Kimi.Scan();
                 Console.WriteLine("Sessions="+rows.Count+" titled="+rows.Count(x=>!x.Title.Contains(" · "))+
-                    " model="+rows.Count(x=>x.Model!="")+" context="+rows.Count(x=>x.Detail.Contains("文脈")));
+                    " model="+rows.Count(x=>x.Model!="")+" context="+rows.Count(x=>x.Detail.Contains("文脈"))+
+                    " effort="+rows.Count(x=>x.Effort!="")+" selected="+rows.Count(x=>Row.FromSetting(x.EffortSource)));
                 foreach(var g in rows.GroupBy(x=>x.State))Console.WriteLine(g.Key+"="+g.Count());
                 return;
             }
@@ -68,6 +69,22 @@ namespace UsageSessions
                 var found=Kimi.ScanAt(temp,temp);
                 Check(found.Count==2 && found.All(x=>!x.Title.Contains("private") && !x.Id.Contains("private")) &&
                     found.Any(x=>x.State=="完了" && x.Detail.Contains("55 / 500")),"sessions");
+                Func<Row> desktopRow=()=>Kimi.ScanAt(temp,temp).Single(x=>x.Id.StartsWith("desktop:"));
+                string usage=Path.Combine(desktop,"conversation-context-usage.json");
+                string choices=Path.Combine(desktop,"conversation-kimi-work-models.json");
+                string choice="{\""+key+"\":{\"modelKey\":\"k3d2-flash\",\"thinkingLevel\":\"high\"}}";
+                File.WriteAllText(Path.Combine(desktop,"conversation-models.json"),"{\""+key+"\":\"agent\"}");
+                File.WriteAllText(choices,choice);
+                Check(desktopRow().Model=="example" && desktopRow().Effort=="","do not mix selected and recorded models");
+                File.WriteAllText(usage,choice.Replace("modelKey","model").Replace("high","low"));
+                var response=desktopRow();
+                Check(response.Model=="k3d2-flash" && response.Effort=="low" && !Row.FromSetting(response.EffortSource),"recorded level wins");
+                File.WriteAllText(usage,"{}");
+                var selected=desktopRow();
+                Check(selected.Model=="k3d2-flash" && selected.Effort=="high" && Row.FromSetting(selected.ModelSource) &&
+                    Row.FromSetting(selected.EffortSource),"explicit per-conversation choice, not agent mode");
+                File.WriteAllText(choices,choice.Replace("\"modelKey\"","\"pendingRuntime\":true,\"modelKey\""));
+                Check(desktopRow().Model=="" && desktopRow().Effort=="","ignore pending selection");
                 Func<Row> cliRow=()=>Kimi.ScanAt(temp,temp).Single(x=>x.Id.StartsWith("cli:"));
                 string state=Path.Combine(cli,"state.json");
                 long ms=(long)(DateTime.UtcNow-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalMilliseconds;
@@ -92,6 +109,29 @@ namespace UsageSessions
                 Check(cliRow().State=="作業中","recent tool activity");
                 File.AppendAllText(wire,"{\"agentId\":\"main\",\"type\":\"prompt.completed\",\"reason\":\"completed\",\"time\":"+ms+"}\n");
                 Check(cliRow().State=="完了","end supersedes tool activity");
+                string step="{\"agentId\":\"main\",\"type\":\"context.append_loop_event\",\"time\":"+ms+
+                    ",\"event\":{\"type\":\"step.end\",\"model\":\"k3.2-flash\",\"requestId\":\"final\",\"thinkingEffort\":\"high\"}}\n";
+                string end="{\"agentId\":\"main\",\"type\":\"turn.ended\",\"time\":"+ms+
+                    ",\"requestId\":\"final\",\"reason\":\"completed\",\"replyModel\":{\"model\":\"k3.2-flash\"}}\n";
+                string history=prompt+step+step.Replace("final","other").Replace("high","low")+end;
+                File.WriteAllText(wire,history.Replace(ms.ToString(),(ms-7200000).ToString()));
+                File.SetLastWriteTimeUtc(wire,DateTime.UtcNow.AddHours(-2));
+                var actual=cliRow();
+                Check(actual.Model=="k3.2-flash" && actual.Effort=="high" && actual.State=="完了" && !Row.FromSetting(actual.EffortSource),
+                    "historical reply paired with exact request, stale status ignored");
+                Check(cliRow().Effort=="high","cached metadata");
+                File.AppendAllText(wire,prompt);
+                Check(cliRow().Model=="" && cliRow().Effort=="","next prompt does not inherit previous response");
+                File.WriteAllText(wire,prompt+step+end.Replace("final","unmatched"));
+                Check(cliRow().Model=="k3.2-flash" && cliRow().Effort=="","mismatched request");
+                File.WriteAllText(wire,prompt+step+end.Replace("k3.2-flash","other-model"));
+                Check(cliRow().Model=="other-model" && cliRow().Effort=="","mismatched model");
+                File.WriteAllText(wire,prompt+step.Replace("high","PRIVATE")+end);
+                Check(cliRow().Effort=="","never use reasoning text as a setting");
+                File.WriteAllText(wire,prompt+step.Replace("main","sub")+end);
+                Check(cliRow().Effort=="","ignore subagent effort");
+                File.WriteAllText(wire,prompt+step);
+                Check(cliRow().Model=="k3.2-flash" && cliRow().Effort=="high","running turn last completed model step");
                 File.WriteAllText(Path.Combine(cli,"state.json"),"{\"title\":\"synthetic\",\"archived\":true}");
                 Check(Kimi.ScanAt(temp,temp).Count==1,"archived");
                 Console.WriteLine("Kimi fixtures passed");

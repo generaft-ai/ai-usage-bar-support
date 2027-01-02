@@ -1,4 +1,4 @@
-// Compile in a separate executable together with Collectors.cs.
+// Compile in a separate executable together with Collectors.cs and Model.cs.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -6,8 +6,6 @@ using System.Linq;
 using System.Text;
 namespace UsageSessions
 {
-    internal class Row { public string Provider, Id, Title, Model, State, Detail; public DateTime Utc; }
-    internal class Quota { public string Provider, Label, Detail; public double Remaining; public DateTime ResetUtc, Utc; }
     internal static class CollectorTests
     {
         static void Check(bool ok, string what)
@@ -109,6 +107,27 @@ namespace UsageSessions
                 rows=Collectors.ScanRoots(a,b,c);
                 Check(rows.Any(r=>r.Provider=="Grok" && r.State=="不明"),"stale");
                 Check(rows.Any(r=>r.Provider=="Codex" && r.State=="中断"),"refresh");
+                Func<Row> latest=()=>Collectors.ScanRoots(a,b,c).Single(r=>r.Provider=="Codex" && r.Id==id);
+                string turn="{\"type\":\"turn_context\",\"payload\":{\"turn_id\":\"b\",\"model\":\"sample-b\",\"effort\":\"ultra\"}}\n";
+                string usage="{\"type\":\"token_usage_record\",\"payload\":{\"turn_id\":\"b\",\"model\":\"sample-b\"}}\n";
+                File.AppendAllText(file,turn+usage);
+                var last=latest();
+                Check(last.Model=="sample-b" && last.EffortName=="Ultra" && last.ModelSource.Contains("利用") &&
+                    latest().EffortSource.Contains("ターン"),"cached latest usage and effort");
+                File.AppendAllText(file,usage.Replace("sample-b","sample-c"));
+                Check(latest().Model=="sample-c" && latest().Effort=="","different model in the same turn");
+                File.AppendAllText(file,usage.Replace("\"b\"","\"c\""));
+                Check(latest().Effort=="","different turn with same model");
+                File.AppendAllText(file,turn.Replace("ultra","private user text"));
+                Check(latest().Effort=="","effort enum only");
+                File.AppendAllText(file,turn.Replace("\"effort\":\"ultra\"","\"collaboration_mode\":{\"settings\":{\"model\":\"sample-b\",\"reasoning_effort\":\"xhigh\"}}"));
+                Check(latest().Effort=="xhigh" && Row.FromSetting(latest().EffortSource),"matching turn setting");
+                File.AppendAllText(file,"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\"}}\n");
+                Check(latest().Model=="" && latest().Effort=="","new turn without usage");
+                File.AppendAllText(file,turn+new string('x',180000)+"\n"+usage);
+                Check(latest().Effort=="ultra","long answer with matching turn and model");
+                File.AppendAllText(file,usage.Replace("\"b\"","\"d\""));
+                Check(latest().Effort=="","long answer without matching context");
                 Check(Collectors.ScanRoots(root,root,root).Count==0 && Collectors.Quotas().Count==0,"cleared");
                 QuotaSamples(root);
                 Console.WriteLine("Collector fixtures passed");

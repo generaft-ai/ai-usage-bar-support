@@ -40,7 +40,7 @@ namespace UsageSessions
             b.Append("<div class='issued'>作成　").Append(r.AsOf.ToString("yyyy/MM/dd HH:mm",Iso)).Append("</div></header>");
             if(r.Sample)b.Append("<div class='demo'>サンプル　／　すべて架空データです</div>");
         }
-        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.17</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
+        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.18</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
         static string Money(decimal? value,int digits){
             if(!value.HasValue || value<0 || decimal.Round(value.Value,digits)!=value.Value)return "—";
             if(digits==0)return "¥"+value.Value.ToString("N0",Iso);

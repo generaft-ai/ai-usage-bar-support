@@ -79,6 +79,14 @@ namespace UsageSessions {
             WorkCheck(view.Count==1 && view[0]==fugu && Cell(fugu,0)=="Sakana" && fugu.Provider=="Claude Code" &&
                 fugu.Key=="Claude Code\nsample" && other.WorkProvider=="Codex","Fugu display only");
             WorkCheck(!Activity.Latest(realShape,now).Any(x=>x.Provider=="Grok"),"Grok Bot excluded from exports");
+            fugu.Effort="high";fugu.EffortSource="会話の設定";
+            WorkCheck(Cell(fugu,8)=="High ※" && Details(fugu).Contains("思考力　High（会話の設定）") && Details(fugu).Contains("モデル　fugu-max"),"saved choice");
+            fugu.EffortSource="応答記録";
+            WorkCheck(Cell(fugu,8)=="High" && Cell(other,8)=="—","strength and absent record");
+            query.Text="high";Filter();WorkCheck(view.Single()==fugu,"effort search");
+            query.Text="";mask.Checked=true;
+            WorkCheck(Cell(fugu,1)=="—" && Cell(fugu,8)=="—" && !Details(fugu).Contains("High") && !Details(fugu).Contains("fugu-max"),"hide both");
+            mask.Checked=false;
             Present(new Snapshot{Loaded=DateTime.Now});
             WorkCheck(view.Count==0 && empty.Text.Contains("Sakana"),"empty state without a fake task");
             ResetFilters();Present(dataSet);
@@ -86,6 +94,8 @@ namespace UsageSessions {
                 ClientSize=size;LayoutUi();
                 WorkCheck(grid.Bottom<=detail.Top && grid.Height>grid.ColumnHeadersHeight,"spacing");
                 WorkCheck(workFilters.Last().Right<=grid.Right && workFilters.Last().Bottom<grid.Top,"filter layout");
+                WorkCheck(grid.Columns[8].DisplayIndex==grid.Columns[1].DisplayIndex+1 &&
+                    grid.GetColumnDisplayRectangle(8,false).Right<=grid.ClientSize.Width,"model and strength visible");
             }
             WorkCheck(!Visible && !tray.Visible && !periodic.Enabled,"no live polling");
             Console.WriteLine("Work list: all seven AIs, status filters, privacy, Fugu routing and layout passed.");

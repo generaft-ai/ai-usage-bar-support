@@ -34,7 +34,7 @@ namespace UsageSessions
         sealed class Entry
         {
             public Row Item;
-            public bool Child, Running;
+            public bool Child, Running, HasTurnContext;
             public long Size;
             public DateTime Stamp;
             public string LimitGroup;
@@ -106,7 +106,8 @@ namespace UsageSessions
 
         static Row Copy(Row r)
         {
-            return new Row { Provider=r.Provider, Id=r.Id, Model=r.Model, Title=r.Title, State=r.State, Detail=r.Detail, Utc=r.Utc };
+            return new Row { Provider=r.Provider, Id=r.Id, Model=r.Model, Title=r.Title, State=r.State, Detail=r.Detail, Utc=r.Utc,
+                ModelSource=r.ModelSource, Effort=r.Effort, EffortSource=r.EffortSource };
         }
         static Row NewRow(string provider, string id, DateTime stamp)
         {
@@ -277,8 +278,10 @@ namespace UsageSessions
             try
             {
                 if (sqlite3_open_v2(Encoding.UTF8.GetBytes(f.FullName+"\0"),out db,1,IntPtr.Zero) != 0) return data;
-                byte[] q = Encoding.UTF8.GetBytes("SELECT id,archived,updated_at,name,agent_nickname,model FROM threads\0");
-                if (sqlite3_prepare_v2(db,q,-1,out st,IntPtr.Zero) != 0) return data;
+                const string fields="SELECT id,archived,updated_at,name,agent_nickname,model,";
+                // Older Codex indexes have no effort column.
+                if (sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(fields+"substr(reasoning_effort,1,33) FROM threads\0"),-1,out st,IntPtr.Zero)!=0 &&
+                    sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(fields+"NULL FROM threads\0"),-1,out st,IntPtr.Zero)!=0)return data;
                 while (sqlite3_step(st) == 100)
                 {
                     string id = Column(st,0);
@@ -287,7 +290,9 @@ namespace UsageSessions
                     string name=Short(Column(st,3)), agent=Short(Column(st,4));
                     if (name!="") r.Title=name;
                     else if (agent!="") r.Title=agent+" · "+id.Substring(0,Math.Min(8,id.Length));
-                    r.Model=Short(Column(st,5));
+                    r.Model=ReplyModel(Column(st,5));
+                    r.Effort=Column(st,6);
+                    r.ModelSource=r.EffortSource="Codex の会話別設定";
                     r.Detail="索引のみ。圧縮済み、または履歴を参照できません";
                     data[id]=new Entry { Item=r, Child=agent!="" };
                 }
@@ -340,7 +345,17 @@ namespace UsageSessions
                 Entry e=compressed ? m : Cached(f,next,delegate { return CodexTail(f,id); });
                 if (e==null) e=m ?? new Entry { Item=NewRow(Codex,id,f.LastWriteTimeUtc) };
                 var r=Copy(e.Item);
-                if (m!=null) { r.Title=m.Item.Title; if (r.Model=="") r.Model=m.Item.Model; }
+                if (m!=null) {
+                    r.Title=m.Item.Title;
+                    // Keep both fields from the same turn. If the turn is outside
+                    // the bounded tail, mark per-thread settings as such.
+                    if(!e.HasTurnContext){
+                        if(r.Model=="" && r.Effort==""){r.Model=m.Item.Model;r.ModelSource=m.Item.ModelSource;}
+                        if(r.Effort=="" && IgnoreCase.Equals(r.Model,m.Item.Model)){
+                            r.Effort=m.Item.Effort;r.EffortSource=m.Item.EffortSource;
+                        }
+                    }
+                }
                 string name;
                 if (titles.TryGetValue(id,out name) && name!="") r.Title=name;
                 seen.Add(id);
@@ -348,10 +363,54 @@ namespace UsageSessions
             }
             foreach (var pair in meta) if (pair.Value!=null && !seen.Contains(pair.Key)) yield return pair.Value;
         }
+        // For long active turns, the context can sit well before the latest
+        // usage event. Only a matching turn ID and model can supply its effort.
+        // Avoid parsing intervening chat records or scanning whole archives.
+        static void RecentCodexContext(FileInfo file,Entry entry,string turn)
+        {
+            var r=entry.Item;
+            if(turn.Length==0 || turn.Length>100 || r.Model=="" || r.Effort!="" ||
+                file.Length<=131072 || file.LastWriteTimeUtc<DateTime.UtcNow.AddDays(-1))return;
+            string raw=Read(file,1048576,true);
+            int pos=raw.Length;
+            while(pos>0){
+                int token=raw.LastIndexOf("\"turn_context\"",pos-1,StringComparison.Ordinal);
+                if(token<0)break;
+                int start=raw.LastIndexOf('\n',token)+1,end=raw.IndexOf('\n',token);
+                if(end<0)end=raw.Length;
+                pos=start-1;
+                if(end-start>65536)continue;
+                var root=Parse(raw.Substring(start,end-start)) as Map;
+                if(Str(root,"type")!="turn_context")continue;
+                var data=Get(root,"payload") as Map;
+                if(Str(data,"turn_id")!=turn)return;
+                entry.HasTurnContext=true;
+                if(!IgnoreCase.Equals(Str(data,"model"),r.Model))return;
+                CodexEffort(r,data,true,"直近のターン記録");
+                return;
+            }
+        }
+        static void CodexEffort(Row r,Map payload,bool context,string source)
+        {
+            if(r.Effort!="")return;
+            string effort=Row.NormalizeEffort(Str(payload,"effort"));
+            if(effort=="")effort=Row.NormalizeEffort(Str(payload,"reasoning_effort"));
+            if(effort=="" && context){
+                var settings=Get(Get(payload,"collaboration_mode") as Map,"settings") as Map;
+                if(r.Model!="" && IgnoreCase.Equals(r.Model,Str(settings,"model"))){
+                    effort=Row.NormalizeEffort(Str(settings,"reasoning_effort"));
+                    source="直近のターンの設定";
+                }
+            }
+            r.Effort=effort;
+            if(effort!="")r.EffortSource=source;
+        }
         static Entry CodexTail(FileInfo f,string id)
         {
             var r=NewRow(Codex,id,f.LastWriteTimeUtc);
             var e=new Entry { Item=r, Quotas=new List<Quota>() };
+            string latestId="";
+            bool closed=false,usageSeen=false;
             int bytes = f.LastWriteTimeUtc >= DateTime.UtcNow.AddDays(-1) ? 131072 : 16384;
             foreach (string line in Lines(f,bytes))
             {
@@ -359,9 +418,26 @@ namespace UsageSessions
                 Map root=Parse(line) as Map;
                 string kind=Str(root,"type");
                 var payload=Get(root,"payload") as Map;
+                // The scan runs newest first. Crossing an ID or the start
+                // boundary must not fill blanks with a previous turn's values.
+                if(!closed && (kind=="turn_context" || kind=="token_usage_record" || kind=="event_msg")){
+                    string turn=Str(payload,"turn_id");
+                    if(latestId=="")latestId=turn;
+                    else if(turn!="" && turn!=latestId)closed=true;
+                    if(kind=="event_msg" && Str(payload,"type")=="task_started")closed=true;
+                }
                 if (kind=="token_usage_record" || kind=="turn_context")
                 {
-                    if (r.Model=="") r.Model=Short(Str(payload,"model"));
+                    if(closed)continue;
+                    bool context=kind=="turn_context";
+                    if(!context && usageSeen)continue;
+                    if(context){closed=true;e.HasTurnContext=true;}
+                    else usageSeen=true;
+                    string model=ReplyModel(Str(payload,"model"));
+                    string source=context?"直近のターン記録":"直近の利用記録";
+                    if(r.Model!="" && !IgnoreCase.Equals(r.Model,model))continue;
+                    if(r.Model=="" && model!=""){r.Model=model;r.ModelSource=source;}
+                    CodexEffort(r,payload,context,source);
                     continue;
                 }
                 if (kind!="event_msg") continue;
@@ -394,8 +470,9 @@ namespace UsageSessions
                     { r.State="作業中"; r.Detail="履歴の直近の活動から推定"; }
                     if (r.State!="不明" && stamp!=DateTime.MinValue) r.Utc=stamp;
                 }
-                if (r.State!="不明" && r.Model!="" && e.Quotas.Count!=0) break;
+                if (r.State!="不明" && closed && e.Quotas.Count!=0) break;
             }
+            if(!closed && usageSeen)RecentCodexContext(f,e,latestId);
             return e;
         }
 
@@ -456,11 +533,38 @@ namespace UsageSessions
                 case "waiting_for_input":case "needs_input":r.Detail+=" ・ 入力待ち";break;
             }
         }
+        // Keep reply metadata paired. A missing setting on the newest answer
+        // must not inherit the effort of an older turn or a global default.
+        static string ReplyModel(string value)
+        {
+            string model=Short(value);
+            return Regex.IsMatch(model,@"\A[a-zA-Z0-9][a-zA-Z0-9_.:/\[\]-]{0,85}\z") ? model : "";
+        }
+        static void ClaudeReply(Row r,Map doc,Map message)
+        {
+            bool error=Object.Equals(Get(doc,"isApiErrorMessage"),true) || Str(message,"model")=="<synthetic>";
+            if (!error) r.Model=ReplyModel(Str(message,"model"));
+            if (r.Model!="") r.ModelSource="Claude Code の直近の応答";
+            else
+            {
+                r.Model=ReplyModel(Str(doc,"requestedModel"));
+                if (r.Model!="") r.ModelSource="Claude Code のリクエスト設定";
+            }
+            r.Effort=Str(doc,"effort");
+            if (r.Effort!="") r.EffortSource=error?"Claude Code のリクエスト設定":"Claude Code の直近の応答";
+            else if (Get(doc,"effort")==null)
+            {
+                r.Effort=Str(doc,"perTurnEffort");
+                if (r.Effort!="") r.EffortSource="Claude Code のターン設定";
+            }
+        }
         static Entry ClaudeTail(FileInfo f,string id,bool live,bool child)
         {
             var r=NewRow(Claude,id,f.LastWriteTimeUtc);
-            bool title=false;
-            foreach (string line in Lines(f,live ? 327680 : child ? 16384 : 65536))
+            bool title=false,reply=false;
+            // Subagent answers can be larger than 16 KiB. Bound them in
+            // exactly the same way as ordinary inactive sessions.
+            foreach (string line in Lines(f,live ? 327680 : 65536))
             {
                 if (!line.Contains("\"assistant\"") && !line.Contains("\"custom-title\"") &&
                     !line.Contains("\"agent-name\"") && !line.Contains("\"stop_hook_summary\"")) continue;
@@ -474,7 +578,7 @@ namespace UsageSessions
                 else if (kind=="assistant")
                 {
                     Map message=Get(doc,"message") as Map;
-                    if (r.Model=="") r.Model=Short(Str(message,"model"));
+                    if (!reply) { ClaudeReply(r,doc,message); reply=true; }
                     if (r.State=="不明")
                     {
                         string reason=Str(message,"stop_reason");
@@ -491,7 +595,7 @@ namespace UsageSessions
                     r.State="不明";
                     r.Detail="直近の応答の停止記録。現在の起動は未確認";
                 }
-                if ((title || live) && r.Model!="" && r.State!="不明") break;
+                if ((title || live) && reply && r.State!="不明") break;
             }
             return new Entry { Item=r, Child=child };
         }
@@ -519,7 +623,26 @@ namespace UsageSessions
                 string title=Short(Str(doc,"generated_title"));
                 if (title=="") title=Short(Str(doc,"agent_name"));
                 if (title!="") r.Title=title;
-                r.Model=Short(Str(doc,"current_model_id"));
+                // Build's response can name a different model (e.g. a
+                // "-build" variant) than the saved selector in summary.json.
+                // Cache by the history file itself, independent of the events.
+                var history=new FileInfo(Path.Combine(f.DirectoryName,"chat_history.jsonl"));
+                var response=Cached(history,next,delegate { return GrokReply(history,id); });
+                if (response!=null && response.Item!=null && response.Item.Id==id)
+                {
+                    Row answer=response.Item;
+                    r.Model=answer.Model;
+                    r.ModelSource=answer.ModelSource;
+                    r.Effort=answer.Effort;
+                    r.EffortSource=answer.EffortSource;
+                }
+                else
+                {
+                    r.Model=ReplyModel(Str(doc,"current_model_id"));
+                    r.Effort=Str(doc,"reasoning_effort");
+                    if (r.Model!="") r.ModelSource="Grok Build の会話設定";
+                    if (r.Effort!="") r.EffortSource="Grok Build の会話設定";
+                }
                 bool running=live.Remove(id);
                 if (running)
                 {
@@ -542,6 +665,22 @@ namespace UsageSessions
                 r.Detail="起動を確認。ターンの状態は未確認";
                 yield return new Entry { Item=r, Running=true };
             }
+        }
+        static Entry GrokReply(FileInfo f,string id)
+        {
+            foreach (string line in Lines(f,65536))
+            {
+                if (!line.Contains("\"assistant\"")) continue;
+                Map doc=Parse(line) as Map;
+                if (Str(doc,"type")!="assistant") continue;
+                var r=NewRow(Grok,id,DateTime.MinValue);
+                r.Model=ReplyModel(Str(doc,"model_id"));
+                r.Effort=Str(doc,"reasoning_effort");
+                if (r.Model!="") r.ModelSource="Grok Build の直近の応答";
+                if (r.Effort!="") r.EffortSource="Grok Build の直近の応答";
+                return new Entry { Item=r };
+            }
+            return new Entry();
         }
         static Entry GrokTail(FileInfo f,string id)
         {

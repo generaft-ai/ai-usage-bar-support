@@ -12,7 +12,7 @@ namespace UsageSessions
 {
     internal static class Invitation
     {
-        internal const string Release="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.17";
+        internal const string Release="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.18";
         internal static string Normalize(string code)
         {
             code=(code??"").Trim().ToLowerInvariant();
