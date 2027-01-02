@@ -53,15 +53,17 @@ namespace UsageSessions
         }
         // The official Claude Code and Codex launchers can both use Fugu.
         // Keep the native provider and key for history, sharing and billing.
-        // Only a known model on a native session changes its work-list label.
+        // Only a known model on a native session changes its work-list and local report label.
         internal string WorkProvider {
             get {
                 if((Provider!="Claude Code" && Provider!="Codex") || String.IsNullOrEmpty(Model) ||
-                    !Model.StartsWith("fugu",StringComparison.OrdinalIgnoreCase) || String.IsNullOrEmpty(Id) ||
+                    String.IsNullOrEmpty(Id) ||
                     Id.IndexOf(':')>=0)return Provider;
                 switch(Model.ToLowerInvariant()){
                     case "fugu":case "fugu-max":case "fugu-ultra":case "fugu-ultra-v1.0":
-                    case "fugu-ultra-v1.1":case "fugu-cyber":return "Sakana";
+                    case "fugu-ultra-v1.1":case "fugu-cyber":case "fugu-max-v1.0":
+                    case "fugu[1m]":case "fugu-max[1m]":case "fugu-ultra[1m]":
+                    case "sakana-namazu":return "Sakana";
                     default:return Provider;
                 }
             }
@@ -162,7 +164,8 @@ namespace UsageSessions
         internal static readonly string[] Sources = {"Codex","Claude Code","Grok","Kimi","Antigravity","Sakana"};
         internal static readonly string[] QuotaSources = Sources.Concat(new[]{"Muse"}).ToArray();
         internal static readonly string[] States = {"作業中","要確認","待機","中断","完了","不明"};
-        internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIUsageBar","Sessions");
+        internal static readonly string UserRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIUsageBar","Sessions");
+        internal static readonly string Root = UserRoot;
         internal static readonly string Folder = Path.Combine(Root,"feeds");
         internal static string Clean(string s,int max)
         {

@@ -54,7 +54,7 @@ namespace UsageSessions
             internal Activity Result;
             internal readonly HashSet<int> Dates=new HashSet<int>();
         }
-        internal static List<Activity> Local(Snapshot data,Func<string,string> label=null,bool forSharing=false)
+        internal static List<Activity> Local(Snapshot data,Func<string,string> label=null,bool forSharing=false,bool forReport=false)
         {
             var now=DateTime.UtcNow;
             var stamp=data.Loaded==DateTime.MinValue?now:data.Loaded.ToUniversalTime();
@@ -62,7 +62,8 @@ namespace UsageSessions
             var results=new List<Activity>();
             foreach(var row in Latest(data,now)){
                 if(forSharing && WorkAi.Known(row.Provider) && !WorkAi.Recorded(row))continue;
-                var provider=label==null?row.Provider:label(row.Provider);
+                var name=forReport && !forSharing?row.WorkProvider:row.Provider;
+                var provider=label==null?name:label(name);
                 var local=row.Utc.ToLocalTime();
                 int key=local.Year*100+local.Month;
                 Dictionary<int,Bucket> months;

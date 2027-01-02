@@ -57,8 +57,35 @@ namespace UsageSessions
         internal bool HasShared {get{return Lines.Any(x=>x.Shared);}}
         internal UsageMonth Current {get{return Trend.Last();}}
         internal List<UsageSlice> Providers {get{return Current.Slices;}}
-        internal static string Category(string name){return (Feeds.Sources.Contains(name) || WorkAi.Known(name))?name:"その他";}
+        internal bool SakanaUnknown;
+        internal const string MissingSakana="Sakana は残量連携のみでは会話数を確認できません。";
+        internal void DescribeLocalSources(bool linked)
+        {
+            SakanaUnknown=linked && !Sample && !Lines.Any(x=>!x.Shared && x.Name=="Sakana" && x.Count.HasValue);
+        }
+        internal static string Category(string name){return (Feeds.QuotaSources.Contains(name) || WorkAi.Known(name))?name:"その他";}
 
+        // These are report-only observations. Never add them to live tasks,
+        // prompt exports, sharing, or the receipt and billing inputs.
+        internal static Snapshot WithLocalHistory(Snapshot data,IEnumerable<Row> extra)
+        {
+            var view=new Snapshot{Rows=new List<Row>(data.Rows),Children=data.Children,
+                Loaded=data.Loaded,Errors=data.Errors};
+            var ids=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach(var row in data.Rows)
+                if(row.Provider=="Sakana" && !String.IsNullOrEmpty(row.Id))ids[row.Id]=row.Id;
+            foreach(var row in extra){
+                if(row==null || String.IsNullOrEmpty(row.Id) || (row.Provider!="Muse" && row.Provider!="Sakana"))continue;
+                // Preserve the existing key for case variants on Windows. Activity.Latest
+                // resolves overlaps by timestamp before assigning the month.
+                string id;
+                if(row.Provider=="Sakana"){
+                    if(!ids.TryGetValue(row.Id,out id))ids[row.Id]=id=row.Id;
+                }else id=row.Id;
+                view.Rows.Add(new Row{Provider=row.Provider,Id=id,Utc=row.Utc});
+            }
+            return view;
+        }
         internal static UsageReport Load(Snapshot data,DateTime selected,bool team)
         {
             bool problem=false;
@@ -66,7 +93,16 @@ namespace UsageSessions
             var cache=ReceiptCache.Load();
             var period=Activity.Period(selected);
             var accounts=Feeds.Sources.Select(p=>AccountData.Local(p,period,cache)).Where(a=>!a.Empty);
-            var report=Build(data,selected,team,peers,problem,accounts);
+            var extra=new List<Row>();
+            int failures=0;
+            // An isolated profile must not import the Windows user's conversations.
+            if(Feeds.Root==Feeds.UserRoot)foreach(var scan in new Func<List<Row>>[]{MuseActivity.Scan,SakanaActivity.Scan}){
+                try{extra.AddRange(scan());}catch(Exception){failures++;}
+            }
+            var view=WithLocalHistory(data,extra);
+            view.Errors+=failures;
+            var report=Build(view,selected,team,peers,problem,accounts);
+            report.DescribeLocalSources(SakanaLink.Registered);
             if(cache.Failed || (report.InProgress && cache.Updated!=DateTime.MinValue &&
                 cache.Updated<DateTime.UtcNow.AddHours(-48)))report.Partial=true;
             return report;
@@ -90,7 +126,7 @@ namespace UsageSessions
                 else sharedAccounts.Add(pair);
             }
             // Merge custom providers only after deduplication so the day count is a union.
-            var local=Activity.Local(data,Category);
+            var local=Activity.Local(data,Category,forReport:true);
             var until=now.ToUniversalTime().AddMinutes(2);
             if(data.Rows.Any(r=>String.IsNullOrEmpty(r.Id) || String.IsNullOrEmpty(r.Provider) ||
                 r.Utc.Kind!=DateTimeKind.Utc || r.Utc.Year<1970 || r.Utc>until))report.Partial=true;
@@ -188,6 +224,7 @@ namespace UsageSessions
                 b.Append(InProgress && m==Current?"月の途中":"過去の月").Append(',');
                 if(Partial)b.Append("一部集計不可・");
                 if(Team)b.Append("共有範囲は月ごとに異なります（Gmail は当月のみ）・");
+                if(SakanaUnknown && m==Current)b.Append(MissingSakana);
                 b.Append("手入力を含む最終更新月別。送信回数や利用率は示しません,,,,\r\n");
             }
             foreach(var line in Lines){
