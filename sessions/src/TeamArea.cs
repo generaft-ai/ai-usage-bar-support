@@ -133,19 +133,34 @@ namespace UsageSessions
             if(mask.Checked || slot<1 || slot>PersonalBook.Max || InPage)return;
             if(ai=="Muse"){EditMuse(slot);return;}
             if(accounts.Failed){Inside.Say(this,"追加アカウントの設定を読み取れません。保存先と Windows のユーザーを確認してください。","自分のアカウント");return;}
-            var providers=team.Sources.Where(x=>x=="Muse" || data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
+            var providers=team.Sources.Where(x=>x=="Muse" || WorkAi.Known(x) || data.Providers.Contains(x) || team.Personal.Any(t=>t.Provider==x)).ToList();
             if(!providers.Contains("Muse"))providers.Add("Muse");
             if(ai!="" && !providers.Contains(ai))return;
             if(providers.Count==0)return;
+            if(WorkAi.Known(ai)){
+                using(var edit=new PersonalEditor(slot,ai,providers,accounts,accounts.View(slot,ai,DateTime.UtcNow))){
+                    if(Inside.Show(edit,this)!=DialogResult.OK || edit.Result==null)return;
+                    try{accounts.Save(edit.Result,edit.Remove);}
+                    catch{Inside.Say(this,"保存できませんでした。登録と保存先を確認してください。","残量の設定");return;}
+                }
+                WorkMeterChanged(slot,ai);
+                return;
+            }
             using(var form=new ProfilePage(slot,ai,providers,accounts)){
                 if(Inside.Show(form,this)!=DialogResult.OK)return;
                 if(form.MuseSlot!=0){EditMuse(form.MuseSlot);return;}
                 if(form.Result==null)return;
+                if(WorkAi.Known(form.Result.Provider)){WorkMeterChanged(form.Result.Slot,form.Result.Provider);return;}
                 SetPersonal();
                 team.Page=team.PageFor(form.Result.Provider);
                 team.period.SelectedIndex=0;
                 team.Rebuild();accounts.Poll(false,OnPersonal);
             }
+        }
+        void WorkMeterChanged(int slot,string ai){
+            SetPersonal();team.Page=team.PageFor(ai);team.period.SelectedIndex=0;team.Rebuild();
+            accounts.Poll(false,OnPersonal);
+            if(slot==1)Scan();
         }
         void ClearMembers(){
             generation++;checkAgain=false;
@@ -229,10 +244,24 @@ namespace UsageSessions
             low.Text=team.LowOnly?"全員を表示":"残り15%以下 "+team.LowCount+"人";
             ActiveButton(low,team.LowOnly);
             int edge=w-left;
-            prev.Visible=next.Visible=team.Pages>1;
-            if(team.Pages>1){
-                Place(prev,edge-61,y,30,bar);Place(next,edge-30,y,30,bar);edge-=65;
-                prev.Enabled=team.Page>0;next.Enabled=team.Page+1<team.Pages;
+            team.SetPageWidth(width);
+            bool back=team.Page>0,forward=team.Page+1<team.Pages;
+            prev.Visible=back;next.Visible=forward;
+            bool compactNav=narrow && back && forward;
+            if(forward){
+                bool work=team.Page+1==team.PageFor(WorkAi.Copilot);
+                next.Text=work?"Copilot・Gemini  ›":"次へ  ›";
+                next.AccessibleName=work?"Microsoft 365 Copilot と Gemini を表示":"次の AI を表示";
+                next.Font=narrow?small:bold;
+                int size=work?(narrow?110:146):compactNav?51:78;
+                edge-=size;Place(next,edge,y,size,bar);edge-=gap;
+            }
+            if(back){
+                prev.Text=team.Page==1 && !compactNav?"‹  最初の AI":"‹  前へ";
+                prev.AccessibleName=team.Page==1?"最初の AI に戻る":"前の AI を表示";
+                prev.Font=narrow?small:bold;
+                int size=compactNav?51:narrow?93:113;
+                edge-=size;Place(prev,edge,y,size,bar);edge-=gap;
             }
             low.Visible=team.LowOnly||team.People.Count>0;
             if(low.Visible){int lw=narrow?122:146;edge-=lw;Place(low,edge,y,lw,bar);edge-=gap;}

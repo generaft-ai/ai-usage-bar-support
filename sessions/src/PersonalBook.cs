@@ -8,7 +8,7 @@ using System.Web.Script.Serialization;
 namespace UsageSessions
 {
     // Local account (service, slot) and shared member are distinct identities.
-    // Slot 1 always comes from the existing live collectors, never copied here.
+    // 01 uses profile logins or the two explicit work-AI meter sources.
     internal sealed class PersonalLimit
     {
         public string Label {get;set;}
@@ -83,7 +83,7 @@ namespace UsageSessions
         const string Prefix="Sessions.OwnAccounts.v1\n";
         const int Limit=1048576;
         internal const int Max=10;
-        const int MaxEntries=(Max-1)*31+6; // existing 30 columns plus local Muse, six main overrides
+        const int MaxEntries=(Max-1)*33+8; // Keep space for both work services in all 10 rows.
         static JavaScriptSerializer Codec(){return new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=10};}
         readonly string file;
         readonly ProfileRun.ReadMuse readMuse;
@@ -127,7 +127,7 @@ namespace UsageSessions
         }
         static void Require(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
         static void Validate(PersonalEntry e,bool editing){
-            Require(e!=null && (e.Slot>=2 || (e.Slot==1 && e.Kind=="login")) && e.Slot<=Max && Clean(e.Provider,30) && !String.IsNullOrWhiteSpace(e.Provider),"追加する AI と番号を確認してください。");
+            Require(e!=null && (e.Slot>=2 || (e.Slot==1 && (e.Kind=="login" || (WorkAi.Known(e.Provider) && (e.Kind=="manual" || e.Kind=="json"))))) && e.Slot<=Max && Clean(e.Provider,30) && !String.IsNullOrWhiteSpace(e.Provider),"追加する AI と番号を確認してください。");
             Require(Clean(e.Name??"",14),"表示名は 14 文字以内にしてください。");
             switch(e.Kind){
                 case "login":

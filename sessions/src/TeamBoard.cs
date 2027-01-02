@@ -170,14 +170,15 @@ namespace UsageSessions
             totals.BackColor=Color.White;totals.ForeColor=Teal;totals.Padding=new Padding(D(10),0,0,0);
             grid=Table("許諾されたメンバー別・AI 別の情報",22,147,1086,261,
                 new[]{"メンバー","AI","タスクの記録","残り枠","会話数","プラン","支払済み","形式","更新日時"},
-                new[]{123,110,0,101,80,125,138,83,125});
+                new[]{123,158,0,101,80,116,126,83,125});
             grid.ShowCellToolTips=true;
             heading=L("内訳",22,412,870,32,Strong);
             protection=B("受け取り設定",910,412,198,Configure);
             detail=BodyBox("選択中のメンバーと AI の内訳",22,452,1086,124);
             L("会話・支払済みは今月の共有済みの行を合計。競合・不明は除外し、登録をまたぐ重複は判定しません。— は未共有・不明です。\n支払済みは領収書分で、申告・見積・返金は含みません。タスクは単発と自動の記録数で、同じ会話を含む場合があります。",
-                22,584,931,53);
-            L("詳細は行をダブルクリック。共有画面を開いている間はこの一覧の更新を休止します。",22,636,915,28);
+                22,579,1058,36);
+            L("Copilot・Gemini の会話数は本人の送信記録です。組織の利用件数は右のボタンで確認できます。",22,636,736,28);
+            B("組織の使用量",786,616,184,()=>WorkAdmin.ShowFor(this,provider.Text!=WorkAi.Gemini));
             CancelButton=B("閉じる",982,616,126,Close);
             grid.CurrentCellChanged+=delegate{if(!loading)Preview();};
             grid.CellDoubleClick+=delegate(object o,DataGridViewCellEventArgs e){if(e.RowIndex>=0)OpenHistory();};
@@ -203,7 +204,7 @@ namespace UsageSessions
             {
                 var keep=Current;int top=grid.FirstDisplayedScrollingRowIndex;
                 Choices(person,"全メンバー",entries.Select(x=>x.Name));
-                Choices(provider,"すべての AI",entries.Select(x=>x.Provider));
+                Choices(provider,"すべての AI",entries.Select(x=>x.Provider).Concat(new[]{WorkAi.Copilot,WorkAi.Gemini}));
                 if(initialPerson!=""){
                     int n=person.Items.IndexOf(initialPerson);
                     if(n>0){

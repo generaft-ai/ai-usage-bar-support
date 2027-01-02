@@ -12,7 +12,7 @@ namespace UsageSessions {
     readonly string[] navTitles={"AI に頼む","ホーム","会話を探す","届いた回答","作ったファイル","残り時間","料金とプラン","メンバー","共有した記録","AI をつなぐ","AI を追加・編集","通知と表示","使い方を探す","感想を送る"};
     readonly string[] navIcons={"plus","home","search","receipt","files","meter","money","team","history","link","edit","bell","help","chat"};
     readonly List<Button> tabs=new List<Button>();
-    readonly List<Button> workFilters=new List<Button>();
+    readonly List<Button> workFilters=new List<Button>(),companyFilters=new List<Button>();
     readonly List<Button> agButtons=new List<Button>();
     readonly Dictionary<string,int> agCounts=new Dictionary<string,int>();
     Button[] agBar=new Button[0];
@@ -73,11 +73,11 @@ namespace UsageSessions {
             });
             b.AccessibleName=value==""?"すべての状態を表示":value+"の作業だけ表示";tabs.Add(b);
         }
-        foreach(string key in new[]{""}.Concat(Feeds.QuotaSources)){
+        foreach(string key in new[]{""}.Concat(Feeds.QuotaSources).Concat(new[]{WorkAi.Copilot,WorkAi.Gemini})){
             string ai=key;
             var b=Extra(ai==""?"全AI":ai,"",()=>FilterWorkProvider(ai));
             b.Tag=ai;b.AccessibleName=ai==""?"すべての AI の作業":ai+" の作業";
-            workFilters.Add(b);
+            if(WorkAi.Known(ai))companyFilters.Add(b);else workFilters.Add(b);
         }
         foreach(string family in new[]{"","Gemini Neon","Gemini Carbon","Gemini Hydrogen","Gemini Helium","Gemini 3.8 Flash","その他"}){
             string key=family;
@@ -255,10 +255,10 @@ namespace UsageSessions {
             b.ForeColor=chosen?teal:muted;
             b.FlatAppearance.BorderSize=0;
         }
-        foreach(var b in workFilters){
+        foreach(var b in workFilters.Concat(companyFilters)){
             var ai=(string)b.Tag;bool selected=SelectedProvider==ai;
             int count;aiCounts.TryGetValue(ai,out count);
-            string label=(ai==""?"全AI":ai)+"  "+(loading?"…":count.ToString("N0"));
+            string label=(ai==""?"全AI":TeamGrid.HomeName(ai))+"  "+(loading?"…":count.ToString("N0"));
             if(b.Text!=label)b.Text=label;
             b.AccessibleDescription=(selected?"選択中  ":"")+label+" 件";
             b.BackColor=selected?teal:Color.White;
@@ -407,9 +407,13 @@ namespace UsageSessions {
         int filterSpace=filterShown?(shortView?35:41):0;
         int bottom=h-(shortView?69:82);
         bool showAI=bottom-y-filterSpace>=125;
+        var company=companyFilters.Where(b=>provider.Items.Contains(b.Tag)).ToArray();
+        foreach(var b in companyFilters)b.Visible=showAI && company.Contains(b);
         foreach(var b in workFilters)b.Visible=showAI;
         if(showAI){
-            PlaceButtons(workFilters.ToArray(),new[]{95,103,136,82,80,132,93,82},left,w-left,y,shortView?26:29,narrow?3:6,narrow?capFace:bold);
+            var sizes=new[]{95,103,136,82,80,132,93,82}.Concat(company.Select(b=>101)).ToArray();
+            bool dense=narrow || (company.Length>0 && width<1200);
+            PlaceButtons(workFilters.Concat(company).ToArray(),sizes,left,w-left,y,shortView?26:29,dense?3:6,dense?capFace:bold);
             y+=shortView?32:37;
         }
         if(agBar.Length>0){

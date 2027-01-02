@@ -12,7 +12,7 @@ namespace UsageSessions
     internal sealed class AutoShareForm : ShareForm
     {
         static readonly int[] Days={7,30,90};
-        static int Extra { get { return Math.Max(0,(Feeds.Sources.Length+2)/3-2)*29; } }
+        const int Extra=29+44;
         readonly Func<Snapshot> getData;
         readonly TextBox alias,code,folder,preview,detail,secret;
         readonly ComboBox duration;
@@ -46,7 +46,9 @@ namespace UsageSessions
             B("フォルダー選択",335,165,131,Pick);
             L("表示名はこの PC だけで使います。招待コードは本人確認や暗号化には使えません。相手と自分だけにアクセス権がある場所を選んでください。",20,203,446,45);
             L("共有する AI",20,251,446,24,Strong);
-            providers=Feeds.Sources.Select((p,i)=>Option(p,20+(i%3)*149,276+(i/3)*29,147)).ToArray();
+            providers=WorkAi.ShareSources.Select((p,i)=>i<6?Option(p,20+(i%3)*149,276+(i/3)*29,147):
+                Option(p,20+(i-6)*224,334,222)).ToArray();
+            L("Copilot と Gemini は本人が登録した 01 の残量と、このアプリに記録した送信件数・日数だけを選べます。組織の集計は共有しません。",20,363,446,44);
             L("共有する項目",20,338+dy,446,24,Strong);
             plans=Option("プラン名・取得元",20,364+dy,210);
             payments=Option("支払額・最終支払日・追加利用額",232,364+dy,240);
@@ -57,9 +59,9 @@ namespace UsageSessions
             L("相手からの共有鍵",20,467+dy,142,27,Strong);
             secret=Add(new TextBox{MaxLength=100,UseSystemPasswordChar=true},169,466+dy,297,29,"この相手の共有鍵");
             secure.CheckedChanged+=delegate{
-                ClearTasks();secret.Enabled=chooseTasks.Enabled=secure.Checked;secret.Clear();ResetReview();
+                ClearTasks();secret.Enabled=secure.Checked;secret.Clear();UpdateProviders();
             };
-            foreach(var p in providers)p.CheckedChanged+=delegate{ClearTasks();};
+            foreach(var p in providers)p.CheckedChanged+=delegate{ClearTasks();UpdateProviders();};
             B("共有する内容を確認",20,506+dy,446,Preview);
 
             L("2   現在の内容と今後の共有範囲",492,55,466,28,Strong);
@@ -99,6 +101,14 @@ namespace UsageSessions
         {
             selectedTasks=new ShareTask[0];
             chooseTasks.Text="＋ タスクを選択（0 件）";
+            ResetReview();
+        }
+        void UpdateProviders()
+        {
+            bool onlyWork=providers.Any(p=>p.Checked) && providers.Where(p=>p.Checked).All(p=>WorkAi.Known(p.Text));
+            chooseTasks.Enabled=secure.Checked && !onlyWork;
+            plans.Enabled=payments.Enabled=!onlyWork;
+            if(onlyWork)plans.Checked=payments.Checked=false;
             ResetReview();
         }
         void PickTasks()
@@ -169,6 +179,8 @@ namespace UsageSessions
             {Warn("この相手専用の共有鍵を別経路で受け取り、入力してください。");secret.Focus();return null;}
             if (selected.Length==0 || !(plans.Checked || payments.Checked || counts.Checked || quotas.Checked || selectedTasks.Length>0))
             { Warn("共有する AI と項目をそれぞれ 1 つ以上選んでください。");return null; }
+            if(selected.Any(WorkAi.Known) && !counts.Checked && !quotas.Checked)
+            { Warn("Copilot と Gemini は残量または会話数を選んでください。");return null; }
             return new AutoLink {Name=name,Invite=invite,Folder=folder.Text,Providers=selected,Secret=key,Tasks=selectedTasks.ToArray(),
                 Plans=plans.Checked,Payments=payments.Checked,Counts=counts.Checked,Quotas=quotas.Checked,
                 UntilUtc=DateTime.UtcNow.AddDays(Days[duration.SelectedIndex])};

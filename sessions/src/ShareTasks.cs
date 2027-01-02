@@ -42,7 +42,7 @@ namespace UsageSessions
             var seen=new HashSet<string>();
             foreach(var task in link.Tasks)
             {
-                if(task==null || !link.Providers.Contains(task.Provider) || !SafeId(task.LocalId) ||
+                if(task==null || !Feeds.Sources.Contains(task.Provider) || !link.Providers.Contains(task.Provider) || !SafeId(task.LocalId) ||
                    !SafeLabel(task.Label,task.Provider) || !seen.Add(task.Key))throw new FormatException("共有するタスクを再選択してください。");
             }
         }

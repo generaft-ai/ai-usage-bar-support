@@ -56,6 +56,21 @@ namespace UsageSessions
     {
         internal const string Copilot="Microsoft 365 Copilot",Gemini="Gemini";
         internal static bool Known(string name){return name==Copilot || name==Gemini;}
+        // Sharing these two opt-in summaries must not enable desktop task dispatch,
+        // profile logins, receipts, or access to an organisation's reports.
+        internal static readonly string[] ShareSources=Feeds.Sources.Concat(new[]{Copilot,Gemini}).ToArray();
+        internal static bool Recorded(Row row){
+            Guid id;
+            return row.Id!=null && row.Id.StartsWith("work-ai:",StringComparison.Ordinal) &&
+                Guid.TryParseExact(row.Id.Substring(8),"N",out id);
+        }
+        internal static bool ShareItem(PromptItem item){
+            if(!Known(item.Provider))return Feeds.Sources.Contains(item.Provider);
+            // Sharing.Check also validates the canonical monthly activity payload.
+            return item.Kind=="activity" || item.Kind=="quota" &&
+                System.Text.RegularExpressions.Regex.IsMatch(item.Text??"",
+                    @"\A(?:5時間|週間|月間|契約枠)   残り (?:100|(?:0|[1-9][0-9]?)(?:\.[0-9])?)%\z");
+        }
         internal static string Site(bool ms){return ms?"https://m365.cloud.microsoft/chat":"https://gemini.google.com/app";}
         internal static string Admin(bool ms){return ms?"https://admin.microsoft.com/":"https://admin.google.com/";}
         internal static bool Open(bool ms,bool admin=false){

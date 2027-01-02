@@ -119,7 +119,7 @@ namespace UsageSessions
                 foreach(var item in v.Items){
                     if(item==null || (item.Kind!="account" && item.Kind!="activity") ||
                        item.SharedUtc.Kind!=DateTimeKind.Utc || item.SharedUtc<now.AddDays(-1) || item.SharedUtc>now.AddMinutes(2) ||
-                       item.Utc>now.AddMinutes(2) || !Feeds.Sources.Contains(item.Provider) || Sharing.Check(item)!="")continue;
+                       item.Utc>now.AddMinutes(2) || !WorkAi.ShareItem(item) || Sharing.Check(item)!="")continue;
                     rows.Add(new Pair(v.Peer.Name,item));
                 }
             }

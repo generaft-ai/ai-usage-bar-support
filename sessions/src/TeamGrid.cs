@@ -25,11 +25,28 @@ namespace UsageSessions
         internal string LocalFilter="";
         // Muse can report a local subscription without becoming a shared/task provider.
         bool IncludeLocalMeters {get{return Metric<2 || Metric==4;}}
-        int ColumnsPerPage {get{return IncludeLocalMeters?Feeds.QuotaSources.Length:Feeds.Sources.Length;}}
+        // Keep the work providers on Home even before their first recorded
+        // request. This does not register a connector or grant sharing rights.
+        static readonly string[] WorkColumns={WorkAi.Copilot,WorkAi.Gemini};
+        internal static string HomeName(string ai){return ai==WorkAi.Copilot?"Copilot":ai;}
+        bool wide;
+        int ColumnsPerPage {get{return (IncludeLocalMeters?Feeds.QuotaSources.Length:Feeds.Sources.Length)+(wide?WorkColumns.Length:0);}}
         internal int Pages {get{return Math.Max(1,(Sources.Count+ColumnsPerPage-1)/ColumnsPerPage);}}
         IEnumerable<string> Displayed(Snapshot s){
-            if(s==null)return IncludeLocalMeters?Feeds.QuotaSources:Feeds.Sources;
-            return IncludeLocalMeters?s.QuotaProviders:s.Providers;
+            var main=IncludeLocalMeters?Feeds.QuotaSources:Feeds.Sources;
+            return main.Concat(WorkColumns).Concat(s==null?Enumerable.Empty<string>():s.Providers).Distinct();
+        }
+        internal void SetPageWidth(int width){
+            // Keep room for both Codex clocks, Fable / Mythos and Duet.
+            bool expand=width>=1460;
+            if(wide==expand)return;
+            int start=Page*ColumnsPerPage;
+            int anchor=Sources.IndexOf(focusAI);
+            if(anchor<start || anchor>=start+ColumnsPerPage)anchor=Sources.IndexOf(LocalFilter);
+            if(anchor<start || anchor>=start+ColumnsPerPage)anchor=start;
+            wide=expand;
+            Page=Math.Min(Pages-1,anchor/ColumnsPerPage);
+            ForgetHover();
         }
         internal int PageFor(string provider,Snapshot snapshot=null){
             var items=snapshot==null?Sources:Displayed(snapshot).ToList();
@@ -54,7 +71,15 @@ namespace UsageSessions
         bool compact;
         int D(int v){return (int)Math.Round(factor*v);}
         int W{get{return (int)Math.Round(Width/factor);}}
-        int Step(int i){return ColumnStep(i);}
+        int Step(int i){
+            // A short final page (typically Copilot and Gemini) uses the
+            // available width. Draw, pointer and keyboard all use this grid.
+            int count=Sources.Count-Page*ColumnsPerPage;
+            if(Page>0 && count>0 && count<ColumnsPerPage)
+                return memberWidth+(rosterWidth-memberWidth)*Math.Min(i,count)/count;
+            return ColumnStep(i);
+        }
+        bool GapAfter(int col){return !Matrix && col+1<ColumnsPerPage && LabelFor(col+1)!="";}
         int BodyEnd{get{return head+row*slots+extra;}}
         string LabelFor(int col){int k=Page*ColumnsPerPage+col;return k<0 || k>=Sources.Count?"":Sources[k];}
         MemberUsage Person(string name){return name==""?null:shown.FirstOrDefault(x=>x.Name==name);}
@@ -110,7 +135,7 @@ namespace UsageSessions
                 last=s;mine.Clear();planSources.Clear();
                 var local=DateTime.Now;
                 string periodKey=Activity.Period(local);
-                foreach(var ai in s.QuotaProviders){
+                foreach(var ai in s.QuotaProviders.Concat(WorkColumns).Distinct()){
                     var x=new MemberCell{Provider=ai,Updated=s.Loaded.ToUniversalTime()};
                     x.Quotas=DisplayMeters(s.Quotas.Where(q=>q.Provider==ai)).OrderBy(q=>q.Remaining).ToList();
                     var a=accounts.FirstOrDefault(b=>b.Provider==ai && b.Month==periodKey);
@@ -201,6 +226,7 @@ namespace UsageSessions
             RefreshAccountHint();Describe();Invalidate();
         }
         internal int MeasureHeight(int width,int maxHeight,bool tight){
+            SetPageWidth(width);
             compact=tight;
             gap=width<1010?7:width<1190?9:11;
             memberWidth=Math.Max(114,Math.Min(175,width/(ColumnsPerPage+1)));
@@ -325,6 +351,8 @@ namespace UsageSessions
                 case "Antigravity": return Color.FromArgb(38,100,202);
                 case "Sakana": return Color.FromArgb(172,57,105);
                 case "Muse": return Color.FromArgb(0,112,163);
+                case WorkAi.Copilot: return Color.FromArgb(8,108,156);
+                case WorkAi.Gemini: return Color.FromArgb(102,72,190);
                 default:return Color.FromArgb(77,90,121);
             }
         }
@@ -407,7 +435,7 @@ namespace UsageSessions
                 }
             }
             g.Restore(state);
-            if(generic)Initial(g,ai,x,y,size,c);
+            if(generic)Initial(g,HomeName(ai),x,y,size,c);
         }
         void Initial(Graphics g,string value,int x,int y,int size,Color tone){
             if(String.IsNullOrEmpty(value))return;
@@ -477,7 +505,7 @@ namespace UsageSessions
         void ProviderCard(Graphics g,int col,DateTime now){
             string ai=LabelFor(col);
             if(ai=="")return;
-            int x=Step(col),w=Step(col+1)-x-(col<ColumnsPerPage-1?gap:0);
+            int x=Step(col),w=Step(col+1)-x-(GapAfter(col)?gap:0);
             bool slim=w<138;
             int inset=slim?8:12,start=x+inset,span=w-2*inset;
             bool hot=pointName=="" && pointAI==ai;
@@ -493,7 +521,7 @@ namespace UsageSessions
             int omitted=Metric>=2 || c==null?0:c.Quotas.Count(Match)-(groups.Count>0?groups.Sum(v=>v.Values.Count):5);
             int titleSpace=start+span-titleX;
             int tagWidth=omitted>0?TextWidth(g,"+"+omitted,small)+4:0;
-            string title=ai=="Claude Code" && TextWidth(g,ai,skyline)+tagWidth>titleSpace?"Claude":ai;
+            string title=ai=="Claude Code" && TextWidth(g,ai,skyline)+tagWidth>titleSpace?"Claude":HomeName(ai);
             if(title=="Antigravity" && TextWidth(g,title,skyline)>titleSpace-tagWidth)title="AG";
             Font titleFont=TextWidth(g,title,strong)+Math.Max(11,tagWidth)<=titleSpace?strong:skyline;
             bool arrow=c!=null && !Masked && Metric<2 && omitted<=0 && TextWidth(g,title,titleFont)+10<=titleSpace;
@@ -582,7 +610,7 @@ namespace UsageSessions
             if(CreditWidth>0)TextAt(g,"—",small,muted,CreditLeft+CreditWidth/2-6,y+3,18,row-4);
             for(int col=0;col<ColumnsPerPage;col++){
                 string ai=LabelFor(col);if(ai=="")continue;
-                int x=Step(col),w=ColumnEnd(col)-x-(col<ColumnsPerPage-1 && !Matrix?gap:0);
+                int x=Step(col),w=ColumnEnd(col)-x-(GapAfter(col)?gap:0);
                 int pad=w<112?5:w<138?8:12,span=w-2*pad;
                 bool focused=Focused && focusName==p.Name && focusAI==ai;
                 if((rowHot && pointAI==ai) || focused)Box(g,x+2,y+6,w-4,row-9,6,tint,focused?indigo:Color.Empty);
@@ -598,7 +626,11 @@ namespace UsageSessions
                 }
                 if(GroupMember(g,c,x+pad,y,span,now))continue;
                 var q=Best(c,false,now);
-                if(q==null){TextAt(g,"—",body,muted,x+pad,y+2,span,row-1);continue;}
+                if(q==null){
+                    string fallback=WorkAi.Known(ai) && c!=null && c.Conversations.HasValue && !c.Quotas.Any()
+                        ?"今月 "+Count(c):"—";
+                    TextAt(g,fallback,small,muted,x+pad,y+2,span,row-1);continue;
+                }
                 string pct=Percent(q,Metric==1);
                 int field=TextWidth(g,pct,strong)+4;
                 bool fresh=Current(q,false,now);
@@ -652,7 +684,7 @@ namespace UsageSessions
             }
             if(CreditColumnHit(x))return -1;
             for(int j=0;j<ColumnsPerPage;j++)if(x>=Step(j) && x<ColumnEnd(j)){
-                if(r==0 && j<ColumnsPerPage-1 && !Matrix && x>=Step(j+1)-gap)return -1;
+                if(r==0 && GapAfter(j) && x>=Step(j+1)-gap)return -1;
                 ai=LabelFor(j);if(ai=="")return -1;
                 heading=r==0 && !Masked && Metric<2 && y<head;
                 if(r==0 && !mine.ContainsKey(ai))return -1;

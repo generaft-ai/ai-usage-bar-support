@@ -105,6 +105,13 @@ namespace UsageSessions
             state.Text=!known?"この AI は「その他の方法」から追加できます。":Slot==1?
                 "01 の残量・使用率を切り替えます。作業・共有・料金の接続先は変わりません。Claude Code を変更したら Duet 列で再連携してください。":
                 "ブラウザーが開いたら、この行で使いたいアカウントを選びます。認証が完了するとホームに戻り、自動で更新します。";
+            if(WorkAi.Known(Service)){
+                login.Enabled=true;login.Text="残量を設定する";more.Visible=false;
+                alias.Enabled=false;
+                state.Text="公式画面の残量を確認し、割合やクレジットを取り込めます。残量ファイルからの自動更新にも対応しています。";
+                note.Text=Slot==1?"01 の残量は、この AI と残量の共有を許可した相手にも届きます。":"追加した残量はこの PC だけで表示します。";
+                return;
+            }
             if(Service=="Muse"){
                 bool linked=Slot==1?MuseLink.Registered:old!=null;
                 bool legacy=old!=null && old.Kind!="login";
@@ -159,7 +166,7 @@ namespace UsageSessions
             if(Confirm(message))Commit(old,true);
         }
         void Other(){
-            if(run!=null || Slot==1)return;
+            if(run!=null || (Slot==1 && !WorkAi.Known(Service)))return;
             var r=book.View(DateTime.UtcNow).FirstOrDefault(x=>x.Slot==Slot && x.Provider==Service);
             using(var f=new PersonalEditor(Slot,Service,providers,book,r)){
                 if(Inside.Show(f,this)==DialogResult.OK && f.Result!=null)Commit(f.Result,f.Remove);
@@ -167,6 +174,7 @@ namespace UsageSessions
         }
         void StartLogin(){
             if(run!=null || closing)return;
+            if(WorkAi.Known(Service)){Other();return;}
             if(Service=="Muse"){
                 MuseSlot=Slot;
                 DialogResult=DialogResult.OK;

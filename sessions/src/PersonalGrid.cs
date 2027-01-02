@@ -69,7 +69,7 @@ namespace UsageSessions
         }
         bool LoginCell(int slot,string ai){
             if(!Matrix || String.IsNullOrEmpty(ai) || !OwnColumn(ai))return false;
-            if(ai==DuetColumn || ai=="Muse" || slot>1 || Account(1,ai)!=null)return true;
+            if(ai==DuetColumn || ai=="Muse" || WorkAi.Known(ai) || slot>1 || Account(1,ai)!=null)return true;
             var c=Pick("",ai);
             return Feeds.Sources.Contains(ai) && (c==null || !c.Quotas.Any(q=>q.Fresh(DateTime.UtcNow)));
         }
@@ -96,6 +96,14 @@ namespace UsageSessions
                 if(q!=null)prefix+="\n"+(PreviousMuse(q)?"前回の記録　":"")+q.DisplayLabel+"　残り "+q.Percent+
                     "　使用 "+Percent(q,true)+"　"+TokenBalance(q)+"\nリセット "+ResetStamp(q)+"　取得 "+Time(q.Utc);
                 return prefix+"\n"+r.Status+"\nクリックして再ログイン・連携解除";
+            }
+            if(WorkAi.Known(ai)){
+                var local=slot==1?Pick("",ai):null;
+                var all=r!=null?r.Quotas:local==null?new List<Quota>():local.Quotas;
+                var list=AccountLimits(ai,all,DateTime.UtcNow).Select(v=>v.DisplayLabel+"   残り "+Percent(v,false)+
+                    "   リセット "+ResetStamp(v)+"   "+Time(v.Utc)+" 確認   "+v.Detail).ToArray();
+                return prefix+"\n"+(list.Length==0?"表示できる残量はありません。":String.Join("\n",list))+
+                    "\nクリックで公式画面の数値を登録、または残量ファイルを設定。組織の集計とは別です。";
             }
             if(r==null)return prefix+"\nクリックしてログイン。ブラウザーで追加先を確認します。";
             if(slot==1)prefix+="\nこのログインは残量・使用率の表示用です。詳細・作業・共有はメインの接続を使います。";
@@ -494,6 +502,14 @@ namespace UsageSessions
                         return;
                     }
                 }
+                if(WorkAi.Known(ai) && !all.Any(q=>q.Fresh(now))){
+                    string info=src==null?"未確認":src.Status=="期限切れ"?"期限切れ":src.Status=="確認中"?"確認中":"取得元を確認";
+                    if(main && h>=36){
+                        TextAt(g,info,small,muted,pos,y+h/2-18,span,18);
+                        TextAt(g,src==null?"＋ 残量を登録":"残量を更新",skyline,indigo,pos,y+h/2,span,18);
+                    }else TextAt(g,info,small,muted,pos,y,span,h);
+                    return;
+                }
                 if(main && ai=="Muse" && !all.Any(q=>q.Fresh(now))){
                     if(h>=34)TextAt(g,"未取得",small,muted,pos,y+h/2-17,span,17);
                     TextAt(g,MuseLinked?"連携を確認":"＋ ログイン",skyline,indigo,pos,h>=34?y+h/2:y,span,h>=34?17:h);
@@ -575,6 +591,14 @@ namespace UsageSessions
                 }
             }
             if(ai=="Codex" && !main && CodexCell(g,limits,false,pos,y,span,h))return;
+            if(WorkAi.Known(ai) && main && h>=32*limits.Count){
+                int band=h/limits.Count;
+                foreach(var q in limits.OrderBy(OrderInCell)){
+                    AccountBand(g,q,q.DisplayLabel,pos,y,span,band);
+                    y+=band;
+                }
+                return;
+            }
             if(main && limits.Count==1 && h>=64){
                 var first=limits[0];
                 h-=19;
@@ -632,8 +656,9 @@ namespace UsageSessions
                 int icon=head>=34?23:20;
                 Badge(g,ai,x+5,(head-icon)/2,icon);
                 int label=w-icon-15;
-                var f=TextWidth(g,ai,strong)<=label?strong:skyline;
-                string display=TextWidth(g,ai,f)<=label?ai:ai=="Claude Code"?"Claude":ai=="Antigravity"?"Antigrav.":ai;
+                var nameTag=HomeName(ai);
+                var f=TextWidth(g,nameTag,strong)<=label?strong:skyline;
+                string display=TextWidth(g,nameTag,f)<=label?nameTag:ai=="Claude Code"?"Claude":ai=="Antigravity"?"Antigrav.":ai;
                 if(ai=="Antigravity" && TextWidth(g,display,f)>label)display="AG";
                 TextAt(g,display,f,selected?indigo:ink,x+icon+10,0,label,head);
             }

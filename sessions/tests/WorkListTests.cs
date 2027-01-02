@@ -164,6 +164,21 @@ namespace UsageSessions {
                 WorkCheck(grid.Columns[8].DisplayIndex==grid.Columns[1].DisplayIndex+1 &&
                     grid.GetColumnDisplayRectangle(8,false).Right<=grid.ClientSize.Width,"model and strength visible");
             }
+            var workplace=new Snapshot{Loaded=DateTime.Now};
+            var records=new WorkPrefs();
+            foreach(var service in new[]{WorkAi.Copilot,WorkAi.Gemini})
+                records.Entries.Add(new WorkEvent{Service=service,Id=Guid.NewGuid().ToString("N"),Utc=DateTime.UtcNow.Ticks});
+            records.Merge(workplace);workplace.PrepareList();Present(workplace);
+            foreach(var b in companyFilters){
+                string ai=(string)b.Tag;
+                TestClick(b);
+                WorkCheck(view.Count==1 && view[0].Provider==ai && Cell(view[0],0)==TeamGrid.HomeName(ai),"company filter");
+                foreach(int width in new[]{930,1250,1840}){
+                    ClientSize=new Size(width,1020);LayoutUi();
+                    WorkCheck(companyFilters.Last().Right<=grid.Right && b.Width>50 && b.Bottom<grid.Top,"company filter fit");
+                }
+                TestClick(workFilters[0]);
+            }
             WorkCheck(!Visible && !tray.Visible && !periodic.Enabled,"no live polling");
             Console.WriteLine("Work list: all seven AIs, status filters, privacy, Fugu routing and layout passed.");
         }

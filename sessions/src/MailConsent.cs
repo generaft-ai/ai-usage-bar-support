@@ -39,18 +39,20 @@ namespace UsageSessions
             warning.ForeColor=Color.FromArgb(120,75,10);
 
             Step("2","共有する AI と内容を選ぶ",159,250);
-            Copy("見せたくない AI はチェックを外してください。初めは残量だけを選んでいます。",318,158,468,28);
-            for(int i=0;i<Feeds.Sources.Length;i++)
-                providers.Add(Option(Feeds.Sources[i],62+(i%3)*238,191+(i/3)*27,229,true));
+            Copy("Copilot・Gemini は任意です。残量は 01 の入力・指定ファイル分です。",318,158,468,28);
+            for(int i=0;i<WorkAi.ShareSources.Length;i++){
+                var name=WorkAi.ShareSources[i];
+                providers.Add(Option(name,62+(i%4)*181,191+(i/4)*27,180,!WorkAi.Known(name)));
+            }
             Rule(252);
             quotas=Option("残りの利用枠",62,258,174,true);
             quotas.Font=Strong;
             quotas.ForeColor=Indigo;
-            Copy("利用枠の種類（Claude の対象モデル名を含む）、残りの割合、確認した時刻",246,258,540,27,Strong).ForeColor=Indigo;
+            Copy("01 の利用枠の種類（Claude の対象モデル名を含む）、残りの割合、確認した時刻",246,258,540,27,Strong).ForeColor=Indigo;
             plans=Option("契約プラン",62,286,174,false);
-            Copy("今月のプラン名と、どこから取得したか",246,286,540,27);
+            Copy("今月のプラン名と取得元。Copilot と Gemini のプラン・料金は共有しません。",246,286,540,27);
             counts=Option("会話数",62,314,174,false);
-            Copy("最後の更新が今月の会話数と更新日数。子タスクは数えません。",246,314,540,27);
+            Copy("今月の件数と更新日数。Copilot と Gemini はこのアプリに記録した送信分のみ。",246,314,540,27);
             payments=Option("支払い・追加利用",62,342,174,false);
             Copy("今月の領収書の合計（円・米ドル）、最後の支払日、追加利用額（米ドル）",246,342,540,27);
             Rule(377);
@@ -85,12 +87,18 @@ namespace UsageSessions
         void UpdateChoice()
         {
             if(pending==null || busy || finished)return;
-            int n=providers.Count(p=>p.Checked);
+            var selected=providers.Where(p=>p.Checked).ToList();
+            int n=selected.Count;
+            bool work=selected.Any(p=>WorkAi.Known(p.Text));
+            plans.Enabled=payments.Enabled=!work || selected.Any(p=>!WorkAi.Known(p.Text));
+            if(!plans.Enabled)plans.Checked=payments.Checked=false;
             int fields=Choices().Count(p=>p.Checked)-n;
-            accept.Enabled=n>0 && fields>0 && duration.SelectedIndex>=0;
+            bool missing=work && !counts.Checked && !quotas.Checked;
+            accept.Enabled=n>0 && fields>0 && duration.SelectedIndex>=0 && !missing;
             status.ForeColor=accept.Enabled?Indigo:Dim;
             var chosen=String.Join("、",Choices().Skip(providers.Count).Where(b=>b.Checked).Select(b=>b.Text));
             status.Text=accept.Enabled?n+" つの AI　・　"+chosen+"　・　"+duration.Text+" 共有します。":
+                missing?"Copilot と Gemini は「残りの利用枠」または「会話数」を選んでください。":
                 "共有する AI と項目をそれぞれ 1 つ以上選んでください。";
         }
         void Failed(string message)

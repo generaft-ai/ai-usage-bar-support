@@ -212,7 +212,7 @@ namespace UsageSessions
                 if(item!=null && (item.Kind=="quota" || item.Kind=="account" || item.Kind=="activity") &&
                    item.SharedUtc.Kind==DateTimeKind.Utc && item.SharedUtc>=now.AddDays(-1) &&
                    item.SharedUtc<=now.AddMinutes(2) && item.Utc<=now.AddMinutes(2) &&
-                   Feeds.Sources.Contains(item.Provider) && Sharing.Check(item)=="")yield return item;
+                   WorkAi.ShareItem(item) && Sharing.Check(item)=="")yield return item;
         }
         internal static List<KeyValuePair<string,PromptItem>> ReportRows(out bool problems,bool summaryOnly=false)
         {
