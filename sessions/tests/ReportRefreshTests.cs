@@ -53,9 +53,10 @@ namespace UsageSessions {
                 if(reads!=0 || prev.Visible || next.Visible || now.Visible || picker.Visible)throw new Exception("demo touched real data or filters");
                 demo.Checked=false;
                 Wait(()=>prev.Visible && prev.Enabled && says("使っていないとは限りません"),"initial empty month");
-                if(now.Enabled || next.Enabled || grid.Rows.Count!=0)throw new Exception("current month and sample isolation");
+                if(now.Enabled || next.Enabled || !says("今月を表示中") || grid.Rows.Count!=0)throw new Exception("current month and sample isolation");
                 prev.PerformClick();
-                Wait(()=>picker.Value==target && next.Enabled && says("2 件多い") && grid.Rows.Count==2,"previous month: grouped 3 vs 1");
+                Wait(()=>picker.Value==target && next.Enabled && now.Enabled && !says("今月を表示中") &&
+                    says("2 件多い") && grid.Rows.Count==2,"previous month: navigation and grouped 3 vs 1");
                 if(!Values(grid).Contains("Kimi|1") || !Values(grid).Contains("Codex|2"))throw new Exception("wrong AI counts");
                 prev.PerformClick();
                 Wait(()=>picker.Value==target.AddMonths(-1) && next.Enabled && says("左は月ごとの件数") && !says("件多い"),"missing baseline");
@@ -64,7 +65,7 @@ namespace UsageSessions {
                 demo.Checked=true;demo.Checked=false;
                 Wait(()=>picker.Value==target && next.Enabled && says("2 件多い"),"restore selected month");
                 now.PerformClick();
-                Wait(()=>picker.Value==month && prev.Enabled && !next.Enabled && !now.Enabled,"go to current month");
+                Wait(()=>picker.Value==month && prev.Enabled && !next.Enabled && !now.Enabled && says("今月を表示中"),"go to current month");
                 picker.Value=picker.MinDate;
                 Wait(()=>picker.Enabled && !prev.Enabled && next.Enabled,"oldest month");
                 f.Close();

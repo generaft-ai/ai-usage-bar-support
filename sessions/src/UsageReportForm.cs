@@ -125,7 +125,7 @@ namespace UsageSessions
             status.Text=next.Month.ToString("yyyy 年 M 月")+"    "+
                 (next.Sample?"見本（架空のデータ）　「見本」のチェックを外すと元の記録に戻ります。":next.Team?
                 (!next.HasShared?"この月の共有記録はありません":"自分＋共有分"):"自分のみ")+
-                (next.InProgress?"    月の途中":"")+(next.Partial?"    一部の記録を集計できませんでした":"")+
+                (next.InProgress?"    今月を表示中（月の途中）":"")+(next.Partial?"    一部の記録を集計できませんでした":"")+
                 (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
             reading.Text=ReadChart(next);
             if(!changed)return;
