@@ -246,7 +246,23 @@ namespace UsageSessions
             if(MailEnvelope.Pin(pub)!=parts[3])throw new FormatException();
             return new MailLink{Sending=true,Name=Email((string)r["owner"]),Deployment=parts[0],Id=parts[1],Public=pub,Token=MailEnvelope.Token()};
         }
-        internal void Accept(MailLink l,string fragment,int days,Snapshot data){
+        // Check only the approved, already selected payload. An empty field
+        // means "unconfirmed", whereas zero remaining is a valid observation.
+        internal static bool NeedsRefresh(MailLink grant,Snapshot data,List<PromptItem> rows,DateTime now){
+            if(data.Loaded==DateTime.MinValue || data.Loaded.ToUniversalTime()<now.AddMinutes(-30) ||
+                rows.Any(i=>i.Utc<now.AddMinutes(-30)))return true;
+            foreach(var provider in grant.Providers){
+                var available=rows.Where(i=>i.Provider==provider);
+                if(grant.Quotas && !available.Any(i=>i.Kind=="quota"))return true;
+                if(grant.Counts && !available.Any(i=>i.Kind=="activity"))return true;
+                if(WorkAi.Known(provider) || (!grant.Plans && !grant.Payments))continue;
+                var accounts=available.Where(i=>i.Kind=="account").Select(AccountData.Parse).ToList();
+                if(grant.Plans && !accounts.Any(a=>a.Plan!=""))return true;
+                if(grant.Payments && !accounts.Any(a=>a.Jpy.HasValue || a.Usd.HasValue || a.Meter.HasValue))return true;
+            }
+            return false;
+        }
+        internal bool Accept(MailLink l,string fragment,int days,Snapshot data){
             if(!l.Sending || (days!=7 && days!=30) || l.Providers.Length==0 || l.Providers.Any(p=>!WorkAi.ShareSources.Contains(p))
                || (l.Providers.Any(WorkAi.Known) && !l.Quotas && !l.Counts)
                || !(l.Counts || l.Quotas || l.Plans || l.Payments))throw new FormatException();
@@ -255,6 +271,7 @@ namespace UsageSessions
             l.Until=DateTime.UtcNow.AddDays(days).Ticks;l.State="許諾の確認中";l.Stopping=true;
             var rows=AccountData.ForShare(data,l.Scope());
             string blob=MailEnvelope.Pack(l,rows,DateTime.UtcNow);
+            bool needsRefresh=NeedsRefresh(l,data,rows,DateTime.UtcNow);
             lock(gate){
                 var s=Load();if(s.Links.Count>=40 || s.Links.Any(t=>t.Id==l.Id))throw new InvalidOperationException("同じ招待は重複登録できません。");
                 s.Links.Add(l);Save(s);working.Add(l.Id);
@@ -263,13 +280,14 @@ namespace UsageSessions
                 rpc(l.Deployment,new {op="accept",id=l.Id,claim=parts[2],write=l.Token,days=days,blob=blob});
                 lock(gate){
                     var s=Load();var t=s.Links.Single(x=>x.Id==l.Id);
-                    if(t.State!="許諾の確認中")return; // A stop requested while accepting wins.
+                    if(t.State!="許諾の確認中")return false; // A stop requested while accepting wins.
                     t.Stopping=false;t.State=rows.Count==0?AwaitingData:"共有中";Save(s);
                     if(rows.Count==0)due.Remove(l.Id);
                     else due[l.Id]=DateTime.UtcNow.AddMinutes(5);
                 }
             }catch{Status(l.Id,"未確認・送信停止");throw;}
             finally{lock(gate)working.Remove(l.Id);}
+            return needsRefresh;
         }
         void Status(string id,string value){
             lock(gate){
@@ -392,22 +410,38 @@ namespace UsageSessions
             }finally{lock(gate)working.Remove(l.Id);}
         }
         DateTime next,nextMaintenance;
-        bool running;
+        Task active;
+        Snapshot requested;
         internal static bool MaintenanceDue(MailLink l,DateTime now){
             return l.Stopping || (l.Sending && l.Until<=now.Ticks);
         }
-        internal Task Tick(Snapshot snap,bool manual=false){
+        // "manual" refreshes the inbox, e.g. from the invitation list. Only a
+        // completed product usage scan may also bypass the sender interval.
+        internal Task Tick(Snapshot snap,bool manual=false,bool freshUsage=false){
             bool maintenance=snap==null;
+            if(maintenance)freshUsage=false;
             lock(gate){
-                if(running || !File.Exists(path) || (!manual && DateTime.UtcNow<(maintenance?nextMaintenance:next)))return Task.FromResult(false);
-                running=true;
+                if(active!=null){
+                    if(!freshUsage)return Task.FromResult(false);
+                    // A maintenance read or earlier request is in progress.
+                    // Retain just the newest scan. The worker reloads the grants
+                    // before sending, so a stop or expiry still takes precedence.
+                    requested=snap;
+                    return active;
+                }
+                if(!File.Exists(path) || (!manual && !freshUsage && DateTime.UtcNow<(maintenance?nextMaintenance:next)))return Task.FromResult(false);
                 if(maintenance)nextMaintenance=DateTime.UtcNow.AddSeconds(20);
                 else next=DateTime.UtcNow.AddSeconds(20);
+                return active=Task.Run(()=>Drain(snap,manual,freshUsage));
             }
-            return Task.Run(delegate{
+        }
+        void Drain(Snapshot snap,bool manual,bool freshUsage){
+            for(;;){
+                bool maintenance=snap==null;
                 try{
                     var cfg=Load();
-                    foreach(var l in cfg.Links){
+                    // Publish our new readings before we start receiving peers.
+                    foreach(var l in cfg.Links.OrderByDescending(x=>freshUsage && x.Sending)){
                         lock(gate){
                             DateTime then;
                             if(maintenance && !MaintenanceDue(l,DateTime.UtcNow)){
@@ -415,15 +449,20 @@ namespace UsageSessions
                                 if(l.Sending || !received.TryGetValue(l.Id,out shown) || shown.Items.Count==0 ||
                                     (due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow))continue;
                             }
-                            if(!maintenance && !l.Stopping && (l.State=="共有終了" || due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && (!manual || l.Sending)))continue;
+                            if(!maintenance && !l.Stopping && (l.State=="共有終了" ||
+                                (!freshUsage && due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && (!manual || l.Sending))))continue;
                             if(l.Stopping && due.TryGetValue(l.Id,out then) && then>DateTime.UtcNow && then<DateTime.UtcNow.AddSeconds(65))continue;
                             due[l.Id]=DateTime.UtcNow.AddSeconds(l.Stopping?60:l.Sending?300:l.State=="許諾待ち"?60:120);
                         }
                         try{SyncOne(l,snap);}catch{}
                     }
                 }catch{}
-                finally{lock(gate)running=false;}
-            });
+                lock(gate){
+                    if(requested==null){active=null;return;}
+                    snap=requested;requested=null;freshUsage=true;
+                    next=DateTime.UtcNow.AddSeconds(20);
+                }
+            }
         }
     }
 }

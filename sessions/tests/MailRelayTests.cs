@@ -174,7 +174,7 @@ namespace UsageSessions
             internal string Id="",Pub="",Claim="",Read="",Write="",Blob="",State="";
             internal int Calls;
             internal bool DeclineStop;
-            internal Action WhileAccepting;
+            internal Action WhileAccepting,DuringGet,DuringPut;
             internal string Until="";
             internal bool Expired;
             internal string Fragment{get{return String.Join(".",Deployment,Id,Claim,MailEnvelope.Pin(Pub));}}
@@ -217,8 +217,10 @@ namespace UsageSessions
                         break;
                     case "put":
                         if(State!="active")throw new InvalidOperationException("expired");
+                        if(DuringPut!=null)DuringPut();
                         Blob=(string)r["blob"];break;
                     case "get":
+                        if(DuringGet!=null)DuringGet();
                         reply["state"]=State;reply["blob"]=State=="active"?Blob:"";
                         if(Until!="")reply["until"]=Until;
                         break;
@@ -325,7 +327,7 @@ namespace UsageSessions
             link.Providers=new[]{"Codex"};link.Quotas=true;
             var snap=new Snapshot{Loaded=DateTime.Now};
             snap.Quotas.Add(new Quota{Provider="Kimi",Label="週間",Utc=DateTime.UtcNow,Remaining=17});
-            sender.Accept(link,script.Fragment,7,snap);
+            Check(sender.Accept(link,script.Fragment,7,snap),"cold approval advises manual refresh");
             var pending=viewer.Load().Links.Single();
             var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
             var end=(long)(DateTime.UtcNow.AddDays(7)-epoch).TotalMilliseconds;
@@ -374,6 +376,59 @@ namespace UsageSessions
             sender.SyncOne(link,snap);viewer.SyncOne(pending,snap);
             Check(script.Calls==before,"expired grant is not polled or sent again");
         }
+        static Snapshot Reading(int n){
+            var snap=new Snapshot{Loaded=DateTime.Now};
+            snap.Quotas.Add(new Quota{Provider="Codex",Label="5時間",Remaining=n,Utc=DateTime.UtcNow});
+            return snap;
+        }
+        static void RequestedRefresh(string root){
+            var script=new Script();
+            var viewer=new MailRelay(Path.Combine(root,"e"),script.Invoke);
+            var sender=new MailRelay(Path.Combine(root,"f"),script.Invoke);
+            viewer.Configure(Deployment,script.Admin);viewer.Invite("Guest",Recipient);
+            var link=sender.Preview(script.Fragment);
+            link.Providers=new[]{"Codex"};link.Quotas=true;
+            var initial=Reading(0);
+            Check(!sender.Accept(link,script.Fragment,7,initial),"zero is confirmed, no warning");
+            var items=AccountData.ForShare(initial,link.Scope());
+            Check(MailRelay.NeedsRefresh(link,initial,items,DateTime.UtcNow.AddMinutes(31)),"old observation warns");
+            link.Counts=true;
+            Check(MailRelay.NeedsRefresh(link,initial,items,DateTime.UtcNow),"missing authorized counts warn");
+            link.Counts=false;
+            var peer=viewer.Load().Links.Single();
+            viewer.SyncOne(peer,initial);
+            int before=script.Calls;
+            Check(sender.Tick(Reading(28),freshUsage:true).Wait(5000) && script.Calls==before+1,
+                "requested upload bypasses five minute interval after consent");
+            System.Threading.Tasks.Task queued=null;
+            script.DuringGet=()=>{
+                script.DuringGet=null;
+                queued=viewer.Tick(initial,freshUsage:true);
+            };
+            var maintenance=viewer.Tick(null);
+            Check(maintenance.Wait(5000) && queued==maintenance && script.Calls==before+3,
+                "scheduled request during maintenance waits for a second get");
+            Check(viewer.Inbox().Single().Items.Single().Text=="5時間   残り 28%","new reading arrives after maintenance");
+            before=script.Calls;
+            script.DuringPut=()=>{
+                script.DuringPut=null;
+                sender.Tick(Reading(45),freshUsage:true);
+                queued=sender.Tick(Reading(78),freshUsage:true);
+            };
+            var first=sender.Tick(Reading(39),freshUsage:true);
+            Check(first.Wait(5000) && first==queued && script.Calls==before+2,"coalesce repeated requests");
+            Check(viewer.Tick(initial,freshUsage:true).Wait(5000) &&
+                viewer.Inbox().Single().Items.Single().Text=="5時間   残り 78%","newest queued reading wins");
+            before=script.Calls;
+            script.DuringPut=()=>{
+                script.DuringPut=null;
+                sender.Tick(Reading(87),freshUsage:true);
+                sender.Stop(link.Id);
+            };
+            Check(sender.Tick(Reading(82),freshUsage:true).Wait(5000) && script.Calls==before+2 &&
+                script.State=="stopped" && script.Blob=="" && sender.Load().Links.Count==0,
+                "stop supersedes a queued publication");
+        }
         static void Main(){
             Envelope();
             RegionalSettings();
@@ -383,9 +438,9 @@ namespace UsageSessions
             if(!String.Equals(Path.GetDirectoryName(root),temp,StringComparison.OrdinalIgnoreCase) ||
                 Directory.Exists(root) || File.Exists(root))throw new IOException("Unsafe fixture location.");
             Directory.CreateDirectory(root);
-            try{Link(root);WaitingForFirstScan(root);}
+            try{Link(root);WaitingForFirstScan(root);RequestedRefresh(root);}
             finally{
-                foreach(var sub in new[]{"a","b","c","d"}){
+                foreach(var sub in new[]{"a","b","c","d","e","f"}){
                     string dir=Path.Combine(root,sub);
                     if(!Directory.Exists(dir) || (File.GetAttributes(dir) & FileAttributes.ReparsePoint)!=0)continue;
                     File.Delete(Path.Combine(dir,"mail-links.v1"));Directory.Delete(dir);

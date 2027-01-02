@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.30.0")]
-[assembly: AssemblyFileVersion("1.4.30.0")]
-[assembly: AssemblyInformationalVersion("1.4.30")]
+[assembly: AssemblyVersion("1.4.31.0")]
+[assembly: AssemblyFileVersion("1.4.31.0")]
+[assembly: AssemblyInformationalVersion("1.4.31")]
 namespace UsageSessions
 {
     internal static class Program
@@ -208,7 +208,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.30  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.31  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -294,21 +294,23 @@ namespace UsageSessions
             tray.Icon=Icon;tray.Text="AI Usage Bar Sessions";tray.ContextMenuStrip=menu;
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left){if(Desk.Current.MiniClick)Quick();else Navigate("main");}};
             tray.BalloonTipClicked+=(s,e)=>Navigate("board");
+            System.Threading.Tasks.Task delivery=null;
             reader.DoWork+=(s,e)=>{
                 var pass=(UsageSchedule.Pass)e.Argument;
                 var snap=Snapshot.Load();
                 links.Merge(snap,pass.Probe,UsageSchedule.Continuous?null:(Action)OnQuota);
                 WorkAi.Current.Merge(snap);
+                bool freshUsage=pass.Share && !UsageSchedule.Continuous;
+                if(freshUsage)accounts.WaitForWorkFiles(2500);
                 WorkMeters.Merge(snap,accounts,DateTime.UtcNow);
                 Dispatch.Merge(snap);
                 Desk.Observe(snap);
                 snap.PrepareList();
                 PlanCache.RefreshCodex();teamAccounts=LocalAccounts();
                 if(pass.Share){
-                    AutoShare.Tick(snap);
-                    var relay=MailRelay.Local.Tick(snap,!UsageSchedule.Continuous);
-                    if(!UsageSchedule.Continuous && !relay.IsCompleted)
-                        relay.ContinueWith(done=>SharedReadFinished());
+                    AutoShare.Tick(snap,freshUsage);
+                    var relay=MailRelay.Local.Tick(snap,freshUsage:freshUsage);
+                    if(freshUsage)delivery=relay;
                     else Interlocked.Increment(ref usageRevision);
                 }
                 e.Result=snap;
@@ -320,6 +322,12 @@ namespace UsageSessions
                 result.UsageRevision=usageRevision;
                 queued=result;
                 TryPresent();
+                // Even an already completed relay must notify the report only
+                // after its corresponding local snapshot has been queued.
+                if(delivery!=null){
+                    delivery.ContinueWith(done=>SharedReadFinished());
+                    delivery=null;
+                }
                 if(again){again=false; Scan();}
             };
             periodic.Tick+=(s,e)=>PeriodicUsage();
@@ -589,8 +597,9 @@ namespace UsageSessions
                 OrgSync.RefreshConnected();
                 usageSchedule.Request();
             }
-            duetFeed.Tick(true);RefreshMembers();
-            links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal);
+            duetFeed.Tick(true);
+            if(UsageSchedule.Continuous)RefreshMembers();
+            links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal,!UsageSchedule.Continuous);
             Scan();
         }
         void Configure()

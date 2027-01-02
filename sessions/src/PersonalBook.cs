@@ -212,6 +212,7 @@ namespace UsageSessions
                 if(!remove && input.Kind=="login")try{ProfileRun.Mark(input,false);}catch{}
                 foreach(var x in items.Where(v=>!copy.Contains(v))){latest.Remove(x);due.Remove(x);}
                 items=copy;
+                Monitor.PulseAll(gate);
                 if(!remove && input.Kind=="login" && input.Initial!=null){
                     var added=Find(input.Slot,input.Provider);
                     latest[added]=input.Initial.At(DateTime.UtcNow);latest[added].Name=added.Name;added.Initial=null;
@@ -286,8 +287,33 @@ namespace UsageSessions
         }
         // Independent bounded workers. Completion is accepted only for the same
         // saved entry. Removing or replacing a source invalidates an in-flight read.
-        internal void Poll(bool force,Action changed){
-            Poll(force,changed,UsageSchedule.Continuous?null:new HashSet<PersonalEntry>());
+        // Only these two file inputs can contribute an asynchronous shareable
+        // reading. Manual entries are immediate, other slots are private.
+        static bool WorkFile(PersonalEntry e){
+            return e.Slot==1 && e.Kind=="json" && WorkAi.Known(e.Provider);
+        }
+        int workRequest;
+        internal bool WaitForWorkFiles(int milliseconds){
+            var elapsed=System.Diagnostics.Stopwatch.StartNew();
+            lock(gate){
+                while(items.Any(e=>WorkFile(e) && !latest.ContainsKey(e))){
+                    long remaining=milliseconds-elapsed.ElapsedMilliseconds;
+                    if(remaining<=0)return false;
+                    Monitor.Wait(gate,(int)remaining);
+                }
+                return true;
+            }
+        }
+        internal void Poll(bool force,Action changed,bool freshWork=false){
+            if(freshWork){
+                // Never publish the previous sample as the result of a timed-out
+                // read. The worker notifies WaitForWorkFiles even on read failure.
+                lock(gate){
+                    workRequest++;
+                    foreach(var e in items.Where(WorkFile))latest.Remove(e);
+                }
+            }
+            Poll(force,changed,!freshWork && UsageSchedule.Continuous?null:new HashSet<PersonalEntry>());
         }
         // Drain the bounded worker queue once. A slow account must not start a
         // second round for an earlier account whose short retry delay elapsed.
@@ -295,7 +321,8 @@ namespace UsageSessions
             lock(gate){
                 var now=DateTime.UtcNow;
                 if(force)due.Clear();
-                foreach(var e in items.OrderBy(x=>due.ContainsKey(x)?due[x]:DateTime.MinValue)){
+                foreach(var e in items.OrderByDescending(x=>seen!=null && WorkFile(x))
+                    .ThenBy(x=>due.ContainsKey(x)?due[x]:DateTime.MinValue)){
                     if(pending.Count>=3)return;
                     if(e.Kind=="manual" || pending.Contains(e) || (e.Kind=="login" && pending.Any(v=>v.Profile==e.Profile)))continue;
                     // Leave a worker for other services even if all Muse slots
@@ -305,11 +332,15 @@ namespace UsageSessions
                     if(!force && due.TryGetValue(e,out next) && next>now && next<now.AddMinutes(15))continue;
                     if(seen!=null && !seen.Add(e))continue;
                     pending.Add(e);
+                    int request=workRequest;
                     ThreadPool.QueueUserWorkItem(delegate{
                         var result=PersonalReading.Read(e,DateTime.UtcNow,false,readMuse,readLimits);
                         lock(gate){
                             pending.Remove(e);
-                            if(items.Contains(e)){
+                            if(WorkFile(e) && request!=workRequest){
+                                // An overlapping refresh needs a read that began after it.
+                                if(seen!=null)seen.Remove(e);
+                            }else if(items.Contains(e)){
                                 if(e.MuseLogin){
                                     PersonalReading previous;
                                     latest.TryGetValue(e,out previous);
@@ -318,6 +349,7 @@ namespace UsageSessions
                                     e.Kind=="sakana"?(result.Quotas.Count>0?60:180):e.Kind=="json"?10:30);
                                 latest[e]=result;
                             }
+                            if(WorkFile(e))Monitor.PulseAll(gate);
                         }
                         if(changed!=null)changed();
                         Poll(false,changed,seen);

@@ -30,7 +30,7 @@ namespace UsageSessions
         internal static List<AutoLink> Load() { return Local.Load(); }
         internal static void Start(AutoLink link,Snapshot data) { Local.Start(link,data); }
         internal static bool Stop(string id) { return Local.Stop(id); }
-        internal static void Tick(Snapshot data) { Local.Tick(data); }
+        internal static void Tick(Snapshot data,bool freshUsage=false) { Local.Tick(data,freshUsage); }
         internal static string Status(string id) { return Local.Status(id); }
         internal static int Active { get { return Local.Active; } }
 
@@ -262,7 +262,7 @@ namespace UsageSessions
                     return cleared;
                 }
             }
-            internal void Tick(Snapshot data)
+            internal void Tick(Snapshot data,bool freshUsage=false)
             {
                 lock (gate)
                 {
@@ -287,7 +287,7 @@ namespace UsageSessions
                         foreach (var p in peers)
                         {
                             DateTime due;
-                            if (next.TryGetValue(p.Id,out due) && now<due) continue;
+                            if (!freshUsage && next.TryGetValue(p.Id,out due) && now<due) continue;
                             next[p.Id]=now.AddMinutes(5);
                             try { Send(p,data,false); }
                             catch (Exception) { messages[p.Id]="更新できません ・ 共有先と設定を確認してください"; }
