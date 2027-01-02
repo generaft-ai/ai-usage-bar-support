@@ -26,7 +26,7 @@ namespace UsageSessions
             try
             {
                 var file=new FileInfo(Path.Combine(folder,name));
-                if (!Regular(file) || file.Length>1048576) return null;
+                if (!Regular(file) || (file.Attributes&FileAttributes.Offline)!=0 || file.Length>1048576) return null;
                 using (var stream=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                 {
                     long length=stream.Length;
@@ -90,6 +90,34 @@ namespace UsageSessions
             if (total<=0 || remaining<0 || remaining>total) return "";
             return " ・ 会話の文脈残り "+remaining.ToString("N0")+" / "+total.ToString("N0")+" tokens（契約枠とは別）";
         }
+        // A completed Desktop conversation can lack the context snapshot.
+        // Use the latest recorded turn only for an existing, fully matching key.
+        static Dictionary<string,DateTime> DesktopTurns(string root,HashSet<string> ids)
+        {
+            var latest=new Dictionary<string,DateTime>(StringComparer.Ordinal);
+            string folder=Path.Combine(root,"daimon-share","daimon","agents","main","sessions","hosted-logical");
+            try { if (!KimiProfile.SafeFolder(folder)) return latest; }
+            catch (IOException) { return latest; }
+            catch (UnauthorizedAccessException) { return latest; }
+            var data=Metadata(folder,"turn-traces.v1.json");
+            var traces=Feeds.Get(data,"traces") as object[];
+            if (!Object.Equals(Feeds.Get(data,"version"),1) || traces==null) return latest;
+            var limit=DateTime.UtcNow.AddMinutes(2);
+            var formats=new[]{"yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'","yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz"};
+            foreach (var trace in traces.OfType<Map>())
+            {
+                string key=Feeds.Get(trace,"conversationKey") as string;
+                if (key==null || !ids.Contains(key)) continue;
+                string raw=Feeds.Get(trace,"createdAt") as string;
+                DateTimeOffset time;
+                if (String.IsNullOrEmpty(raw) || raw.Length>40 ||
+                    !DateTimeOffset.TryParseExact(raw,formats,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out time) ||
+                    time.UtcDateTime>limit) continue;
+                DateTime last;
+                if (!latest.TryGetValue(key,out last) || time.UtcDateTime>last) latest[key]=time.UtcDateTime;
+            }
+            return latest;
+        }
         static IEnumerable<Row> Desktop(string root)
         {
             if (!Local(root) || !Regular(new DirectoryInfo(root))) yield break;
@@ -102,6 +130,7 @@ namespace UsageSessions
             var work=Metadata(dir,"conversation-kimi-work-models.json");
             var ids=new HashSet<string>();
             foreach (var m in new[]{statuses,contexts,titles}) if (m!=null) ids.UnionWith(m.Keys);
+            Dictionary<string,DateTime> activity=null;
             foreach (var key in ids)
             {
                 // The prefix includes a workspace/account identifier. Keep only the local conversation ID.
@@ -110,6 +139,12 @@ namespace UsageSessions
                 if (!Guid.TryParseExact(id,"D",out guid)) continue;
                 var info=Feeds.Get(contexts,key) as Map;
                 DateTime when=Stamp(info,"updatedAt");
+                string detail="Kimi Desktop の最終記録";
+                if (when==DateTime.MinValue)
+                {
+                    if (activity==null) activity=DesktopTurns(root,ids);
+                    if (activity.TryGetValue(key,out when)) detail="Kimi Desktop の最終ターンの記録日時";
+                }
                 string title=Text(titles,key);
                 string model=ModelName(info,"model");
                 string effort=Row.NormalizeEffort(Text(info,"thinkingLevel"));
@@ -132,7 +167,7 @@ namespace UsageSessions
                 string state=State(Text(statuses,key),when);
                 yield return new Row { Provider="Kimi",Id="desktop:"+id,Title=title!=""?title:"Kimi · "+id.Substring(0,8),
                     ModelSource=modelSource,Effort=effort,EffortSource=effortSource,
-                    Model=model,State=state,Utc=when,Detail="Kimi Desktop の最終記録"+Context(info)+(Text(statuses,key).ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
+                    Model=model,State=state,Utc=when,Detail=detail+Context(info)+(Text(statuses,key).ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
             }
         }
         static string[] Subfolders(string dir)

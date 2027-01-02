@@ -84,22 +84,29 @@ namespace UsageSessions
             Desk.Write(target,Desk.Seal(FolderTag+dir));
         }
         internal static List<Row> ScanExtra(){return ScanExtraIn(Feeds.Root,DateTime.UtcNow);}
+        internal static string ExtraPathIn(string settings)
+        {
+            try{
+                var setting=new FileInfo(Setting(settings));
+                if(!Regular(setting) || setting.Length>16384)return null;
+                string saved=Desk.Unseal(Sharing.ReadBytes(setting.FullName));
+                if(!saved.StartsWith(FolderTag,StringComparison.Ordinal))return null;
+                string path=saved.Substring(FolderTag.Length);
+                string dir=ExtraDirectory(path);
+                if(dir!=null && IgnoreCase.Equals(path,dir))return dir;
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+             catch(FormatException){}catch(System.Security.Cryptography.CryptographicException){}
+            return null;
+        }
         internal static List<Row> ScanExtraIn(string settings,DateTime now)
         {
             lock(Gate){
                 var rows=new Dictionary<string,Row>(IgnoreCase);
                 var next=new Dictionary<string,Observation>(IgnoreCase);
                 try{
-                    var setting=new FileInfo(Setting(settings));
-                    if(!Regular(setting) || setting.Length>16384)return new List<Row>();
-                    string saved=Desk.Unseal(Sharing.ReadBytes(setting.FullName));
-                    if(!saved.StartsWith(FolderTag,StringComparison.Ordinal))return new List<Row>();
-                    string path=saved.Substring(FolderTag.Length);
-                    string dir=ExtraDirectory(path);
-                    if(dir==null || !IgnoreCase.Equals(path,dir))return new List<Row>();
-                    ReadFolder(dir,now,rows,extraCache,next);
+                    string dir=ExtraPathIn(settings);
+                    if(dir!=null)ReadFolder(dir,now,rows,extraCache,next);
                 }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
-                 catch(FormatException){}catch(System.Security.Cryptography.CryptographicException){}
                 finally{extraCache=next;}
                 return rows.Values.OrderByDescending(r=>r.Utc).ToList();
             }
@@ -107,7 +114,7 @@ namespace UsageSessions
 
         // Reject UNC paths, mapped drives, alternate streams and reparse points,
         // including any ancestor. An index row is not permission for a crawl.
-        static string LocalDirectory(string path)
+        internal static string LocalDirectory(string path)
         {
             try
             {

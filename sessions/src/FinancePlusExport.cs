@@ -146,12 +146,14 @@ namespace UsageSessions
         }
         internal static void SaveReport(string path,byte[] bytes)
         {
+            if(String.Equals(Path.GetExtension(path),".pdf",StringComparison.OrdinalIgnoreCase) &&
+                (bytes==null || bytes.Length<1024 || System.Text.Encoding.ASCII.GetString(bytes,0,5)!="%PDF-"))throw new IOException();
             SaveLocal(path,bytes,true);
         }
         static void SaveLocal(string path,byte[] bytes,bool report)
         {
             if(!Regex.IsMatch(path,@"\A[A-Za-z]:\\") || Path.GetFullPath(path)!=path || path.Substring(3).Contains(":") ||
-               !Regex.IsMatch(path,report?@"\.(?:html|csv)\z":@"\.(?:xlsx|csv)\z",RegexOptions.IgnoreCase) || new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)throw new IOException();
+               !Regex.IsMatch(path,report?@"\.(?:html|csv|pdf)\z":@"\.(?:xlsx|csv)\z",RegexOptions.IgnoreCase) || new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)throw new IOException();
             for(var dir=Directory.GetParent(path);dir!=null;dir=dir.Parent)
                 if((dir.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException();
             using(var file=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))file.Write(bytes,0,bytes.Length);

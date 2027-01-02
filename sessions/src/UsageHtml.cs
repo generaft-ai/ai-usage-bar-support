@@ -14,7 +14,7 @@ namespace UsageSessions
         static string Label(string provider){
             switch(provider){
                 case "Codex":case "Claude Code":case "Grok":case "Kimi":
-                case "Antigravity":case "Sakana":case WorkAi.Copilot:case WorkAi.Gemini:return provider;
+                case "Antigravity":case "Sakana":case "Muse":case WorkAi.Copilot:case WorkAi.Gemini:return provider;
                 default:return "その他";
             }
         }
@@ -40,7 +40,7 @@ namespace UsageSessions
             b.Append("<div class='issued'>作成　").Append(r.AsOf.ToString("yyyy/MM/dd HH:mm",Iso)).Append("</div></header>");
             if(r.Sample)b.Append("<div class='demo'>サンプル　／　すべて架空データです</div>");
         }
-        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.27</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
+        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.28</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
         static string Money(decimal? value,int digits){
             if(!value.HasValue || value<0 || decimal.Round(value.Value,digits)!=value.Value)return "—";
             if(digits==0)return "¥"+value.Value.ToString("N0",Iso);
@@ -104,7 +104,7 @@ namespace UsageSessions
 <meta http-equiv='Content-Security-Policy' content=""default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"">
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='referrer' content='no-referrer'>
 <title>").Append(r.Sample?"【架空データ】":"").Append("AI 活用レポート　").Append(period)
-                .Append("</title><style>").Append(Style).Append("</style></head><body><main>");
+                .Append("</title><style>").Append(Style).Append("</style></head><body>").Append(focus.Slices.Count>=8?"<main class='many'>":"<main>");
             Header(b,r);
             b.Append("<div class='title'><h1>AI 活用レポート</h1><strong>").Append(period).Append("</strong></div>");
             b.Append("<div class='badges'><span>").Append(r.Team?"チーム集計　／　自分と許可された共有分":"個人集計　／　この PC").Append("</span>");
@@ -152,6 +152,10 @@ namespace UsageSessions
             else if(r.Team)b.Append("繰り返し使っている仕事は何ですか。チームで共有できる手順を一つ選びましょう。");
             else b.Append("どの仕事で AI が役に立ちましたか。次に試したい作業を一つ選びましょう。");
             b.Append("</p></aside><footer><h2>数字の読み方</h2>");
+            if(r.SakanaUnknown)
+                b.Append("<p>この PC の Muse はメイン会話のみ。Sakana の会話数は未確認です。残量連携のみでは取得できません。</p>");
+            else if(!r.Sample && r.Trend.Any(m=>m.Slices.Any(x=>x.Name=="Muse" || x.Name=="Sakana")))
+                b.Append("<p>この PC の Muse はメイン会話のみ、Sakana は確認できた記録のみです。API 呼び出し回数は含みません。</p>");
             b.Append("<p>最終更新月で集計。子タスクを除き、手入力・取り込み・依頼記録を含みます。送信回数や生産性は示しません。</p>");
             b.Append(r.Team?"<p>集計元は自分と共有元を含み、利用人数とは異なります。月によって集計範囲が変わります。Gmail 経由の共有は当月分のみです。</p>":
                 "<p>更新日数は、各 AI の記録の最終更新日を重複なく数えた日数です。実際に使った日数と異なることがあります。</p>");
@@ -234,6 +238,9 @@ main{padding:0;margin:0;width:100%;box-shadow:none}
 header{padding-bottom:10px}.demo{margin-top:10px}.title{margin-top:12px}
 section,aside,footer{margin-top:16px}dl{margin-top:14px}dl>div{margin:10px 0}
 .plot{height:115px}th,td{padding:5px 9px}
+.many>section:not(.details),.many>aside,.many>footer,.many>dl{margin-top:10px}
+.many .plot{height:96px}.many>section:not(.details) :is(th,td){padding:3px 9px}
+.many>aside{padding-top:8px;padding-bottom:8px}
 .demo~section,.demo~aside,.demo~footer{margin-top:13px}.demo~section .plot{height:104px}
 section,dl,aside,footer,tr{break-inside:avoid}
 .details{padding:0;border:0;break-before:page;break-inside:auto}

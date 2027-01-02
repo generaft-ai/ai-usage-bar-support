@@ -15,9 +15,9 @@ namespace UsageSessions
         readonly DateTimePicker period;
         readonly ComboBox scope;
         readonly CheckBox demo;
-        readonly Button refresh,html,csv,discuss,previous,nextMonth,thisMonth;
+        readonly Button refresh,html,csv,pdf,discuss,previous,nextMonth,thisMonth;
         readonly DeskPanel panel;
-        readonly Label status,demoPeriod,reading;
+        readonly Label status,demoPeriod,reading,coverage;
         UsageReport report;
         bool busy;
         readonly DataGridView details;
@@ -60,13 +60,14 @@ namespace UsageSessions
             }
             L("会話や作業は最後に更新した月に 1 件と数え、子タスクは除きます。Gmail 共有は当月分のみ。「—」は未共有・未確認です。",21,574,795,22);
             L("支払済みは取得した領収書の合計です。追加利用は参考額で、支払済みに足しません。共有分は AI ごとの合計です。",21,596,795,22);
-            L("少人数の集計では個人が推測される場合があります。保存先や共有先にご注意ください。",21,618,795,22);
-            L("グラフを保存するなら「HTML を保存」、表計算で開くなら「CSV を保存」を選びます。",21,640,795,25,Strong).ForeColor=Teal;
-            B("組織の使用量",21,669,160,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
-            discuss=B("AI に相談",191,669,151,Consult);
-            html=B("HTML を保存",371,669,155,()=>Save(true),true);
-            csv=B("CSV を保存",536,669,145,()=>Save(false));
-            B("閉じる",692,669,123,()=>Close());
+            coverage=L("",21,618,795,22);
+            L("グラフ付きの資料は「PDF を保存」、ブラウザー用は HTML、表計算用は CSV を選びます。",21,640,795,25,Strong).ForeColor=Teal;
+            B("組織の使用量",18,669,138,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
+            discuss=B("AI に相談",164,669,112,Consult);
+            pdf=B("PDF を保存",284,669,137,()=>Save("pdf"),true);
+            html=B("HTML を保存",429,669,137,()=>Save("html"));
+            csv=B("CSV を保存",574,669,126,()=>Save("csv"));
+            B("閉じる",708,669,110,()=>Close());
             poll.Tick+=delegate{if(Visible && Enabled && !demo.Checked && !polling && !busy)Reload(true);};
             Disposed+=delegate{poll.Dispose();};
             Shown+=delegate{poll.Start();Reload();};
@@ -97,7 +98,7 @@ namespace UsageSessions
             thisMonth.Enabled=!busy && selected!=current;
             period.Enabled=scope.Enabled=!busy;
             demo.Enabled=refresh.Enabled=!busy;
-            discuss.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
+            discuss.Enabled=pdf.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
         }
         static string Amount(decimal? value,bool usd)
         {
@@ -128,6 +129,8 @@ namespace UsageSessions
                 (next.InProgress?"    今月を表示中（月の途中）":"")+(next.Partial?"    一部の記録を集計できませんでした":"")+
                 (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
             reading.Text=ReadChart(next);
+            coverage.Text=next.Sample?"見本はすべて架空のデータです。":
+                "Muse はメイン会話のみ。"+(next.SakanaUnknown?"Sakana の会話数は未確認（残量連携のみでは取得不可）。":"Sakana は記録がある分のみ。")+"少人数では個人を推測できます。";
             if(!changed)return;
             panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
                 "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));
@@ -149,7 +152,7 @@ namespace UsageSessions
         void ClearReport(string message)
         {
             report=null;details.Rows.Clear();panel.AccessibleDescription="";panel.Invalidate();
-            status.Text=message;reading.Text="";
+            status.Text=message;reading.Text=coverage.Text="";
         }
         void Reload(){Reload(false);}
         async void Reload(bool automatic)
@@ -190,21 +193,32 @@ namespace UsageSessions
             }
             WorkConsult.ShowFor(this,WorkConsult.Summary(shown),WorkAi.Current.Default!=WorkAi.Gemini);
         }
-        async void Save(bool asHtml)
+        async void Save(string extension)
         {
             if(busy || report==null)return;
             var shown=report;
-            string extension=asHtml?"html":"csv";
+            bool asHtml=extension=="html",asPdf=extension=="pdf";
             if(!shown.Sample && !Confirm((shown.Team?"自分と許可された共有分":"自分のみ")+"の会話数・契約プラン・支払額などを暗号化せずに保存します。\n"+
                 "少人数の集計から個人が推測されることがあります。共有を停止しても保存済みのファイルは残ります。\n保存しますか？"))return;
             using(var picker=new SaveFileDialog{Title="新しいファイル名を指定",DefaultExt=extension,AddExtension=true,
                 FileName=(shown.Sample?"SAMPLE-":"")+ "AI-usage-"+Activity.Period(shown.Month)+(shown.Team?"-team":"-self")+"."+extension,
-                Filter=asHtml?"HTML (*.html)|*.html":"CSV UTF-8 (*.csv)|*.csv",RestoreDirectory=true,OverwritePrompt=false})
+                Filter=asPdf?"PDF (*.pdf)|*.pdf":asHtml?"HTML (*.html)|*.html":"CSV UTF-8 (*.csv)|*.csv",RestoreDirectory=true,OverwritePrompt=false})
             {
                 if(Inside.Show(picker,this)!=DialogResult.OK || IsDisposed)return;
                 SetBusy(true);
                 try{
                     if(!String.Equals(Path.GetExtension(picker.FileName),"."+extension,StringComparison.OrdinalIgnoreCase))throw new IOException();
+                    byte[] document=null;
+                    if(asPdf){
+                        pdf.Text="PDF 作成中…";
+                        try{document=await UsagePdf.Render(shown);}
+                        catch{
+                            if(!IsDisposed)Warn("PDF を作成できませんでした。WebView2 を確認してください。HTML を保存してブラウザーの印刷から PDF にすることもできます。");
+                            return;
+                        }
+                        if(IsDisposed)return;
+                    }
+                    // Recheck consent and totals after rendering, just before writing.
                     if(shown.Team && !shown.Sample){
                         var data=snapshot();
                         var latest=await Task.Run(()=>UsageReport.Load(data,shown.Month,true));
@@ -213,10 +227,11 @@ namespace UsageSessions
                             Display(latest);Warn("集計が変わったので、保存を止めました。新しい内容を確認してください。");return;
                         }
                     }
-                    WriteReport(picker.FileName,shown,asHtml);
+                    if(asPdf)FinanceExport.SaveReport(picker.FileName,document);
+                    else WriteReport(picker.FileName,shown,asHtml);
                     Warn("保存しました。\n"+picker.FileName+(asHtml?"\nブラウザーの印刷で PDF にもできます。":""));
                 }catch{if(!IsDisposed)Warn("保存できませんでした。共有の状態を確認し、PC 内の新しいファイル名で保存してください。");}
-                finally{if(!IsDisposed)SetBusy(false);}
+                finally{if(!IsDisposed){pdf.Text="PDF を保存";SetBusy(false);}}
             }
         }
         internal static void WriteReport(string path,UsageReport r,bool html)
@@ -273,7 +288,7 @@ namespace UsageSessions
                 T(g,"この月の記録を確認できませんでした。",Strong,Ink,346,176,450,26);
                 T(g,"上の「見本」にチェックを入れると、練習用のグラフが出ます。",Small,Muted,346,204,450,29);
             }
-            int y=119,step=r.Providers.Count<=7?28:r.Providers.Count==8?25:22;
+            int y=119,step=r.Providers.Count<=7?28:r.Providers.Count==8?25:r.Providers.Count==9?22:19;
             foreach(var item in r.Providers){
                 double percent=100.0*item.Count/r.Current.Count;
                 T(g,item.Name==WorkAi.Copilot?"M365 Copilot":item.Name,Font,Ink,345,y,102,26);

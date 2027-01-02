@@ -8,11 +8,11 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## AI Usage Bar Sessions 1.4.27 正式版 ・ Windows x64
+## AI Usage Bar Sessions 1.4.28 正式版 ・ Windows x64
 
-**[初めての方用 ZIP を入手（インストーラーと案内 PDF）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.27/AI-Usage-Bar-Sessions-1.4.27-Setup-Windows-x64.zip)** ・ [インストーラーのみ（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.27/AI-Usage-Bar-Sessions-1.4.27-Windows-x64.msi) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.27/AI-Usage-Bar-Sessions-1.4.27-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.27) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[初めての方用 ZIP を入手（インストーラーと案内 PDF）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Setup-Windows-x64.zip)** ・ [インストーラーのみ（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Windows-x64.msi) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.28) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [設定から活用グラフまで（PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [概要 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.27/AI-Usage-Bar-Sessions-1.4.27-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.27/AI-Usage-Bar-Sessions-1.4.27-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [設定から活用グラフまで（PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [概要 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Sample.pdf)
 
 **無料で始める**　Windows 10（1809 以降）/ 11、x64、.NET Framework 4.8 が必要です。
 
@@ -21,19 +21,19 @@ This repository provides support documents, Windows candidate releases, the stan
 3. **はじめてガイドを開く**　画面共有を止めて「この PC で始める」を押すと、初回はガイドが開きます。招待が届いている場合は、先に共有相手と許可する内容を確認してください。インストールだけで担当者に記録は届きません。
 4. **グラフの見方を試す**　「グラフまでの3手順」→「見本で練習」で月ごとの件数と AI 別の割合を確認します。「戻る」でガイドに戻ります。見本は自分の記録に入りません。
 5. **自分の記録を見る**　この PC の対応する作業履歴は自動で集計します。ブラウザーで Copilot・Gemini を使うときはガイドの AI 名を押します。質問を書き、「質問をコピーして公式サイトを開く」を押して貼り付けます。実際に送信してからアプリに戻り、「送信したので記録する」を 1 回押します。過去のブラウザー履歴は取り込みません。
-6. **今月と前の月を比べる**　「活用レポートを見る」で「見本」のチェックが外れていることを確認し、「前月」で前の月を開き、「今月」で戻ります。「今月を表示中」のときは「今月」を押さずに進めます。件数が少なければ、まず対象月と記録の有無を確認します。グラフ付きの資料は「HTML を保存」、表は「CSV を保存」です。画面が小さい場合は下にスクロールしてください。
-7. **保存して開き直す**　保存内容を確認します。自分の記録を保存してよいときは「はい」を押し、「ドキュメント」などの保存先と新しいファイル名を選び、「保存先を決定」を押します。保存した HTML をブラウザーで開き、月と件数を確認します。[図と保存方法（案内 PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf#page=3)
+6. **今月と前の月を比べる**　「活用レポートを見る」で「見本」のチェックが外れていることを確認し、「前月」で前の月を開き、「今月」で戻ります。「今月を表示中」のときは「今月」を押さずに進めます。件数が少なければ、まず対象月と記録の有無を確認します。グラフ付きの資料は「PDF を保存」、ブラウザー用は「HTML を保存」、表は「CSV を保存」です。画面が小さい場合は下にスクロールしてください。
+7. **保存して開き直す**　保存内容を確認します。自分の記録を保存してよいときは「はい」を押し、「ドキュメント」などの保存先と新しいファイル名を選び、「保存先を決定」を押します。保存した PDF を開き、月と件数を確認します。[図と保存方法（案内 PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf#page=3)
 7. **ほかの機能を使う**　残量の確認は「AI を選ぶ」から設定します。「機能別に練習」で通知や共有の手順を試し、「機能を探す」では「ファイル」「領収書」などの言葉で検索できます。
 
 **更新する方へ**　通知アイコンを右クリックして「終了」を選びます。× だけでは常駐を続けます。既存利用者の設定は引き継がれます。ZIP 版の更新は[手順](SESSIONS.md#初めての方へ)をご覧ください。
 
 **会社の利用状況を見る**　「AI をつなぐ」→「組織の使用量」で「見本」を試せます。社内で許可された担当者は「CSV で集計」も利用できます。
 
-**1.4.27 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
+**1.4.28 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
 
 「AI に頼む」「AI をつなぐ」から Microsoft 365 Copilot と Gemini の公式サイトで質問できます。送信はブラウザーでご自身が行います。許可されたキーがある場合は Gemini API への直接依頼にも対応し、別途料金がかかることがあります。
 
-ホームの **活用レポート** から会話・作業の最終更新月別の推移と AI 別の内訳を確認できます。「自分＋共有分」を選ぶと、本人が許可した AI 別の会話数・契約プラン・支払済み額が自動で反映されます。Gmail 共有は当月分のみです。金額は取得した領収書の分だけを円と米ドルに分けます。氏名や本文を含まない HTML と CSV を保存できます。実際の送信回数や従業員の利用率は示しません。
+ホームの **活用レポート** から会話・作業の最終更新月別の推移と AI 別の内訳を確認できます。「自分＋共有分」を選ぶと、本人が許可した AI 別の会話数・契約プラン・支払済み額が自動で反映されます。Gmail 共有は当月分のみです。金額は取得した領収書の分だけを円と米ドルに分けます。氏名や本文を含まない PDF・HTML・CSV を保存できます。Windows 版 Muse はメイン会話のみ、Sakana はこの PC で確認できた会話・作業のみ集計します。残量だけから会話数は分かりません。実際の送信回数や従業員の利用率は示しません。
 
 **作業一覧のスクロールと画面読み取りを改善しました。** 自動更新と操作が重なったときは、スクロールが止まってから最新の結果を表示します。[変更内容と使い方](SESSIONS.md) ・ [ソースとテスト](sessions/)
 
