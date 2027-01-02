@@ -140,6 +140,7 @@ namespace UsageSessions
         int CreditLeft{get{return Step(CreditAfter+1)-CreditWidth;}}
         bool CreditColumnHit(int x){return CreditWidth>0 && x>=CreditLeft && x<CreditLeft+CreditWidth;}
         int ColumnEnd(int i){return Step(i+1)-(i==CreditAfter?CreditWidth:0);}
+        bool memberFamily;
         int ColumnStep(int i){
             int available=rosterWidth-memberWidth-CreditWidth;
             int total=0,before=0;
@@ -149,7 +150,15 @@ namespace UsageSessions
                 if(j<i)before+=weight;
                 total+=weight;
             }
-            return memberWidth+available*before/total+(i>CreditAfter?CreditWidth:0);
+            // Member rows can have two meters in 41 px. Keep both model names
+            // and the amount on their own single line without moving Duet hits.
+            int offset=available*before/total;
+            int claude=CreditAfter;
+            if(memberFamily && claude>=0 && available*124/total<150 && available>150){
+                int fixedWidth=i>claude?150:0;
+                offset=fixedWidth+(available-150)*(before-(i>claude?124:0))/(total-124);
+            }
+            return memberWidth+offset+(i>claude?CreditWidth:0);
         }
         static string TagInGroup(Quota q,string group){
             string label=Scope(q);
@@ -171,7 +180,10 @@ namespace UsageSessions
             if(!fresh && q!=null)text="過去 "+text;
             int field=TextWidth(g,amount,skyline)+3;
             int h=height-(bars?5:0);
-            TextAt(g,NarrowTag(g,text,width-field),small,muted,x,y,width-field,h);
+            string caption=NarrowTag(g,text,width-field);
+            if(q!=null && SharedFamily(q) && text.Contains("Mythos") && TextWidth(g,caption,small)>width-field)
+                caption=(fresh?"":"過去 ")+"Fable/Mythos";
+            TextAt(g,caption,small,muted,x,y,width-field,h);
             TextAt(g,amount,skyline,q==null?muted:StateTone(q,fresh),x+width-field,y,field,h,true);
             if(bars)Bar(g,x,y+h,width,3,q,fresh);
         }
