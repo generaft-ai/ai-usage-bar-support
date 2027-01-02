@@ -221,7 +221,8 @@ namespace UsageSessions
             bodyY=head;estimateHeight=0;ownHeight=primaryHeight;limitHeight=0;
             period.Visible=true;
             int ph=(int)Math.Ceiling(period.PreferredHeight/factor);
-            period.SetBounds(D(37),D(Math.Max(1,(head-ph)/2)),D(memberWidth-44),period.PreferredHeight);
+            int selectLeft=memberWidth<105?5:37;
+            period.SetBounds(D(selectLeft),D(Math.Max(1,(head-ph)/2)),D(memberWidth-selectLeft-6),period.PreferredHeight);
             return BodyEnd+foot;
         }
         internal int AccountHit(Point p,out string ai){
@@ -285,7 +286,7 @@ namespace UsageSessions
         // Small widths use explicit tags, never the position alone, to identify periods.
         static string MiniTag(string name){
             return name.Replace(Family,"Fable/Mythos").Replace("Opus 全体7日","Opus 共通").Replace("週間","週")
-                .Replace("5時間","5h").Replace("月間","月").Replace("Gem ","G ").Replace(" 7日","週").Replace(" 5h","5h");
+                .Replace("5時間","5h").Replace("5h枠","5h").Replace("週枠","週").Replace("月間","月").Replace("Gem ","G ").Replace(" 7日","週").Replace(" 5h","5h");
         }
         static int OrderInCell(Quota q){
             string t=Scope(q);
@@ -379,7 +380,8 @@ namespace UsageSessions
             return text;
         }
         void ResetLine(Graphics g,Quota q,int x,int y,int w){
-            TextAt(g,ResetLabel(g,q,w),small,muted,x,y,w,16);
+            string text=ResetLabel(g,q,w);
+            TextAt(g,text,TextWidth(g,text,small)<=w?small:condensed,muted,x,y,w,16);
         }
         internal static bool PreviousMuse(Quota q){
             return q.LocalMeter && (q.Detail??"").StartsWith("前回 ",StringComparison.Ordinal);
@@ -462,7 +464,12 @@ namespace UsageSessions
                     left=left.Replace(" ","");right=right.Replace(" ","");
                     lw=TextWidth(g,left,small);rw=TextWidth(g,right,small);
                 }
-                if(lw+rw+3>w)return false;
+                if(lw+rw+3>w){
+                    if(h<32 || Math.Max(lw,rw)>w)return false;
+                    TextAt(g,left,small,StateTone(pair[0],true),x,y,w,h/2);
+                    TextAt(g,right,small,StateTone(pair[1],true),x,y+h/2,w,h/2);
+                    return true;
+                }
                 TextAt(g,left,small,StateTone(pair[0],true),x,y,lw,h);
                 TextAt(g,right,small,StateTone(pair[1],true),x+w-rw,y,rw,h,true);
                 return true;
@@ -470,7 +477,7 @@ namespace UsageSessions
             return false;
         }
         void AccountCell(Graphics g,int slot,string ai,int x,int y,int w,int h,DateTime now){
-            int pad=w<118?5:9;int pos=x+pad,span=w-pad*2;
+            int pad=w<72?2:w<90?3:w<118?5:9;int pos=x+pad,span=w-pad*2;
             bool main=slot==1;
             var src=Account(slot,ai);
             var c=main?Pick("",ai):null;
@@ -480,6 +487,7 @@ namespace UsageSessions
             }
             if(!main && src==null){
                 string hint=ai=="Muse"?"＋ ログイン":hot?"＋ 追加":"＋";
+                if(TextWidth(g,hint,skyline)>w-2)hint="＋";
                 int tw=TextWidth(g,hint,skyline);
                 TextAt(g,hint,skyline,hot || ai=="Muse"?indigo:Color.FromArgb(191,199,219),x+(w-tw)/2,y,tw+2,h);
                 return;
@@ -506,7 +514,7 @@ namespace UsageSessions
                     string info=src==null?"未確認":src.Status=="期限切れ"?"期限切れ":src.Status=="確認中"?"確認中":"取得元を確認";
                     if(main && h>=36){
                         TextAt(g,info,small,muted,pos,y+h/2-18,span,18);
-                        TextAt(g,src==null?"＋ 残量を登録":"残量を更新",skyline,indigo,pos,y+h/2,span,18);
+                        TextAt(g,src==null?(span<80?"＋ 登録":"＋ 残量を登録"):(span<64?"更新":"残量を更新"),skyline,indigo,pos,y+h/2,span,18);
                     }else TextAt(g,info,small,muted,pos,y,span,h);
                     return;
                 }
@@ -605,7 +613,9 @@ namespace UsageSessions
                 string when=first.ResetUtc==DateTime.MinValue?"観測 "+Time(first.Utc):"更新 "+Time(first.ResetUtc);
                 string prediction=src==null?Desk.Estimate(first):"";
                 if(prediction.StartsWith("あと") && TextWidth(g,prediction+"   "+when,small)<=span)when=prediction+"   "+when;
-                TextAt(g,when,small,muted,pos,y+h,span,18);
+                if(TextWidth(g,when,small)>span && first.ResetUtc!=DateTime.MinValue)
+                    ResetLine(g,first,pos,y+h,span);
+                else TextAt(g,when,small,muted,pos,y+h,span,18);
             }
             int lines=main?Math.Max(1,Math.Min(4,h/19)):1;
             if(limits.Count<=lines){
@@ -637,6 +647,15 @@ namespace UsageSessions
                     TextAt(g,"+"+more,small,indigo,pos+span-21,y+(i-1)*height+16,21,height-16,true);
                     continue;
                 }
+                if(marker && height>=32 && TextWidth(g,MiniTag(AccountTag(q)),small)+TextWidth(g,Percent(q,Metric==1),skyline)+26>span){
+                    int top=y+(i-1)*height;
+                    string name=AccountTag(q);
+                    if(TextWidth(g,name,small)>span)name=MiniTag(name);
+                    TextAt(g,name,small,muted,pos,top,span,16);
+                    TextAt(g,Percent(q,Metric==1),skyline,StateTone(q,true),pos,top+16,span-17,height-16);
+                    TextAt(g,"+"+more,small,indigo,pos+span-17,top+16,17,height-16,true);
+                    continue;
+                }
                 AccountGauge(g,q,pos,y+(i-1)*height,span-(marker?22:0),height,main);
                 if(marker)TextAt(g,"+"+more,small,indigo,pos+span-21,y+(i-1)*height,21,height,true);
             }
@@ -646,7 +665,7 @@ namespace UsageSessions
             Box(g,0,0,width,height,10,Color.White,line);
             var soft=Color.FromArgb(246,248,253);
             Box(g,1,1,width-2,head-1,9,soft,Color.Empty);
-            TextAt(g,"期間",small,muted,7,0,29,head);
+            if(memberWidth>=105)TextAt(g,"期間",small,muted,7,0,29,head);
             if(CreditWidth>0)CreditHeader(g);
             for(int j=0;j<ColumnsPerPage;j++){
                 string ai=LabelFor(j);if(ai=="")continue;
@@ -654,13 +673,16 @@ namespace UsageSessions
                 bool selected=LocalFilter==ai || (overHeading && pointAI==ai);
                 if(selected)Box(g,x+1,2,w-2,head-4,7,tint,Color.Empty);
                 int icon=head>=34?23:20;
-                Badge(g,ai,x+5,(head-icon)/2,icon);
-                int label=w-icon-15;
-                var nameTag=HomeName(ai);
-                var f=TextWidth(g,nameTag,strong)<=label?strong:skyline;
-                string display=TextWidth(g,nameTag,f)<=label?nameTag:ai=="Claude Code"?"Claude":ai=="Antigravity"?"Antigrav.":ai;
-                if(ai=="Antigravity" && TextWidth(g,display,f)>label)display="AG";
-                TextAt(g,display,f,selected?indigo:ink,x+icon+10,0,label,head);
+                string display=HomeName(ai);
+                if(TextWidth(g,display,skyline)>w-4)
+                    display=ai=="Claude Code"?"Claude":ai=="Antigravity"?"AG":display;
+                bool withIcon=TextWidth(g,display,skyline)+icon+14<=w;
+                int label=withIcon?w-icon-14:w-4;
+                var f=TextWidth(g,display,strong)<=label?strong:TextWidth(g,display,skyline)<=label?skyline:condensed;
+                if(withIcon){
+                    Badge(g,ai,x+5,(head-icon)/2,icon);
+                    TextAt(g,display,f,selected?indigo:ink,x+icon+10,0,label,head);
+                }else CenterCredit(g,display,f,selected?indigo:ink,x,0,w,head);
             }
             int y=head;
             int first=NextSlot();
@@ -676,11 +698,11 @@ namespace UsageSessions
                 int chip=Math.Min(22,h-2);
                 if(has || hot)Box(g,7,y+(h-chip)/2,25,chip,6,i==1?indigo:tint,Color.Empty);
                 TextAt(g,i.ToString("00"),skyline,i==1?Color.White:has?indigo:muted,12,y,24,h);
-                string name=firstEmpty?"＋ 追加する":RowTitle(i);
-                if(!has && hot)name="＋ 追加する";
+                string name=firstEmpty?(memberWidth<109?"＋ 追加":"＋ 追加する"):RowTitle(i);
+                if(!has && hot)name=memberWidth<109?"＋ 追加":"＋ 追加する";
                 int line2=i==1 && h>=40?18:0;
                 TextAt(g,name,has?skyline:small,firstEmpty || hot?indigo:has?ink:muted,38,y,memberWidth-42,h-line2);
-                if(line2>0)TextAt(g,"全枠の詳細",small,indigo,38,y+h/2+2,memberWidth-39,line2);
+                if(line2>0)TextAt(g,memberWidth<108?"詳細":"全枠の詳細",small,indigo,38,y+h/2+2,memberWidth-39,line2);
                 for(int j=0;j<ColumnsPerPage;j++){
                     string ai=LabelFor(j);if(ai=="")continue;
                     int x=Step(j),w=ColumnEnd(j)-x;

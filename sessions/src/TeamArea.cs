@@ -244,16 +244,14 @@ namespace UsageSessions
             low.Text=team.LowOnly?"全員を表示":"残り15%以下 "+team.LowCount+"人";
             ActiveButton(low,team.LowOnly);
             int edge=w-left;
-            team.SetPageWidth(width);
             bool back=team.Page>0,forward=team.Page+1<team.Pages;
             prev.Visible=back;next.Visible=forward;
             bool compactNav=narrow && back && forward;
             if(forward){
-                bool work=team.Page+1==team.PageFor(WorkAi.Copilot);
-                next.Text=work?"Copilot・Gemini  ›":"次へ  ›";
-                next.AccessibleName=work?"Microsoft 365 Copilot と Gemini を表示":"次の AI を表示";
+                next.Text="次へ  ›";
+                next.AccessibleName="次の AI を表示";
                 next.Font=narrow?small:bold;
-                int size=work?(narrow?110:146):compactNav?51:78;
+                int size=compactNav?51:78;
                 edge-=size;Place(next,edge,y,size,bar);edge-=gap;
             }
             if(back){

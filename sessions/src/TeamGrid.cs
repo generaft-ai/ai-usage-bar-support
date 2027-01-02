@@ -29,24 +29,16 @@ namespace UsageSessions
         // request. This does not register a connector or grant sharing rights.
         static readonly string[] WorkColumns={WorkAi.Copilot,WorkAi.Gemini};
         internal static string HomeName(string ai){return ai==WorkAi.Copilot?"Copilot":ai;}
-        bool wide;
-        int ColumnsPerPage {get{return (IncludeLocalMeters?Feeds.QuotaSources.Length:Feeds.Sources.Length)+(wide?WorkColumns.Length:0);}}
+        // All built-in providers stay on the first page, even at minimum window size.
+        int ColumnsPerPage {get{return (IncludeLocalMeters?Feeds.QuotaSources.Length:Feeds.Sources.Length)+WorkColumns.Length;}}
         internal int Pages {get{return Math.Max(1,(Sources.Count+ColumnsPerPage-1)/ColumnsPerPage);}}
         IEnumerable<string> Displayed(Snapshot s){
             var main=IncludeLocalMeters?Feeds.QuotaSources:Feeds.Sources;
             return main.Concat(WorkColumns).Concat(s==null?Enumerable.Empty<string>():s.Providers).Distinct();
         }
         internal void SetPageWidth(int width){
-            // Keep room for both Codex clocks, Fable / Mythos and Duet.
-            bool expand=width>=1460;
-            if(wide==expand)return;
-            int start=Page*ColumnsPerPage;
-            int anchor=Sources.IndexOf(focusAI);
-            if(anchor<start || anchor>=start+ColumnsPerPage)anchor=Sources.IndexOf(LocalFilter);
-            if(anchor<start || anchor>=start+ColumnsPerPage)anchor=start;
-            wide=expand;
-            Page=Math.Min(Pages-1,anchor/ColumnsPerPage);
-            ForgetHover();
+            // Spend spare space on the account name only after the meter labels fit.
+            memberWidth=width<920?90:width<1090?103:Math.Max(114,Math.Min(175,width/(ColumnsPerPage+1)));
         }
         internal int PageFor(string provider,Snapshot snapshot=null){
             var items=snapshot==null?Sources:Displayed(snapshot).ToList();
@@ -61,7 +53,7 @@ namespace UsageSessions
         int CardsBottom{get{return SelfBottom-duetHeight;}}
         readonly VScrollBar scroll=new VScrollBar{Visible=false,TabStop=false,AccessibleName="メンバーの一覧をスクロール"};
         readonly float factor;
-        readonly Font small,body,strong,number,medium,skyline,badgeText;
+        readonly Font condensed,small,body,strong,number,medium,skyline,badgeText;
         readonly Color ink=Color.FromArgb(32,40,68),muted=Color.FromArgb(88,101,132),line=Color.FromArgb(222,227,240);
         readonly Color indigo=Color.FromArgb(81,73,216),red=Color.FromArgb(185,56,43),amber=Color.FromArgb(149,85,8);
         readonly Color page=Color.FromArgb(244,246,251),tint=Color.FromArgb(239,238,255);
@@ -72,7 +64,7 @@ namespace UsageSessions
         int D(int v){return (int)Math.Round(factor*v);}
         int W{get{return (int)Math.Round(Width/factor);}}
         int Step(int i){
-            // A short final page (typically Copilot and Gemini) uses the
+            // A short final page of user-defined providers uses the
             // available width. Draw, pointer and keyboard all use this grid.
             int count=Sources.Count-Page*ColumnsPerPage;
             if(Page>0 && count>0 && count<ColumnsPerPage)
@@ -93,7 +85,7 @@ namespace UsageSessions
         {
             factor=scale;DoubleBuffered=true;ResizeRedraw=true;BackColor=page;TabStop=true;SetStyle(ControlStyles.Selectable,true);
             AccessibleRole=AccessibleRole.Table;AccessibleName="自分とメンバーの AI 利用状況";
-            small=new Font("Yu Gothic UI",9);body=new Font("Yu Gothic UI",10);
+            condensed=new Font("Yu Gothic UI",8.25f);small=new Font("Yu Gothic UI",9);body=new Font("Yu Gothic UI",10);
             strong=new Font(body,FontStyle.Bold);number=new Font("Segoe UI",16,FontStyle.Bold);
             medium=new Font("Segoe UI",12,FontStyle.Bold);skyline=new Font("Yu Gothic UI",9,FontStyle.Bold);
             badgeText=new Font("Segoe UI",10,FontStyle.Bold);
@@ -218,7 +210,6 @@ namespace UsageSessions
             Page=Math.Max(0,Math.Min(Pages-1,Page));
             LowCount=People.Count(p=>IsLow(p,now));
             shown.Clear();shown.AddRange(People.Where(p=>!LowOnly || IsLow(p,now)));
-            memberFamily=shown.Any(p=>p.Cells.Any(c=>c.Provider=="Claude Code" && c.Quotas.Any(SharedFamily)));
             if(Person(focusName)==null)focusName="";
             if(!Matrix)accountFocus=1;
             if(!Sources.Skip(Page*ColumnsPerPage).Take(ColumnsPerPage).Contains(focusAI) && !(focusAI==DuetColumn && CreditAfter>=0))focusAI="";
@@ -228,8 +219,7 @@ namespace UsageSessions
         internal int MeasureHeight(int width,int maxHeight,bool tight){
             SetPageWidth(width);
             compact=tight;
-            gap=width<1010?7:width<1190?9:11;
-            memberWidth=Math.Max(114,Math.Min(175,width/(ColumnsPerPage+1)));
+            gap=width<1000?4:width<1190?8:11;
             if(Matrix)return MeasureAccounts(width,maxHeight,tight);
             ownScroll.Visible=false;
             bool solo=shown.Count==0;
@@ -507,7 +497,7 @@ namespace UsageSessions
             if(ai=="")return;
             int x=Step(col),w=Step(col+1)-x-(GapAfter(col)?gap:0);
             bool slim=w<138;
-            int inset=slim?8:12,start=x+inset,span=w-2*inset;
+            int inset=w<92?4:slim?8:12,start=x+inset,span=w-2*inset;
             bool hot=pointName=="" && pointAI==ai;
             bool active=LocalFilter==ai,focused=Focused && focusName=="" && focusAI==ai;
             Color edge=active || focused?indigo:hot?Color.FromArgb(154,151,229):line;
@@ -515,15 +505,17 @@ namespace UsageSessions
             var c=Pick("",ai);
             int badge=slim?21:26;
             int margin=slim?5:8;
-            Badge(g,ai,start,(head-badge)/2,badge);
-            int titleX=start+badge+margin;
+            bool showBadge=TextWidth(g,HomeName(ai),skyline)+badge+margin+2<=span;
+            if(showBadge)Badge(g,ai,start,(head-badge)/2,badge);
+            int titleX=start+(showBadge?badge+margin:0);
             var groups=Groups(c,now);
             int omitted=Metric>=2 || c==null?0:c.Quotas.Count(Match)-(groups.Count>0?groups.Sum(v=>v.Values.Count):5);
             int titleSpace=start+span-titleX;
             int tagWidth=omitted>0?TextWidth(g,"+"+omitted,small)+4:0;
             string title=ai=="Claude Code" && TextWidth(g,ai,skyline)+tagWidth>titleSpace?"Claude":HomeName(ai);
             if(title=="Antigravity" && TextWidth(g,title,skyline)>titleSpace-tagWidth)title="AG";
-            Font titleFont=TextWidth(g,title,strong)+Math.Max(11,tagWidth)<=titleSpace?strong:skyline;
+            Font titleFont=TextWidth(g,title,strong)+Math.Max(11,tagWidth)<=titleSpace?strong:
+                TextWidth(g,title,skyline)+tagWidth<=titleSpace?skyline:condensed;
             bool arrow=c!=null && !Masked && Metric<2 && omitted<=0 && TextWidth(g,title,titleFont)+10<=titleSpace;
             int labelWidth=titleSpace-tagWidth-(arrow?10:0);
             TextAt(g,title,titleFont,hot && overHeading?indigo:ink,titleX,0,labelWidth,head);
@@ -611,7 +603,7 @@ namespace UsageSessions
             for(int col=0;col<ColumnsPerPage;col++){
                 string ai=LabelFor(col);if(ai=="")continue;
                 int x=Step(col),w=ColumnEnd(col)-x-(GapAfter(col)?gap:0);
-                int pad=w<112?5:w<138?8:12,span=w-2*pad;
+                int pad=w<85?3:w<112?5:w<138?8:12,span=w-2*pad;
                 bool focused=Focused && focusName==p.Name && focusAI==ai;
                 if((rowHot && pointAI==ai) || focused)Box(g,x+2,y+6,w-4,row-9,6,tint,focused?indigo:Color.Empty);
                 var c=Pick(p.Name,ai);
@@ -634,8 +626,15 @@ namespace UsageSessions
                 string pct=Percent(q,Metric==1);
                 int field=TextWidth(g,pct,strong)+4;
                 bool fresh=Current(q,false,now);
-                TextAt(g,pct,strong,StateTone(q,fresh),x+pad,y+4,field,row-13);
-                TextAt(g,fresh?FitLabel(g,q,span-field):"過去",small,muted,x+pad+field,y+4,span-field,row-13,true);
+                string periodName=fresh?FitLabel(g,q,span-field):"過去";
+                if(row>=40 && TextWidth(g,periodName,small)>span-field){
+                    int half=(row-9)/2;
+                    TextAt(g,fresh?FitLabel(g,q,span):"過去",small,muted,x+pad,y,span,half);
+                    TextAt(g,pct,skyline,StateTone(q,fresh),x+pad,y+half,span,half);
+                }else{
+                    TextAt(g,pct,strong,StateTone(q,fresh),x+pad,y+4,field,row-13);
+                    TextAt(g,periodName,small,muted,x+pad+field,y+4,span-field,row-13,true);
+                }
                 if(fresh)Bar(g,x+pad,y+row-10,span,4,q,true);
             }
         }
@@ -794,7 +793,7 @@ namespace UsageSessions
             base.OnMouseWheel(e);
         }
         protected override void Dispose(bool disposing){
-            if(disposing){hover.Dispose();small.Dispose();body.Dispose();strong.Dispose();number.Dispose();medium.Dispose();badgeText.Dispose();skyline.Dispose();}
+            if(disposing){hover.Dispose();condensed.Dispose();small.Dispose();body.Dispose();strong.Dispose();number.Dispose();medium.Dispose();badgeText.Dispose();skyline.Dispose();}
             base.Dispose(disposing);
         }
     }

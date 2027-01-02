@@ -136,27 +136,27 @@ namespace UsageSessions
             int i=Sources.IndexOf("Claude Code")-Page*ColumnsPerPage;
             return Matrix && i>=0 && i<ColumnsPerPage?i:-1;
         }}
-        int CreditWidth{get{return CreditAfter<0?0:Math.Max(104,Math.Min(164,(rosterWidth-memberWidth)*14/100));}}
+        int CreditWidth{get{return CreditAfter<0?0:Math.Max(104,Math.Min(164,(rosterWidth-memberWidth)*12/100));}}
         int CreditLeft{get{return Step(CreditAfter+1)-CreditWidth;}}
         bool CreditColumnHit(int x){return CreditWidth>0 && x>=CreditLeft && x<CreditLeft+CreditWidth;}
         int ColumnEnd(int i){return Step(i+1)-(i==CreditAfter?CreditWidth:0);}
-        bool memberFamily;
         int ColumnStep(int i){
             int available=rosterWidth-memberWidth-CreditWidth;
             int total=0,before=0;
             for(int j=0;j<ColumnsPerPage;j++){
                 string ai=LabelFor(j);
-                int weight=ai=="Claude Code"?124:ai=="Antigravity" || ai=="Muse" || ai=="Codex"?110:ai=="Grok" || ai=="Kimi"?92:100;
+                int weight=ai=="Claude Code"?134:ai=="Antigravity" || ai=="Sakana"?110:
+                    ai=="Codex" || ai=="Muse"?104:ai=="Grok" || ai=="Kimi"?87:92;
                 if(j<i)before+=weight;
                 total+=weight;
             }
-            // Member rows can have two meters in 41 px. Keep both model names
-            // and the amount on their own single line without moving Duet hits.
+            // Reserve a whole line for the shared family name. Account and
+            // member rows must keep identical boundaries as members come and go.
             int offset=available*before/total;
             int claude=CreditAfter;
-            if(memberFamily && claude>=0 && available*124/total<150 && available>150){
-                int fixedWidth=i>claude?150:0;
-                offset=fixedWidth+(available-150)*(before-(i>claude?124:0))/(total-124);
+            if(claude>=0 && available*134/total<92 && available>92){
+                int fixedWidth=i>claude?92:0;
+                offset=fixedWidth+(available-92)*(before-(i>claude?134:0))/(total-134);
             }
             return memberWidth+offset+(i>claude?CreditWidth:0);
         }
@@ -183,7 +183,8 @@ namespace UsageSessions
             string caption=NarrowTag(g,text,width-field);
             if(q!=null && SharedFamily(q) && text.Contains("Mythos") && TextWidth(g,caption,small)>width-field)
                 caption=(fresh?"":"過去 ")+"Fable/Mythos";
-            TextAt(g,caption,small,muted,x,y,width-field,h);
+            if(TextWidth(g,caption,small)>width-field)caption=MiniTag(caption);
+            TextAt(g,caption,TextWidth(g,caption,small)<=width-field?small:condensed,muted,x,y,width-field,h);
             TextAt(g,amount,skyline,q==null?muted:StateTone(q,fresh),x+width-field,y,field,h,true);
             if(bars)Bar(g,x,y+h,width,3,q,fresh);
         }
@@ -423,6 +424,20 @@ namespace UsageSessions
             var ordered=groups.SelectMany(group=>group.Values.OrderByDescending(q=>Current(q,false,now)).ThenBy(q=>q.Remaining)
                 .Select((q,index)=>new{Q=q,Index=index})).OrderByDescending(v=>Current(v.Q,false,now))
                 .ThenBy(v=>v.Index).ThenBy(v=>v.Q.Remaining).Take(2).Select(v=>v.Q).ToList();
+            var shared=ordered.FirstOrDefault(SharedFamily);
+            if(shared!=null && TextWidth(g,"Fable/Mythos "+PeriodOf(shared),small)+TextWidth(g,"100%",skyline)+4>span){
+                // Keep both names visible and put the number on the following line.
+                int top=y+5;
+                var other=ordered.FirstOrDefault(q=>q!=shared);
+                int h=(row-6)/(other==null?2:3);
+                if(other!=null){
+                    MeterLine(g,x,top,span,h,SharedFamily(other)?"共通 "+PeriodOf(other):Scope(other)=="全モデル 7日"?"Opus 週":Scope(other),other,Current(other,false,now),false);
+                    top+=h;
+                }
+                TextAt(g,FamilyCaption(g,span),small,muted,x,top,span,h);
+                MeterLine(g,x,top+h,span,h,PeriodOf(shared),shared,Current(shared,false,now),false);
+                return true;
+            }
             if(ordered.Count==1 && SharedFamily(ordered[0])){
                 MeterLine(g,x,y+4,span,row-6,"Fable/Mythos "+PeriodOf(ordered[0]),ordered[0],Current(ordered[0],false,now),false);
                 return true;

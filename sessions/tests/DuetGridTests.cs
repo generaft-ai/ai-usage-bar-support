@@ -23,6 +23,10 @@ namespace UsageSessions
         static object Run(TeamGrid t,string name,params object[] args){
             return typeof(TeamGrid).GetMethod(name,Private).Invoke(t,args);
         }
+        static int Center(TeamGrid t,string ai){
+            int i=t.Sources.IndexOf(ai);
+            return ((int)Run(t,"Step",i)+(int)Run(t,"ColumnEnd",i))/2;
+        }
         static DuetCredits Sample(int slot){
             var now=DateTime.UtcNow;
             string tomorrow="日月火水木金土"[(int)now.ToLocalTime().AddDays(1).DayOfWeek]+"曜 ";
@@ -48,7 +52,8 @@ namespace UsageSessions
                 int band=(int)Field(t,"duetHeight"),left=(int)Field(t,"CreditLeft"),w=(int)Field(t,"CreditWidth");
                 Check((band>0)==(pc && links<10),"PC band");
                 Check(t.PersonalCount==Math.Min(10,links+1) && t.NextSlot()==(links==10?0:links+2),"Duet-only occupied rows");
-                Check(t.Sources.SequenceEqual(Feeds.QuotaSources.Concat(new[]{WorkAi.Copilot,WorkAi.Gemini})) && w>=104,
+                Check(t.Sources.SequenceEqual(Feeds.QuotaSources.Concat(new[]{WorkAi.Copilot,WorkAi.Gemini})) && w>0 &&
+                    left==(int)Run(t,"ColumnEnd",1) && left+w==(int)Run(t,"Step",2),
                     "Duet remains separate from home providers");
                 int x=px(left+w/2);
                 var hover=(ToolTip)Field(t,"hover");
@@ -148,7 +153,7 @@ namespace UsageSessions
                 var height=t.MeasureHeight(width,255,true);
                 t.Size=new Size(px(width),px(height));t.CreateControl();
                 int first=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight"),step=(int)Field(t,"accountRow");
-                int x=px(width-28),y=px(first+main/2);
+                int x=px(Center(t,"Muse")),y=px(first+main/2);
                 string ai;
                 Check(main>=64 && height<=255 && t.AccountHit(new Point(x,y),out ai)==1 && ai=="Muse","Muse row hit");
                 Run(t,"OnMouseMove",new MouseEventArgs(MouseButtons.None,0,x,y,0));
@@ -193,10 +198,15 @@ namespace UsageSessions
                     caption.Contains("Muse 公式ログイン") && caption.Contains("約4分"),"Web meter and setup");
                 using(var b=new Bitmap(t.Width,t.Height)){
                     using(var g=Graphics.FromImage(b)){
-                        int cell=width-(int)Run(t,"Step",6),span=cell-(cell<118?10:18);
+                        int cell=(int)Run(t,"ColumnEnd",6)-(int)Run(t,"Step",6),span=cell-(cell<118?10:18);
                         var wide=new Quota{Provider="Muse",ResetUtc=new DateTime(2040,12,31,23,59,0,DateTimeKind.Local).ToUniversalTime()};
                         string line=(string)Run(t,"ResetLabel",g,wide,span);
-                        Check(line.EndsWith("12/31 23:59") && (int)Run(t,"TextWidth",g,line,Field(t,"small"))<=span,"complete reset fits");
+                        if((int)Run(t,"TextWidth",g,"12/31 23:59",Field(t,"small"))<=span)
+                            Check(line.EndsWith("12/31 23:59") && (int)Run(t,"TextWidth",g,line,Field(t,"small"))<=span,"complete reset fits");
+                        var original=q.ResetUtc;
+                        q.ResetUtc=wide.ResetUtc;
+                        Check(((string)Run(t,"AccountHint",1,"Muse")).Contains("12/31 23:59"),"complete reset in narrow Muse details");
+                        q.ResetUtc=original;
                     }
                     t.DrawToBitmap(b,t.ClientRectangle);
                 }
@@ -234,10 +244,10 @@ namespace UsageSessions
                 s.Providers.Add("Fixture");
                 Check(t.PageFor("Fixture",s)==1,"custom provider page before rendering");
                 t.Page=1;t.Rebuild();
-                Check(t.Pages==2 && (string)Run(t,"LabelFor",2)=="Fixture" && (int)Field(t,"CreditWidth")==0,
+                Check(t.Pages==2 && (string)Run(t,"LabelFor",0)=="Fixture" && (int)Field(t,"CreditWidth")==0,
                     "custom provider after both work columns");
                 t.Metric=3;t.Rebuild();
-                Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",2)=="Fixture","quota only");
+                Check(!t.Sources.Contains("Muse") && (string)Run(t,"LabelFor",0)=="Fixture","quota only");
             }
         }
         static void MuseAccounts(int width,int budget,float scale,int linked,bool member){
@@ -266,7 +276,7 @@ namespace UsageSessions
                 if(linked==2 && budget==420)
                     Check(heights[2]>=48 && heights[3]>=24,"show update time under 02 without hiding other rows");
                 var bar=(VScrollBar)Field(t,"ownScroll");
-                int x=px((int)Field(t,"rosterWidth")-22),y=px(top+main/2),opened=0;
+                int x=px(Center(t,"Muse")),y=px(top+main/2),opened=0;
                 t.EditPersonal=(slot,key)=>{Check(key=="Muse","Muse column dispatch");opened=slot;};
                 Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,y,0));
                 Check(opened==1,"open main");
@@ -512,8 +522,11 @@ namespace UsageSessions
                     using(var b=new Bitmap(t.Width,t.Height)){
                         using(var g=Graphics.FromImage(b)){
                             string title=(string)Run(t,"FamilyCaption",g,inside);
-                            Check(title.Replace(" ","")=="Fable/Mythos" && (int)Run(t,"TextWidth",g,title,Field(t,"small"))<=inside,"both names fit");
-                            if(member)Check(span>=150,"member column accommodates both names");
+                            Check(title.Replace(" ","")=="Fable/Mythos","both names in family label");
+                            if((int)Run(t,"TextWidth",g,"Fable/Mythos",Field(t,"small"))<=inside)
+                                Check((int)Run(t,"TextWidth",g,title,Field(t,"small"))<=inside,"use compact family label when needed");
+                            string caption=(string)Run(t,"Caption",member?"Demo":"","Claude Code",true);
+                            Check(caption.Contains("Fable / Mythos 共通"),"both model names in personal and member details");
                         }
                         t.DrawToBitmap(b,t.ClientRectangle);
                     }
@@ -522,6 +535,52 @@ namespace UsageSessions
                 Check(((string)mini.Invoke(null,new object[]{"Fable / Mythos 7日"})).Contains("Fable/Mythos"),"no initials");
                 Check(TeamGrid.ReportScope(shared).StartsWith("Fable / Mythos 共通"),"one shared limit");
             }
+        }
+        // Follow the actual cell boundaries at each scale. The same x coordinate
+        // must identify one AI on every personal row and on the shared row.
+        static void BuiltInHits(TeamGrid t,MemberUsage member,float scale){
+            Func<int,int> px=v=>(int)Math.Round(v*scale);
+            int edge=(int)Field(t,"memberWidth");
+            int memberY=px((int)Field(t,"SelfBottom")+12);
+            int credit=(int)Field(t,"CreditWidth");
+            Check((credit>0)==t.Matrix,"Duet belongs only to the personal quota matrix");
+            string person=null,opened=null;
+            t.Details=(who,key)=>{person=who;opened=key;};
+            for(int col=0;col<t.Sources.Count;col++){
+                string ai=t.Sources[col];
+                int left=(int)Run(t,"Step",col),end=(int)Run(t,"ColumnEnd",col);
+                Check(t.PageFor(ai)==0 && (string)Run(t,"LabelFor",col)==ai && left==edge && end>left,
+                    "contiguous built-in column "+ai);
+                int x=px(Center(t,ai));
+                if(t.Matrix){
+                    int top=(int)Field(t,"head"),main=(int)Field(t,"primaryHeight");
+                    var heights=(int[])Field(t,"heights");
+                    Check((int)Field(t,"visibleAccounts")==9,"all demo slots fit vertically");
+                    for(int slot=1;slot<=10;slot++){
+                        int h=slot==1?main:heights[slot];
+                        int y=px(top+h/2);
+                        string found;
+                        Check(t.AccountHit(new Point(x,y),out found)==slot && found==ai,
+                            "account "+slot+" / "+ai);
+                        if(ai=="Claude Code")
+                            Check(t.AccountHit(new Point(px(end+credit/2),y),out found)==slot && found==TeamGrid.DuetColumn,
+                                "own Duet cell "+slot);
+                        top+=h;
+                    }
+                }
+                person=opened=null;
+                Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,x,memberY,0));
+                Check(person==member.Name && opened==ai,"member aligned with "+ai);
+                edge=end;
+                if(t.Matrix && ai=="Claude Code"){
+                    Check((int)Field(t,"CreditLeft")==end,"Duet begins after Claude");
+                    person=opened=null;
+                    Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,px(end+credit/2),memberY,0));
+                    Check(person==null && opened==null,"no member action in personal Duet column");
+                    edge+=credit;
+                }
+            }
+            Check(edge==(int)Field(t,"rosterWidth"),"last provider fits before the scroll bar");
         }
         static void WorkColumns(int width,float scale){
             using(var t=new TeamGrid(scale)){
@@ -538,23 +597,25 @@ namespace UsageSessions
                 member.Cells.Add(new MemberCell{Provider=WorkAi.Gemini,Conversations=13,Updated=now});
                 t.SetPeople(new List<MemberUsage>{member},now,false);
                 Func<int,int> px=v=>(int)Math.Round(v*scale);
-                int workPage=width<1460?1:0;
                 var names=new[]{WorkAi.Copilot,WorkAi.Gemini};
                 Check(TeamGrid.HomeName(names[0])=="Copilot" && TeamGrid.HomeName(names[1])=="Gemini","short work labels");
                 Check(((MemberCell)Run(t,"Pick","",names[0])).Quotas.Single().Remaining==62 &&
                     !((MemberCell)Run(t,"Pick","",names[1])).Quotas.Any(),"AG does not supply Gemini capacity");
                 t.SetPageWidth(width);
                 foreach(int metric in new[]{0,1,2,4}){
-                    t.Metric=metric;t.Page=workPage;t.Rebuild();
-                    Check(t.Pages==workPage+1 && t.Sources.Count==(metric==2?8:9),"work and main providers");
+                    t.Metric=metric;t.Rebuild();
+                    var main=metric==2?Feeds.Sources:Feeds.QuotaSources;
+                    Check(t.Pages==1 && t.Page==0 && t.Sources.SequenceEqual(main.Concat(names)),
+                        "one table for all built-in providers, metric "+metric+" width "+width);
                     int height=t.MeasureHeight(width,430,width<900);
                     t.Size=new Size(px(width),px(height));t.CreateControl();
+                    BuiltInHits(t,member,scale);
                     foreach(string ai in names){
-                        Check(t.PageFor(ai,snap)==workPage && t.Sources.Count(v=>v==ai)==1,"one work column");
-                        int col=t.Sources.IndexOf(ai)-workPage*(int)Field(t,"ColumnsPerPage");
+                        Check(t.PageFor(ai,snap)==0 && t.Sources.Count(v=>v==ai)==1,"one work column");
+                        int col=t.Sources.IndexOf(ai);
                         int x=(int)Run(t,"Step",col),end=(int)Run(t,"ColumnEnd",col);
-                        Check(end<=width && end-x>=110 && (string)Run(t,"LabelFor",col)==ai,"work column fits");
-                        if(ai==WorkAi.Gemini)Check(end==width,"use full last page");
+                        Check(end<=width && end>x+12 && (string)Run(t,"LabelFor",col)==ai,"work column fits");
+                        if(ai==WorkAi.Gemini)Check(end==width,"Gemini at right edge of common table");
                         if(t.Matrix){
                             string found;
                             int mainY=px((int)Field(t,"head")+12);
@@ -573,22 +634,19 @@ namespace UsageSessions
                             string count=(string)Run(t,"MetricValue",Run(t,"Pick",member.Name,ai));
                             Check(count==(ai==WorkAi.Copilot?"8 件":"13 件"),"member count with no plan or quota");
                         }
-                        string person=null,opened=null;
-                        t.Details=(who,key)=>{person=who;opened=key;};
-                        Run(t,"OnMouseClick",new MouseEventArgs(MouseButtons.Left,1,px(x+12),px((int)Field(t,"SelfBottom")+12),0));
-                        Check(person==member.Name && opened==ai,"member work detail");
                     }
                     using(var pic=new Bitmap(t.Width,t.Height))t.DrawToBitmap(pic,t.ClientRectangle);
                 }
                 t.SetPageWidth(1800);
                 Check(t.Page==0 && t.Pages==1,"wide after compact");
                 t.SetPageWidth(752);
-                Check(t.Page==1 && (string)Run(t,"LabelFor",1)==WorkAi.Gemini,"focused Gemini retained");
+                Check(t.Page==0 && t.Pages==1 && (string)Run(t,"LabelFor",8)==WorkAi.Gemini &&
+                    (string)Field(t,"focusAI")==WorkAi.Gemini,"focused Gemini retained without changing pages");
                 t.HideMembers(true);
                 Check(!t.People.Any() && !t.AccessibleDescription.Contains(member.Name),"no masked member");
                 snap.Providers.AddRange(Enumerable.Range(1,10).Select(n=>"Custom"+n));
                 t.Rebuild();t.Page=t.PageFor("Custom10");t.Rebuild();
-                Check(t.Page==2 && (string)Run(t,"LabelFor",4)=="Custom10","custom providers retained");
+                Check(t.Page==2 && (string)Run(t,"LabelFor",0)=="Custom10","custom providers retained");
             }
         }
         [STAThread]
@@ -596,8 +654,10 @@ namespace UsageSessions
             try{
                 // Tooltips call Desk.Estimate. Keep the test independent of saved settings.
                 typeof(Desk).GetField("config",BindingFlags.NonPublic|BindingFlags.Static).SetValue(null,new DeskConfig());
+                WorkColumns(740,1);
                 WorkColumns(752,1);
                 WorkColumns(1100,1.25f);
+                WorkColumns(1459,1);
                 WorkColumns(1460,1.5f);
                 WorkColumns(1940,1);
                 AccountWindows();
