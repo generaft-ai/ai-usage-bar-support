@@ -10,7 +10,7 @@ This repository provides support documents, Windows candidate releases, the stan
 
 ## AI Usage Bar Sessions 1.4.23 正式版 ・ Windows x64
 
-**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.msi)** ・ [Windows 版 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.23) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.msi)** ・ [インストーラーと日本語ガイドのセット（ZIP）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Setup-Windows-x64.zip) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.23) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 **[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Sample.pdf)
 

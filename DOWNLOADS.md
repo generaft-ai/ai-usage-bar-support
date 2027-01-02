@@ -4,7 +4,7 @@
 
 ダウンロードした版の行から、導入手順と注意点を確認できます。Windows の候補版を使う方は、保存する前にフレンド共有のチェックと共有先をご確認ください。Mac 用 Python 版の a1〜a18 は開発版です。利用する AI サービス等の費用は各自のご負担です。
 
-**Windows x64 版 Sessions 1.4.23 は無料です。** 初めての方は [MSI](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.msi) からインストールし、スタートメニューの「AI Usage Bar Sessions」を開いて「見本を見る」を選びます。ZIP 版も利用できます。更新前には通知アイコンを右クリックして「終了」を選びます。未署名のため、社内ルールをご確認ください。
+**Windows x64 版 Sessions 1.4.23 は無料です。** 初めての方は [MSI](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.msi) からインストールし、スタートメニューの「AI Usage Bar Sessions」を開いて「見本を見る」を選びます。お客様には [インストーラーと日本語ガイドのセット（ZIP）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Setup-Windows-x64.zip) を渡せます。右クリックで「すべて展開」を選び、「01_はじめに.pdf」を開いてください。インストール不要の ZIP 版もあります。更新前には通知アイコンを右クリックして「終了」を選びます。未署名のため、社内ルールをご確認ください。
 
 | 対象 | 配布ページと手順 | 任意の使用感 |
 | --- | --- | --- |
