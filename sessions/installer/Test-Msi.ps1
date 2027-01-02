@@ -51,7 +51,7 @@ try {
     $files=@(Read-Table 'File' 8)
     $registry=@(Read-Table 'Registry' 6)
     $shortcuts=@(Read-Table 'Shortcut' 5)
-    if ($files.Count -ne 20 -or $registry.Count -ne 20 -or $registry -notmatch '^[^^]+\^1\^Software\\Generaft\\Sessions\\Components\^') { throw 'Unexpected files or registry keys.' }
+    if ($files.Count -ne 21 -or $registry.Count -ne 21 -or $registry -notmatch '^[^^]+\^1\^Software\\Generaft\\Sessions\\Components\^') { throw 'Unexpected files or registry keys.' }
     if ($shortcuts.Count -ne 1 -or $shortcuts[0] -cne 'StartApp^GeneraftMenu^AIBAR|AI Usage Bar Sessions^CF0001^[#F0001]') { throw 'Unexpected shortcut.' }
     $controls=@(Read-Table 'Control' 10)
     if (!($controls -match '^Welcome\^Start\^PushButton\^.*\^インストール$') -or !($controls -match '^Finished\^Done\^PushButton\^.*\^閉じる$')) { throw 'Check the Japanese button captions.' }

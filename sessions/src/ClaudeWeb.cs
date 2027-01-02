@@ -243,13 +243,13 @@ namespace UsageSessions
                 due=DateTime.MinValue;
             }
         }
-        internal List<Quota> Fallback()
+        internal List<Quota> Fallback(bool probe=true,Action changed=null)
         {
             lock(gate)
             {
                 var now=DateTime.UtcNow;
                 if(!active)return new List<Quota>();
-                if(!busy && (now>=due || due>now.AddSeconds(30)))
+                if(probe && !busy && (now>=due || due>now.AddSeconds(30)))
                 {
                     busy=true;
                     int id=generation;
@@ -263,6 +263,7 @@ namespace UsageSessions
                             if(generation!=id || !active)return;
                             current=result;due=DateTime.UtcNow.AddSeconds(23);
                         }
+                        if(changed!=null)changed();
                     });
                 }
                 return current.Where(q=>q.Utc<=now && q.Utc>now.AddSeconds(-55)).ToList();

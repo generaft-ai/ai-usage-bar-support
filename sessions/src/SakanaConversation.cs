@@ -14,6 +14,7 @@ namespace UsageSessions
     internal sealed class SakanaConversation
     {
         readonly Guid id=Guid.NewGuid();
+        readonly bool external;
         readonly List<object> messages=new List<object>();
         string owner,readyFor;
         bool test;
@@ -24,7 +25,8 @@ namespace UsageSessions
         readonly Func<string,bool> check;
         readonly Func<string,byte[],string> post;
 
-        internal SakanaConversation():this(SakanaLink.Active01,SakanaUsage.CheckSubscription,Post){}
+        internal SakanaConversation():this(false){}
+        internal SakanaConversation(bool fromClient):this(SakanaLink.Active01,SakanaUsage.CheckSubscription,Post){external=fromClient;}
         internal SakanaConversation(Func<string> account,Func<string,bool> eligible,Func<string,byte[],string> send){
             current=account;check=eligible;post=send;
         }
@@ -72,7 +74,7 @@ namespace UsageSessions
                 if(answer.Length>8000)answer=answer.Substring(0,Char.IsHighSurrogate(answer[7980])?7980:7981)+"（以降は省略）";
                 owner=approved;test=verification;
                 messages.Add(input);messages.Add(new{role="assistant",content=answer});
-                try{SakanaApiLog.Save(owner,id,DateTime.UtcNow,test);}
+                try{SakanaApiLog.Save(owner,id,DateTime.UtcNow,test,external);}
                 catch{Error="回答は届きましたが、件数を保存できませんでした。再送せず PC の空き容量を確認してください。";}
                 return answer;
             }catch{

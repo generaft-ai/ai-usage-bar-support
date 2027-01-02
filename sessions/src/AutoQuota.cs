@@ -66,6 +66,7 @@ namespace UsageSessions
                 }
             }
             internal bool Enabled {get{lock(gate)return enabled;}}
+            internal bool Busy {get{lock(gate)return busy;}}
             internal string Status
             {
                 get
@@ -278,7 +279,8 @@ namespace UsageSessions
             data.Quotas.RemoveAll(q=>q.LocalMeter);
             data.Quotas.InsertRange(0,readings.Where(q=>q.LocalMeter));
         }
-        internal void Merge(Snapshot data)
+        internal bool Busy {get{return codex.Busy || MuseSource.Busy || All.Any(x=>x.Busy);}}
+        internal void Merge(Snapshot data,bool probe=true,Action changed=null)
         {
             codex.ApplyCodex(data);
             MergeMuse(data,MuseSource.Values());
@@ -301,13 +303,13 @@ namespace UsageSessions
                 }
             }catch(Exception){data.Errors++;}
             var claude=Claude.Values();
-            data.Duet=duet.Latest(out data.ShowDuet);
+            data.Duet=duet.Latest(out data.ShowDuet,probe,changed);
             if(claude.Count==0 && Claude.Enabled && !data.Quotas.Any(q=>q.Detail=="Claude statusLine"))
             {
                 // Desktop can still be signed in after a separate CLI session expires.
                 // Keep one source at a time. Web fallback is optional and local-only.
                 claude=ClaudeHistory.Read();
-                if(claude.Count==0)claude=web.Fallback();
+                if(claude.Count==0)claude=web.Fallback(probe,changed);
             }
             if(claude.Count>0)data.Quotas.RemoveAll(q=>q.Detail=="Claude statusLine");
             foreach(var source in All.Skip(1))data.Quotas.InsertRange(0,source.Values());

@@ -50,7 +50,7 @@ namespace UsageSessions
             if(row==null || closed)return;
             var d=row.Value;
             status.Text=row.Status;
-            info.Text="この行の専用接続です。Claude アプリを閉じても、Sessions の起動中は約5分ごとに確認します。";
+            info.Text="この行の専用接続です。Claude アプリを閉じても、Sessions の起動中は"+UsageSchedule.Timing("約5分ごと")+"に確認します。";
             var title=d==null?"残高を確認できません":(d.Previous?"前回の記録   ":"確認時刻   ")+d.Seen.ToLocalTime().ToString("M/d HH:mm:ss");
             var body=d==null?"「今すぐ更新」で再確認できます。\nログインが切れたときやアカウントを変えたときは「再ログイン」を押してください。":
                 AmountLine("週間",d.Used,d.Limit,d.Reset,d.Seen)+"\n\n"+(d.DayLimit>0?AmountLine("24 時間",d.DayUsed,d.DayLimit,d.DayReset,d.Seen):"24 時間枠の表示なし");

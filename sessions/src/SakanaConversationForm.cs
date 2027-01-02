@@ -38,6 +38,9 @@ namespace UsageSessions
             verification=Add(new CheckBox{Text="動作確認として記録",Font=Strong},23,431,198,30);
             L("動作確認も合計に含め、内訳に件数を明記します。最初の送信前に選びます。",226,431,552,30);
             status=L("",23,462,755,43);
+            B("外部アプリの連携",22,515,205,delegate{
+                using(var help=new SakanaExternalHelp())Inside.Show(help,this);
+            });
             B("戻る",457,515,120,Close);
             send=B("送信内容を確認",588,515,190,SendQuestion,true);
             draft.TextChanged+=delegate{UpdateControls();};

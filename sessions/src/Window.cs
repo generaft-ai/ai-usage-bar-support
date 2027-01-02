@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.29.0")]
-[assembly: AssemblyFileVersion("1.4.29.0")]
-[assembly: AssemblyInformationalVersion("1.4.29")]
+[assembly: AssemblyVersion("1.4.30.0")]
+[assembly: AssemblyFileVersion("1.4.30.0")]
+[assembly: AssemblyInformationalVersion("1.4.30")]
 namespace UsageSessions
 {
     internal static class Program
@@ -24,6 +24,10 @@ namespace UsageSessions
         [STAThread]
         static void Main(string[] args)
         {
+            if(args.Length==1 && args[0]=="--sakana-receipt-v1"){
+                Environment.ExitCode=SakanaReceipt.Run();
+                return;
+            }
             if(args.Length>0 && !(args.Length==1 && args[0]=="--tray")){
                 var url=InviteLink.Argument(args);if(url=="")return;
                 InviteLink.Queue(url);
@@ -147,6 +151,9 @@ namespace UsageSessions
         readonly ContextMenuStrip menu=new ContextMenuStrip();
         readonly System.Windows.Forms.Timer periodic=new System.Windows.Forms.Timer{Interval=10000}, pulse=new System.Windows.Forms.Timer{Interval=350};
         readonly BackgroundWorker reader=new BackgroundWorker();
+        readonly UsageSchedule usageSchedule=new UsageSchedule();
+        int maintaining;
+        DateTime requestedAt;
         readonly ToolTip tips=new ToolTip { AutoPopDelay=18000,InitialDelay=250,ReshowDelay=100 };
         readonly ComboBox provider=new ComboBox(), state=new ComboBox(), scope=new ComboBox();
         readonly CheckBox children=new CheckBox(), mask=new CheckBox();
@@ -201,7 +208,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.29  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.30  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -288,25 +295,34 @@ namespace UsageSessions
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left){if(Desk.Current.MiniClick)Quick();else Navigate("main");}};
             tray.BalloonTipClicked+=(s,e)=>Navigate("board");
             reader.DoWork+=(s,e)=>{
-                var snap=Snapshot.Load();links.Merge(snap);
+                var pass=(UsageSchedule.Pass)e.Argument;
+                var snap=Snapshot.Load();
+                links.Merge(snap,pass.Probe,UsageSchedule.Continuous?null:(Action)OnQuota);
                 WorkAi.Current.Merge(snap);
                 WorkMeters.Merge(snap,accounts,DateTime.UtcNow);
                 Dispatch.Merge(snap);
                 Desk.Observe(snap);
                 snap.PrepareList();
                 PlanCache.RefreshCodex();teamAccounts=LocalAccounts();
-                AutoShare.Tick(snap); MailRelay.Local.Tick(snap);
+                if(pass.Share){
+                    AutoShare.Tick(snap);
+                    var relay=MailRelay.Local.Tick(snap,!UsageSchedule.Continuous);
+                    if(!UsageSchedule.Continuous && !relay.IsCompleted)
+                        relay.ContinueWith(done=>SharedReadFinished());
+                    else Interlocked.Increment(ref usageRevision);
+                }
                 e.Result=snap;
             };
             reader.RunWorkerCompleted+=(s,e)=>{
                 if(IsDisposed || Disposing)return;
                 refresh.Enabled=true; refresh.Text="更新";
                 var result=e.Error==null?(Snapshot)e.Result:new Snapshot {Errors=1,Loaded=DateTime.Now};
+                result.UsageRevision=usageRevision;
                 queued=result;
                 TryPresent();
                 if(again){again=false; Scan();}
             };
-            periodic.Tick+=(s,e)=>{OrgSync.Tick();duetFeed.Tick(false);links.Poll(false,OnQuota);accounts.Poll(false,OnPersonal);if(!reader.IsBusy)Scan();};
+            periodic.Tick+=(s,e)=>PeriodicUsage();
             pulse.Tick+=(s,e)=>{
                 if(ev.WaitOne(0) && Enabled){Reveal();nextInvite=DateTime.MinValue;}
                 if(!Enabled || loading || !Visible || quit || DateTime.UtcNow<nextInvite)return;
@@ -314,9 +330,10 @@ namespace UsageSessions
                 CheckInvitation(false);
             };
             Shown+=(s,e)=>{
-                tray.Visible=true; pulse.Start(); periodic.Start();OrgSync.Tick();
+                tray.Visible=true; pulse.Start(); periodic.Start();
                 if(startHidden) Conceal();else if(restoreMax)WindowState=FormWindowState.Maximized;
-                RefreshAll();
+                if(UsageSchedule.Continuous || usageSchedule.Take(DateTime.Now))RefreshAll();
+                else Scan(); // Show local history at startup without contacting providers.
             };
             KeyPreview=true;
             KeyDown+=(s,e)=>{
@@ -546,7 +563,36 @@ namespace UsageSessions
             try{if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)delegate{if(!IsDisposed && !quit)Scan();});}
             catch(InvalidOperationException){}
         }
-        void RefreshAll(){duetFeed.Tick(true);if(!loading)MailRelay.Local.Tick(data,true);RefreshMembers();links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal);Scan();}
+        void PeriodicUsage()
+        {
+            if(quit || IsDisposed)return;
+            if(UsageSchedule.Continuous){
+                OrgSync.Tick();duetFeed.Tick(false);links.Poll(false,OnQuota);accounts.Poll(false,OnPersonal);
+                if(!reader.IsBusy)Scan();
+            }else if(usageSchedule.Take(DateTime.Now))RefreshAll();
+            else if(Interlocked.Exchange(ref maintaining,1)==0){
+                // Stop and expiry processing must remain independent of collection.
+                ThreadPool.QueueUserWorkItem(delegate{
+                    try{AutoShare.Tick(null);MailRelay.Local.Tick(null);}
+                    finally{Interlocked.Exchange(ref maintaining,0);}
+                });
+            }
+        }
+        void RefreshAll()
+        {
+            if(quit || IsDisposed)return;
+            if(UsageSchedule.Continuous){
+                if(loading)OrgSync.Tick();
+                else MailRelay.Local.Tick(data,true);
+            }else{
+                requestedAt=DateTime.Now;
+                OrgSync.RefreshConnected();
+                usageSchedule.Request();
+            }
+            duetFeed.Tick(true);RefreshMembers();
+            links.Poll(true,OnQuota);accounts.Poll(true,OnPersonal);
+            Scan();
+        }
         void Configure()
         {
             using(var f=new Connections(links.All.Select(x=>x.Name).ToArray(),links.All.Select(x=>x.Enabled).ToArray(),links.All.Select(x=>x.Status).ToArray(),OnQuota,mask.Checked,links.MuseSource))
@@ -559,7 +605,8 @@ namespace UsageSessions
         internal void Scan()
         {
             if(reader.IsBusy){again=true;return;}
-            refresh.Enabled=false; refresh.Text="更新中"; reader.RunWorkerAsync();
+            refresh.Enabled=false; refresh.Text="更新中";
+            reader.RunWorkerAsync(usageSchedule.BeginRead(UsageSchedule.Continuous,links.Busy));
         }
         internal void Present(Snapshot result)
         {
@@ -609,9 +656,13 @@ namespace UsageSessions
             }
             var autoStatus=AutoShare.Active==0?"":AutoShare.Active<0?"共有設定を要確認":"自動共有中 "+AutoShare.Active+" 件";
             if(autoStatus!="")tip=autoStatus+"  ・  "+tip;
+            // The old percentages may already have reset between scheduled checks.
+            string scheduled=requestedAt==default(DateTime)?"更新は 9時・18時":"前回照会 "+requestedAt.ToString("MM/dd HH:mm");
+            if(!UsageSchedule.Continuous)tip=scheduled+"  ・  今すぐ確認は右クリック → 今すぐ更新";
             tray.Text=tip.Length<=63?tip:tip.Substring(0,60)+"…";
-            subtitle.Text=(data.Errors>0?"一部取得できません":"自動更新  "+data.Loaded.ToString("HH:mm:ss"))+(autoStatus==""?"":"   "+autoStatus);
-            tips.SetToolTip(subtitle,"作業は10秒ごと、連携した AI の残量はサービスごとに確認します。Codex は約2分、Muse は約4分ごとです。"+(data.Errors>0?" 読み取れなかった記録 "+data.Errors+"件":""));
+            subtitle.Text=(data.Errors>0?"一部取得できません":UsageSchedule.Continuous?"自動更新  "+data.Loaded.ToString("HH:mm:ss"):scheduled)+(autoStatus==""?"":"   "+autoStatus);
+            tips.SetToolTip(subtitle,(UsageSchedule.Continuous?"作業は10秒ごと、連携した AI の残量はサービスごとに確認します。Codex は約2分、Muse は約4分ごとです。":
+                "起動中はこの PC の時刻で毎日 9 時と 18 時に自動更新します。表示は前回確認時の値です。期限切れや未取得のときは「更新」か F5 を押してください。")+(data.Errors>0?" 読み取れなかった記録 "+data.Errors+"件":""));
         }
         internal void Filter(){ApplyFilter(false);}
         void ApplyFilter(bool refreshData)
@@ -682,7 +733,7 @@ namespace UsageSessions
             CloseMini();
             bool hidden=!Visible;
             Show();if(hidden || WindowState==FormWindowState.Minimized)WindowState=restoreMax?FormWindowState.Maximized:FormWindowState.Normal;Activate();BringToFront();
-            if(data.Loaded<DateTime.Now.AddSeconds(-8) && !reader.IsBusy)Scan();
+            if(UsageSchedule.Continuous && data.Loaded<DateTime.Now.AddSeconds(-8) && !reader.IsBusy)Scan();
         }
         void Remember()
         {

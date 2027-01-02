@@ -290,6 +290,8 @@ namespace UsageSessions
             Check(inbox.Peer.Name.Contains("Guest") && inbox.Errors==0 && !String.IsNullOrEmpty(inbox.Peer.Secret),"member view");
             snap.Quotas[0].Remaining=0;
             sender.SyncOne(outgoing,snap);
+            viewer.SyncOne(pending,null);
+            Check(viewer.Inbox().Single().Items.Single().Text=="5時間   残り 57%","revocation check does not import new usage");
             viewer.SyncOne(pending,snap);
             Check(viewer.Inbox().Single().Items.Single().Text=="5時間   残り 0%","automatic refresh and zero");
             AtRest(home,Owner,Recipient,pending.Private,script.Blob,script.Admin,script.Read,PrivateText);
@@ -307,7 +309,7 @@ namespace UsageSessions
             Check(sender.Load().Links.Count==0 && script.State=="stopped" && script.Blob=="","stop immediately");
             int calls=script.Calls;sender.SyncOne(outgoing,snap);
             Check(script.Calls==calls,"no more updates after stop");
-            viewer.SyncOne(pending,snap);
+            viewer.SyncOne(pending,null);
             Check(viewer.Inbox().Single().Items.Count==0 && viewer.Load().Links.Single().State=="共有終了","stop clears receiving view");
             viewer.Stop(pending.Id);
             Check(viewer.Inbox().Count==0 && script.Id=="","remove receiver");

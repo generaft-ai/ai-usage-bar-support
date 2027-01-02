@@ -7,6 +7,11 @@ using System.Threading.Tasks;
 
 namespace UsageSessions
 {
+    internal partial class Snapshot
+    {
+        internal int UsageRevision;
+    }
+
     internal sealed partial class Window
     {
         TeamGrid team;
@@ -28,7 +33,7 @@ namespace UsageSessions
         Button[] metrics;
         Button memberAdd,low;
         readonly Timer memberTimer=new Timer{Interval=15000};
-        int generation;
+        int generation,usageRevision;
         bool checking,checkAgain;
         static List<AccountData> LocalAccounts(){
             var result=new List<AccountData>();
@@ -71,7 +76,7 @@ namespace UsageSessions
             };
             team.Masked=mask.Checked;
             team.Changed=TeamChanged;
-            memberTimer.Tick+=delegate{RefreshMembers();};
+            memberTimer.Tick+=delegate{RefreshMembers(!UsageSchedule.Continuous);};
             VisibleChanged+=delegate{
                 if(!Visible){memberTimer.Stop();ClearMembers();}
                 else {memberTimer.Start();RefreshMembers();}
@@ -154,29 +159,55 @@ namespace UsageSessions
                 SetPersonal();
                 team.Page=team.PageFor(form.Result.Provider);
                 team.period.SelectedIndex=0;
-                team.Rebuild();accounts.Poll(false,OnPersonal);
+                team.Rebuild();
+                if(UsageSchedule.Continuous)accounts.Poll(false,OnPersonal);
             }
         }
         void WorkMeterChanged(int slot,string ai){
             SetPersonal();team.Page=team.PageFor(ai);team.period.SelectedIndex=0;team.Rebuild();
-            accounts.Poll(false,OnPersonal);
+            if(UsageSchedule.Continuous)accounts.Poll(false,OnPersonal);
             if(slot==1)Scan();
         }
         void ClearMembers(){
             generation++;checkAgain=false;
             team.SetPeople(new List<MemberUsage>(),DateTime.MinValue,false);
         }
-        async void RefreshMembers(){
+        // A mail receive can finish after the local snapshot has been presented.
+        // Notify the open report once, without starting another local scan.
+        void SharedReadFinished(){
+            try{if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)delegate{
+                if(quit || IsDisposed)return;
+                int revision=System.Threading.Interlocked.Increment(ref usageRevision);
+                if(data!=null)data.UsageRevision=revision;
+                if(queued!=null)queued.UsageRevision=revision;
+                RefreshMembers();
+            });}catch(InvalidOperationException){}
+        }
+        // An audit may remove a previously displayed member, but it must never
+        // publish a new value or move the time of the last usage refresh.
+        internal static List<MemberUsage> StillShared(List<MemberUsage> shown,List<MemberUsage> allowed){
+            return shown.Where(old=>{
+                var matches=allowed.Where(p=>p.Name==old.Name && p.Encrypted==old.Encrypted).ToList();
+                return matches.Count==1 && old.Cells.All(cell=>matches[0].Cells.Any(c=>
+                    c.Provider==cell.Provider && (!cell.Conversations.HasValue || c.Conversations.HasValue) &&
+                    (!cell.RunningKnown || c.RunningKnown) && (cell.Plan=="—" || c.Plan!="—") &&
+                    (cell.Paid=="—" || c.Paid!="—") &&
+                    cell.Quotas.All(q=>c.Quotas.Any(a=>a.Label==q.Label && a.Detail==q.Detail))));
+            }).ToList();
+        }
+        async void RefreshMembers(bool auditOnly=false){
             if(quit || !ready || !Visible || !Enabled || mask.Checked || IsDisposed || Disposing)return;
-            if(checking){checkAgain=true;return;}
+            if(auditOnly && !team.People.Any(p=>p.Cells.Count>0))return;
+            if(checking){if(!auditOnly)checkAgain=true;return;}
             int request=generation;checking=true;checkAgain=false;
             try{
                 var list=await Task.Run(()=>MemberUsage.Load(DateTime.UtcNow));
                 if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked && Visible)
-                    AutomaticTeamUpdate(()=>team.SetPeople(list,DateTime.UtcNow,false));
+                    AutomaticTeamUpdate(()=>team.SetPeople(auditOnly?StillShared(team.People,list):list,
+                        auditOnly?team.ReadAt:DateTime.UtcNow,false));
             }catch{
                 if(request==generation && !IsDisposed && !Disposing && !quit && !mask.Checked)
-                    AutomaticTeamUpdate(()=>team.SetPeople(new List<MemberUsage>(),DateTime.UtcNow,true));
+                    AutomaticTeamUpdate(()=>team.SetPeople(new List<MemberUsage>(),auditOnly?team.ReadAt:DateTime.UtcNow,true));
             }finally{
                 checking=false;
                 if(checkAgain && !IsDisposed && !Disposing)RefreshMembers();
@@ -272,7 +303,8 @@ namespace UsageSessions
             }
             teamStamp.Text=team.Masked?"非表示":team.Failed?"読取エラー":team.ReadAt==DateTime.MinValue?"確認中":
                 "登録 "+team.People.Count+" 人"+(edge-x>167?"  ・  "+team.ReadAt.ToLocalTime().ToString("HH:mm:ss")+" 確認":"");
-            tips.SetToolTip(teamStamp,"登録したメンバーの共有先を15秒ごとに確認します。記録時刻と確認時刻は異なります。");
+            tips.SetToolTip(teamStamp,UsageSchedule.Continuous?"登録したメンバーの共有先を15秒ごとに確認します。記録時刻と確認時刻は異なります。":
+                "共有分は毎日 9 時と 18 時、または「更新」で読み直します。共有の停止や期限切れは15秒ごとに確認します。");
             teamStamp.TextAlign=ContentAlignment.MiddleRight;teamStamp.Visible=edge-x>49 && (team.People.Count!=0 || team.Failed || team.Masked);Place(teamStamp,x,y,Math.Max(1,edge-x),bar);
             y+=bar+(compact?5:8);
             int maxHeight=compact?Math.Max(160,Math.Min(224,h-399)):Math.Min(420,Math.Max(240,h-445));

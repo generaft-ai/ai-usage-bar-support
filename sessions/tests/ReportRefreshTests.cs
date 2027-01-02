@@ -25,6 +25,7 @@ namespace UsageSessions {
                 if(ready())return;
                 Thread.Sleep(8);
             }while(time.ElapsedMilliseconds<6000);
+            Console.Error.WriteLine("Report refresh failed: "+step);
             throw new Exception("Report refresh failed: "+step);
         }
         static string Values(DataGridView grid){
@@ -62,10 +63,17 @@ namespace UsageSessions {
                 Wait(()=>picker.Value==target.AddMonths(-1) && next.Enabled && says("左は月ごとの件数") && !says("件多い"),"missing baseline");
                 next.PerformClick();
                 Wait(()=>picker.Value==target && next.Enabled && says("2 件多い"),"next month");
-                demo.Checked=true;demo.Checked=false;
-                Wait(()=>picker.Value==target && next.Enabled && says("2 件多い"),"restore selected month");
+                demo.Checked=true;
+                Wait(()=>demo.Enabled && !picker.Visible && says("架空"),"show sample before returning");
+                demo.Checked=false;
+                Wait(()=>picker.Value==target && next.Enabled && now.CanSelect && says("2 件多い"),"restore selected month");
+                var trace=new System.Text.StringBuilder();
+                now.Click+=delegate{trace.Append(" clicked "+picker.Value.ToString("yyyy-MM"));};
+                picker.ValueChanged+=delegate{trace.Append(" value "+picker.Value.ToString("yyyy-MM"));};
+                now.Focus();
                 now.PerformClick();
-                Wait(()=>picker.Value==month && prev.Enabled && !next.Enabled && !now.Enabled && says("今月を表示中"),"go to current month");
+                try{Wait(()=>picker.Value==month && prev.Enabled && !next.Enabled && !now.Enabled && says("今月を表示中"),"go to current month");}
+                catch{Console.Error.WriteLine("Expected {0:o} got {1:o} previous:{2} next:{3} current:{4} label:{5} events:{6}",month,picker.Value,prev.Enabled,next.Enabled,now.Enabled,says("今月を表示中"),trace);throw;}
                 picker.Value=picker.MinDate;
                 Wait(()=>picker.Enabled && !prev.Enabled && next.Enabled,"oldest month");
                 f.Close();
@@ -78,11 +86,63 @@ namespace UsageSessions {
             r.InProgress=false;r.Team=true;
             if(UsageReportForm.ReadChart(r).Contains("件多い"))throw new Exception("shared comparison");
         }
+        static void Scheduled(){
+            var data=new Snapshot{Loaded=DateTime.Now};
+            int reads=0,audits=0;
+            stage=0;
+            using(var f=new UsageReportForm(()=>data)){
+                f.Continuous=false;
+                f.ReadReport=(s,d,t)=>{Interlocked.Increment(ref reads);return Load(s,d,t);};
+                f.CheckSharing=r=>{Interlocked.Increment(ref audits);return stage!=2;};
+                var poll=(System.Windows.Forms.Timer)typeof(UsageReportForm).GetField("poll",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(f);
+                poll.Interval=80;
+                f.Opacity=0;f.FormBorderStyle=FormBorderStyle.None;f.StartPosition=FormStartPosition.Manual;
+                f.Location=new Point(-10000,-10000);f.Show();
+                var grid=f.Controls.OfType<DataGridView>().Single();
+                var scope=f.Controls.OfType<ComboBox>().Single();
+                var refresh=f.Controls.OfType<Button>().Single(b=>b.Text=="再集計");
+                Wait(()=>scope.Enabled && reads==1,"first scheduled-mode read");
+                scope.SelectedIndex=1;
+                Wait(()=>Values(grid).Contains("Plus") && refresh.Enabled,"open shared view");
+                stage=1;data=new Snapshot{Loaded=DateTime.Now};
+                Wait(()=>audits>=2,"scheduled consent checks");
+                if(reads!=2 || !Values(grid).Contains("Plus"))throw new Exception("incidental scan updated usage");
+                data=new Snapshot{Loaded=DateTime.Now,UsageRevision=1};
+                Wait(()=>reads==3 && Values(grid).Contains("Pro"),"scheduled update");
+                stage=0;refresh.PerformClick();
+                Wait(()=>reads==4 && Values(grid).Contains("Plus") && refresh.Enabled,"manual update");
+                stage=2;
+                try{Wait(()=>grid.Rows.Count==0 && refresh.Enabled && f.Controls.OfType<Label>().Any(l=>l.Text.Contains("共有の許可")) &&
+                    !f.Controls.OfType<Button>().Any(b=>b.Text.Contains("保存") && b.Enabled),"audit removes expired data and disables export");}
+                catch{Console.Error.WriteLine("reads="+reads+" audits="+audits+" rows="+grid.Rows.Count+" refresh="+refresh.Enabled+
+                    " save="+f.Controls.OfType<Button>().Any(b=>b.Text.Contains("保存") && b.Enabled));throw;}
+                if(reads!=4)throw new Exception("withdrawal must not rescan");
+                f.Close();
+            }
+            stage=0;
+        }
         [STAThread] public static void Main(){
+            typeof(Feeds).GetField("Root",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid().ToString("N")));
             Application.EnableVisualStyles();
+            // Use a normal UI message loop throughout the hidden forms' lifetime.
+            using(var loop=new ApplicationContext())
+            using(var start=new System.Windows.Forms.Timer{Interval=1}){
+                start.Tick+=delegate{
+                    start.Stop();
+                    try{Run();}catch(Exception e){Console.Error.WriteLine(e.GetType().Name+" "+e.Message);Environment.ExitCode=1;}
+                    finally{loop.ExitThread();}
+                };
+                start.Start();
+                Application.Run(loop);
+            }
+        }
+        static void Run(){
             GraphWalkthrough();
+            Scheduled();
             var data=new Snapshot{Loaded=DateTime.Now};
             using(var f=new UsageReportForm(()=>data)){
+                f.Continuous=true;
                 f.ReadReport=Load;
                 var poll=(System.Windows.Forms.Timer)typeof(UsageReportForm).GetField("poll",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(f);
                 if(poll.Interval!=15000)throw new Exception("Unexpected interval");

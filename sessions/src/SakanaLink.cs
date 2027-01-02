@@ -132,7 +132,7 @@ namespace UsageSessions
         volatile int attempt;
         internal SakanaKeyForm():base("Sakana の残量キー",610,424){
             L("Sakana の残量を自動で確認",20,14,564,39,Heading);
-            L("01 のアカウントでログインし、公式サイトでキーの発行を許可してください。接続後はブラウザーを閉じても約 1 分ごとに確認できます。",20,57,564,48);
+            L("01 のアカウントでログインし、公式サイトでキーの発行を許可してください。接続後はブラウザーを閉じても"+UsageSchedule.Timing("約 1 分ごと")+"に確認できます。",20,57,564,48);
             connect=B("公式ログインで連携",20,111,206,Connect,true);
             progress=L(SakanaLink.Registered?"登録済み ・ 変更時だけ再連携してください":"未登録 ・ キーの入力は不要です",237,105,350,47,Strong);
             manage=B("公式のキー管理を開く",20,168,206,delegate{

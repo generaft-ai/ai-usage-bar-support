@@ -195,7 +195,7 @@ namespace UsageSessions
                 Check(TeamGrid.ResetStamp(q)==stamp && stamp.Contains("23:58"),"precise local reset");
                 string caption=(string)Run(t,"Caption","","Muse",true);
                 Check(caption.Contains("リセット "+stamp) && caption.Contains("残り2.8Bトークン") &&
-                    caption.Contains("Muse 公式ログイン") && caption.Contains("約4分"),"Web meter and setup");
+                    caption.Contains("Muse 公式ログイン") && caption.Contains(UsageSchedule.Timing("約4分ごと")),"Web meter and setup");
                 using(var b=new Bitmap(t.Width,t.Height)){
                     using(var g=Graphics.FromImage(b)){
                         int cell=(int)Run(t,"ColumnEnd",6)-(int)Run(t,"Step",6),span=cell-(cell<118?10:18);

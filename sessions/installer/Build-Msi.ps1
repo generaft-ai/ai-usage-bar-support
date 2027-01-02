@@ -24,7 +24,7 @@ $files=@(
     'LICENSE','README.md','MAIL-LINK.md','RESEARCH.md','RECEIPTS.md','SHARE-SECURITY.md',
     'WebView2-LICENSE.txt','WebView2-NOTICE.txt','receipt-sync.js','relay\Code.gs',
     'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll',
-    'runtimes\win-x86\native\WebView2Loader.dll','runtimes\win-arm64\native\WebView2Loader.dll'
+    'runtimes\win-x86\native\WebView2Loader.dll','runtimes\win-arm64\native\WebView2Loader.dll','sakana_sessions.py'
 )
 $dirs=@{'root'='APPDIR';'docs'='Docs';'relay'='Relay';'runtimes\win-x86\native'='NativeX86';'runtimes\win-arm64\native'='NativeArm'}
 $product=('{95F1F04D-37F5-4C52-A67E-2100'+('{0:X2}{1:X2}{2:X4}' -f $v.Major,$v.Minor,$v.Build)+'}')

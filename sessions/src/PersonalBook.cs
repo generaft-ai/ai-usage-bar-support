@@ -287,6 +287,11 @@ namespace UsageSessions
         // Independent bounded workers. Completion is accepted only for the same
         // saved entry. Removing or replacing a source invalidates an in-flight read.
         internal void Poll(bool force,Action changed){
+            Poll(force,changed,UsageSchedule.Continuous?null:new HashSet<PersonalEntry>());
+        }
+        // Drain the bounded worker queue once. A slow account must not start a
+        // second round for an earlier account whose short retry delay elapsed.
+        void Poll(bool force,Action changed,HashSet<PersonalEntry> seen){
             lock(gate){
                 var now=DateTime.UtcNow;
                 if(force)due.Clear();
@@ -298,6 +303,7 @@ namespace UsageSessions
                     if(e.MuseLogin && pending.Count(v=>v.MuseLogin)>=2)continue;
                     DateTime next;
                     if(!force && due.TryGetValue(e,out next) && next>now && next<now.AddMinutes(15))continue;
+                    if(seen!=null && !seen.Add(e))continue;
                     pending.Add(e);
                     ThreadPool.QueueUserWorkItem(delegate{
                         var result=PersonalReading.Read(e,DateTime.UtcNow,false,readMuse,readLimits);
@@ -314,7 +320,7 @@ namespace UsageSessions
                             }
                         }
                         if(changed!=null)changed();
-                        Poll(false,changed);
+                        Poll(false,changed,seen);
                     });
                 }
             }
