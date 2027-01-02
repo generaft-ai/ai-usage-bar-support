@@ -25,6 +25,31 @@ namespace UsageSessions
 
         internal static List<Quota> Fetch(string key,out string status)
         {
+            bool unused;
+            return ReadLimits(key,out status,out unused);
+        }
+
+        internal static bool CheckSubscription(string key)
+        {
+            string status;bool eligible;
+            var q=ReadLimits(key,out status,out eligible);
+            return eligible && q.Count==2 && q.All(x=>x.Remaining>=5);
+        }
+
+        internal static bool Subscription(string json){
+            try{
+                if(!SingleObject(json) || json.Length>Limit)return false;
+                using(var rd=JsonReaderWriterFactory.CreateJsonReader(Utf8.GetBytes(json),new XmlDictionaryReaderQuotas{MaxDepth=12,MaxStringContentLength=Limit})){
+                    var root=XElement.Load(rd);
+                    return (string)Field(root,"billing_mode","string")=="subscription"
+                        && (string)Field(root,"window_seconds","number")=="18000"
+                        && root.Element("error")==null;
+                }
+            }catch{return false;}
+        }
+        static List<Quota> ReadLimits(string key,out string status,out bool eligible)
+        {
+            eligible=false;
             var empty=new List<Quota>();
             status="Sakana API キーを確認してください";
             if(key==null || key.Length<12 || key.Length>4096 ||
@@ -54,7 +79,12 @@ namespace UsageSessions
                         !String.IsNullOrEmpty(response.ContentEncoding) || response.ContentLength>Limit)
                         return empty;
                     using(var input=response.GetResponseStream())
-                        return Parse(Read(input),DateTime.UtcNow,out status);
+                    {
+                        string raw=Read(input);
+                        var items=Parse(raw,DateTime.UtcNow,out status);
+                        eligible=items.Count==2 && Subscription(raw);
+                        return items;
+                    }
                 }
             }
             catch(WebException e)

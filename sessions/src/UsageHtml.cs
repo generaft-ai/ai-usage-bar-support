@@ -40,7 +40,7 @@ namespace UsageSessions
             b.Append("<div class='issued'>作成　").Append(r.AsOf.ToString("yyyy/MM/dd HH:mm",Iso)).Append("</div></header>");
             if(r.Sample)b.Append("<div class='demo'>サンプル　／　すべて架空データです</div>");
         }
-        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.28</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
+        const string Signature="<div class='foot'><span>AI Usage Bar Sessions　/　1.4.29</span><span>氏名・メールアドレス・会話名・本文は含みません</span></div>";
         static string Money(decimal? value,int digits){
             if(!value.HasValue || value<0 || decimal.Round(value.Value,digits)!=value.Value)return "—";
             if(digits==0)return "¥"+value.Value.ToString("N0",Iso);
@@ -152,7 +152,9 @@ namespace UsageSessions
             else if(r.Team)b.Append("繰り返し使っている仕事は何ですか。チームで共有できる手順を一つ選びましょう。");
             else b.Append("どの仕事で AI が役に立ちましたか。次に試したい作業を一つ選びましょう。");
             b.Append("</p></aside><footer><h2>数字の読み方</h2>");
-            if(r.SakanaUnknown)
+            if(r.SakanaApiCount>0)
+                b.Append("<p><strong>").Append(r.SakanaNote).Append("</strong> この PC からの直接送信分を含みます。外部 API の全履歴は対象外です。Muse はメイン会話のみです。</p>");
+            else if(r.SakanaUnknown)
                 b.Append("<p>この PC の Muse はメイン会話のみ。Sakana の会話数は未確認です。残量連携のみでは取得できません。</p>");
             else if(!r.Sample && r.Trend.Any(m=>m.Slices.Any(x=>x.Name=="Muse" || x.Name=="Sakana")))
                 b.Append("<p>この PC の Muse はメイン会話のみ、Sakana は確認できた記録のみです。API 呼び出し回数は含みません。</p>");

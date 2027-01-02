@@ -47,6 +47,27 @@ namespace UsageSessions
         static int generation;
         internal static int Version {get{lock(gate)return generation;}}
         internal static bool Registered{get{lock(gate)return File.Exists(PathName);}}
+        // Bind metadata to the active 01 key. Never fall back to a different
+        // account on a profile read error or a manual account change.
+        internal static string Active01(){
+            var book=new PersonalBook();
+            if(book.Failed)throw new IOException();
+            var entry=book.Get(1,"Sakana");
+            if(entry!=null){
+                string dir=Path.Combine(ProfileRun.Locate(entry),"home");
+                ProfileRun.Local(dir);
+                string key=SakanaProfile.Restore(Path.Combine(dir,"sakana-profile.bin"));
+                if(entry.Identity!=SakanaApiLog.Identity(key))throw new IOException();
+                return key;
+            }
+            lock(gate){
+                if(!Registered)return null;
+                ProfileRun.Local(Feeds.Root);
+                var f=new FileInfo(PathName);
+                if(f.Length<1 || f.Length>12000 || (f.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException();
+                return Open(File.ReadAllBytes(f.FullName));
+            }
+        }
         internal static bool IsPrimary(string key){
             lock(gate){
                 if(!Registered)return false;
@@ -121,7 +142,7 @@ namespace UsageSessions
             L("自動送信できない場合は、発行済みキーを下に入力",237,168,350,35);
             input=Add(new TextBox{UseSystemPasswordChar=true,MaxLength=4096,ShortcutsEnabled=true},
                 20,218,565,32,"残量確認用の Sakana API キー");
-            L("この Windows ユーザー用に暗号化し、残量の照会だけに使います。キー自体は有料の実行もできる場合があります。共同依頼のキーとは別です。",20,256,567,45);
+            L("Windows ユーザー単位で暗号化します。自動処理は残量の照会のみです。活用レポートの「Sakana 01 で会話」から毎回許可したときだけ送信します。",20,256,567,45);
             L("キーの保存・削除はすぐに反映されます。自動取得のオン・オフは「AI をつなぐ」で保存します。",20,304,567,44);
             remove=B("この PC から削除",20,364,172,delegate{
                 if(Confirm("残量キーをこの PC から削除しますか？ 発行元では無効になりません。自動取得がオンなら、請求画面の確認に戻ります。"))Store("");
@@ -149,7 +170,7 @@ namespace UsageSessions
         }
         async void Connect(){
             if(!connect.Enabled || stopped || !Confirm(
-                "公式サイトで新しい API キーの発行を申請します。同じ接続名で発行済みのキーは置き換わる場合があります。キー自体は有料処理にも使える場合がありますが、Sessions はこの PC に暗号化して保存し、残量の照会だけに使います。続けますか？"))return;
+                "公式サイトで新しい API キーの発行を申請します。同じ接続名で発行済みのキーは置き換わる場合があります。キー自体は有料処理にも使える場合がありますが、Sessions はこの PC に暗号化して保存し、自動では残量の照会だけに使います。「Sakana 01 で会話」で毎回許可した場合だけ質問を送信します。続けますか？"))return;
             int id=++attempt,version=SakanaLink.Version;
             input.Clear();
             WaitForConsole();

@@ -15,7 +15,7 @@ namespace UsageSessions
         readonly DateTimePicker period;
         readonly ComboBox scope;
         readonly CheckBox demo;
-        readonly Button refresh,html,csv,pdf,discuss,previous,nextMonth,thisMonth;
+        readonly Button refresh,html,csv,pdf,discuss,sakana,previous,nextMonth,thisMonth;
         readonly DeskPanel panel;
         readonly Label status,demoPeriod,reading,coverage;
         UsageReport report;
@@ -60,8 +60,13 @@ namespace UsageSessions
             }
             L("会話や作業は最後に更新した月に 1 件と数え、子タスクは除きます。Gmail 共有は当月分のみ。「—」は未共有・未確認です。",21,574,795,22);
             L("支払済みは取得した領収書の合計です。追加利用は参考額で、支払済みに足しません。共有分は AI ごとの合計です。",21,596,795,22);
-            coverage=L("",21,618,795,22);
-            L("グラフ付きの資料は「PDF を保存」、ブラウザー用は HTML、表計算用は CSV を選びます。",21,640,795,25,Strong).ForeColor=Teal;
+            coverage=L("",21,617,585,23);
+            L("グラフは PDF・HTML、表は CSV で保存できます。共有先にご注意ください。",21,640,590,25,Strong).ForeColor=Teal;
+            sakana=B("Sakana 01 で会話",620,624,198,delegate{
+                if(busy || demo.Checked || report==null)return;
+                using(var chat=new SakanaConversationForm())Inside.Show(chat,this);
+                if(!IsDisposed)Reload();
+            });
             B("組織の使用量",18,669,138,delegate{WorkAdmin.ShowFor(this,true,demo.Checked);});
             discuss=B("AI に相談",164,669,112,Consult);
             pdf=B("PDF を保存",284,669,137,()=>Save("pdf"),true);
@@ -98,6 +103,7 @@ namespace UsageSessions
             thisMonth.Enabled=!busy && selected!=current;
             period.Enabled=scope.Enabled=!busy;
             demo.Enabled=refresh.Enabled=!busy;
+            sakana.Enabled=!busy && !demo.Checked && report!=null;
             discuss.Enabled=pdf.Enabled=html.Enabled=csv.Enabled=!busy && report!=null;
         }
         static string Amount(decimal? value,bool usd)
@@ -130,7 +136,9 @@ namespace UsageSessions
                 (next.Sample?"":"    自動集計 "+DateTime.Now.ToString("HH:mm:ss"));
             reading.Text=ReadChart(next);
             coverage.Text=next.Sample?"見本はすべて架空のデータです。":
-                "Muse はメイン会話のみ。"+(next.SakanaUnknown?"Sakana の会話数は未確認（残量連携のみでは取得不可）。":"Sakana は記録がある分のみ。")+"少人数では個人を推測できます。";
+                next.SakanaApiCount>0?next.SakanaNote+" この PC の直接送信分。Muse はメイン会話のみ。":
+                next.SakanaUnknown?"Sakana の会話数は未確認。右のボタンで開始できます。Muse はメイン会話のみ。":
+                "Muse はメイン会話のみ。Sakana は確認できた会話・作業のみです。";
             if(!changed)return;
             panel.AccessibleDescription=status.Text+"。"+String.Join("、",next.Trend.Select(m=>m.Month.ToString("M月")+" "+Number(m.Count)))+
                 "。"+String.Join("、",next.Providers.Select(x=>x.Name+" "+Number(x.Count)));

@@ -61,7 +61,7 @@ namespace UsageSessions
                     Id.IndexOf(':')>=0)return Provider;
                 switch(Model.ToLowerInvariant()){
                     case "fugu":case "fugu-max":case "fugu-ultra":case "fugu-ultra-v1.0":
-                    case "fugu-ultra-v1.1":case "fugu-cyber":case "fugu-max-v1.0":
+                    case "fugu-ultra-v1.1":case "fugu-cyber":case "fugu-max-v1.0":case "fugu-max-v2.0":
                     case "fugu[1m]":case "fugu-max[1m]":case "fugu-ultra[1m]":
                     case "sakana-namazu":return "Sakana";
                     default:return Provider;

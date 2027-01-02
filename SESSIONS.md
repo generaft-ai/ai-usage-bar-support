@@ -1,6 +1,6 @@
-# AI Usage Bar Sessions 1.4.28 正式版
+# AI Usage Bar Sessions 1.4.29 正式版
 
-**[初めての方用 ZIP を入手（インストーラーと案内 PDF）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Setup-Windows-x64.zip)** ・ [案内 PDF を開く](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [インストーラーのみ（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Windows-x64.msi) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.28) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[初めての方用 ZIP を入手（インストーラーと案内 PDF）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Setup-Windows-x64.zip)** ・ [案内 PDF を開く](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [インストーラーのみ（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Windows-x64.msi) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.29) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
 Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業を見渡せる、AI Usage Bar の独立した追加アプリです。AI Usage Bar 本体と併用できます。無料で利用できます。AI サービスや通信の料金はご自身の契約に従います。短い感想、困った点、不明点、未使用の方のご意見も歓迎します。回答は任意で、改善のため非公開で保存します。
 
@@ -62,7 +62,7 @@ Windows で Codex、Claude Code、Grok、Kimi、Antigravity、Sakana の作業�
 
 **許可された担当者向けです。** 会社で認められた目的と閲覧範囲を確認し、画面共有を切ってください。説明だけなら **見本** で架空の数値を試せます。管理者接続を使わずに **CSV で集計** もできます。
 
-**1.4.28 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
+**1.4.29 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご確認ください。
 
 1. ホームの **AI をつなぐ** または **活用レポート** → **組織の使用量** で「会社で使う AI」を選びます。
 2. **管理者で接続** を押します。「検証用」と表示された場合、社内で検証を許可された管理者だけが「検証を許可された管理者です」を選びます。PC に接続設定がない場合は GitHub Pages から提供元の公開設定を取得し、アプリが署名と有効期限を確認します。接続可能なサービスなら、自社でのアプリ登録や CSV の受け渡しは不要です。準備中と表示された場合は、公開後に **接続状況を更新** を押すか、社内で承認された [自社の設定](#管理者接続の初期設定) を使います。
@@ -133,7 +133,7 @@ Gemini 画面の「Gemini API で直接頼む」から、組織が利用を認�
 
 ## AI の活用状況を一緒に振り返る
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [設定から活用グラフまで（PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [概要 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [設定から活用グラフまで（PDF）](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/guide.pdf) ・ [概要 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Sample.pdf)
 
 1. 同梱の `00-START.pdf` を開きます。実際の履歴を確認するときは画面共有を切ってください。初回は「この PC で始める」を押すと、この Windows ユーザーの読み取れる履歴がホームに出ます。通常利用の開始時に招待用リンク（aiusagebar）の処理先をユーザー単位で登録します。既存の別の登録先は変更しません。
 2. ホーム右上の **活用レポート** を開きます。**見本** は架空の記録です。外すと自分の集計に戻ります。対象月を選ぶと、そこまでの 6 か月の推移と、選んだ月の AI 別の件数・割合がわかります。開いている間は約 15 秒ごとに受信済みの記録を再集計します。
@@ -220,7 +220,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 
 「全枠」では幅に応じて要点を表示します。マスにマウスを重ねると、取得できた各枠の残量や記録時刻を確認できます。「5時間」「週間」「月間」を選ぶと、同じ期間の枠を比べられます。「内容を隠す」で追加分も隠れます。
 
-**01 を変更する場合（Muse・Copilot・Gemini 以外）**　01 の初期表示は今までのメインです。ログインを登録すると、その列のホームの残量と使用率だけが切り替わります。登録を外せば元の表示に戻ります。01～10 のどこにログインしても、メンバーへの共有、料金・プラン、会話・作業、AI への依頼先、メインの詳細は従来の連携先を使い続けます。たとえば共有中に 01 の表示を変えても、共有先には引き続き本人が許諾したメインの残量が届きます。
+**01 を変更する場合（Muse・Copilot・Gemini 以外）**　01 の初期表示は今までのメインです。ログインを登録すると、その列のホームの残量と使用率だけが切り替わります。登録を外せば元の表示に戻ります。例外として、明示的に送信を許可した「Sakana 01 で会話」とその内訳には、現在の 01 の接続先を使います。01～10 のどこにログインしても、メンバーへの共有、料金・プラン、会話・作業、AI への依頼先、メインの詳細は従来の連携先を使い続けます。たとえば共有中に 01 の表示を変えても、共有先には引き続き本人が許諾したメインの残量が届きます。
 
 #### アプリを閉じたまま確認するには
 
@@ -252,7 +252,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 
 各 CLI はそれぞれのサービスが提供する PC 用のツールです。対応する版と利用枠を表示できる契約が必要です。Sessions が契約を追加購入したり、この操作で AI に依頼を送ったりすることはありません。本人のログイン・許可が必要で、各社の認証や契約によっては利用枠が表示されない場合があります。全サービスで実契約を 10 件ずつ同時接続する試験は行っていません。
 
-**保存と解除**　この PC の Windows ユーザー専用のフォルダーに、マスごとの保存場所を自動で用意します。CLI の認証情報は各社のツールがそれぞれの方式で管理します。Sakana のキーは Windows の DPAPI でユーザーごとに暗号化し、残量照会だけに使用します。キー自体は有料の処理にも使える場合があります。マスの登録を外しても発行元では失効しません。不要なキーは [Sakana AI Console](https://console.sakana.ai/api-keys) で失効させてください。認証コード、キー、保存フォルダーを共有しないでください。
+**保存と解除**　この PC の Windows ユーザー専用のフォルダーに、マスごとの保存場所を自動で用意します。CLI の認証情報は各社のツールがそれぞれの方式で管理します。Sakana のキーは Windows の DPAPI でユーザーごとに暗号化します。自動利用は残量照会のみです。01 の直接会話では毎回許可を確認します。キー自体は有料の処理にも使える場合があります。マスの登録を外しても発行元では失効しません。不要なキーは [Sakana AI Console](https://console.sakana.ai/api-keys) で失効させてください。認証コード、キー、保存フォルダーを共有しないでください。
 
 **重複に注意**　Grok と Kimi では、同じアカウントを別のマスにも登録したか判定できません。Sakana でも、異なるキーが同じ契約に属するかは分かりません。別のマスに登録しても契約の上限は増えません。
 
@@ -266,7 +266,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 | 全 AI | 自動 ・ JSON ファイル | 別のツールがこの PC で更新するアカウント専用の残量ファイル。下に例があります。 |
 | Codex | 自動 ・ Codex の履歴 | このアカウント専用の Codex ホーム。中に `sessions` があるフォルダーを選びます。新しい記録に含まれる利用枠を読みます。 |
 | Claude Code | 自動 ・ Claude の履歴 | 別の Claude アプリの `plan-usage-history.json` がある専用フォルダー。直近 16 分以内の履歴にある 5 時間・7 日の枠が対象です。 |
-| Sakana | 自動 ・ 残量キー | そのアカウントの API キー。残量の照会だけに使います。キー自体には有料の処理を行う権限がある場合があります。 |
+| Sakana | 自動 ・ 残量キー | そのアカウントの API キー。自動では残量の照会だけに使います。キー自体には有料の処理を行う権限がある場合があります。 |
 
 **追加用 JSON の例**　通常の `feeds` フォルダーの外に、AI・アカウントごとに別の UTF-8 の `.json` ファイルを置きます（64 KiB 以内、最大 32 枠）。`provider` は列の AI 名に合わせます。例は架空の値です。`updatedAt` を実際に残量を確認した日時に置き換えてください。認証情報や会話本文は入れません。
 
@@ -303,7 +303,7 @@ Windows が起動時にスクリーンリーダーの使用を通知した場合
 ### メンバーと使う
 
 - **相手の利用状況を見たい人**　右上の「メンバーを招待」から「送信元の初回設定」を済ませます。相手の名前とメールアドレスを入れ、「招待メールを送る」で宛先を確認します。Gmail で届くリンクは 48 時間有効です。[初回設定・費用・停止の手順](MAIL-LINK.md)
-- **自分の利用状況を見せる人**　Windows 版 1.4.28（旧版は beta.12 以降）を起動し、メールのリンクから許諾画面を開きます。相手を確認し、AI・項目・期間を選びます。初めは残量のみ、7 日間です。「許諾して共有」を押すまで利用状況は送られません。暗号化と同期先は自動で設定され、共有フォルダーや鍵の受け渡しは不要です。
+- **自分の利用状況を見せる人**　Windows 版 1.4.29（旧版は beta.12 以降）を起動し、メールのリンクから許諾画面を開きます。相手を確認し、AI・項目・期間を選びます。初めは残量のみ、7 日間です。「許諾して共有」を押すまで利用状況は送られません。暗号化と同期先は自動で設定され、共有フォルダーや鍵の受け渡しは不要です。
 - **共有後**　ホームの表で、自分の下にメンバーが並びます。名前や数値を押すと内訳が開きます。矢印キーと Enter でも開けます。メール連携では会話名や指示文は共有されず、相手の作業をこの PC から操作することもできません。
 - **画面を人に見せるとき**　右上の「内容を隠す」で会話名・プロジェクト・メモやメンバー情報を隠し、比較表へのメンバーの読み込みを休止します。一部の操作も制限されます。自動共有は続きます。メール連携の停止は「メンバーを招待」→「共有の管理」から行います。
 
@@ -540,7 +540,15 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 **見られる項目**　ホームの「プラン枠」に、取得できた 5 時間・週間の残りとリセット予定が出ます。従量残高を取得できた場合は、本人の「AI をつなぐ」にだけ米ドルで表示します。従量残高を残りの割合に換算することはありません。Sakana Chat の利用制限は対象外です。
 
-**キーの用途と共有**　[Sakana Code 0.2.1 の公開ソース](https://docs.rs/sakanacode-core/0.2.1/src/sakanacode_core/providers.rs.html#269-287)と同じ方法で、残量キーを `GET https://api.sakana.ai/v1/usage` の照会にだけ使います。共同依頼（Fugu）のキーとは別に [Windows の DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=netframework-4.8.1) でユーザーごとに保護します。この設定で AI に依頼を送ったり契約を変更したりすることはありません。キー自体は[利用者の契約](https://console.sakana.ai/pricing)によって有料の処理にも使えるため、人に渡さないでください。メンバーには本人が Sakana の残量共有を許諾した場合だけ、対象のプラン枠を共有します。キーと従量残高は共有しません。
+**Sakana 01 で会話して自動集計する**
+
+1. 「活用レポート」で「見本」を外し、**今月** を選びます。「Sakana 01 で会話」から質問を入力し、「送信内容を確認」を押します。フォルダーの設定は不要です。
+2. 毎回、送信内容と利用条件を確認します。「はい」を押すと、その時点の 01 のキーを使い、この会話のやり取りと今回の質問を [Sakana AI の公式 API](https://console.sakana.ai/models) の Fugu に送ります。契約枠を消費します。契約モードと 5 時間・週間の両方の残量が 5% 以上と確認できるときに限ります。従量課金への切替や自動再送はしません。[利用料金と契約条件](https://console.sakana.ai/pricing)
+3. 回答が届いたら「戻る」でグラフを確認し、「PDF を保存」を押します。同じ会話の続きは最大 8 往復で 1 件です。「新しい会話」を選ぶか画面を開き直すと別の会話になります。動作確認分は合計に含めて内訳に明記します。対応する開発ツールの履歴なども含む Sakana の合計と、直接会話の内訳は足し合わせません。
+
+この PC の 01 で直接送った会話は、接続キーごとの識別子・会話 ID・最終応答日時・確認区分のみを Windows ユーザー単位で保護して記録します。本文は本アプリの履歴に保存しません。キーの変更後は以前のキーの記録を合算しません。自動共有の対象外です。[記録の削除方法](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)もご確認ください。残量 API は過去の会話を一覧で返さないため、他のアプリで行った会話すべてを復元することはできません。
+
+**キーの用途と共有**　[Sakana Code 0.2.1 の公開ソース](https://docs.rs/sakanacode-core/0.2.1/src/sakanacode_core/providers.rs.html#269-287)と同じ方法で、自動で行う通信は `GET https://api.sakana.ai/v1/usage` による残量照会です。共同依頼（Fugu）のキーとは別に [Windows の DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=netframework-4.8.1) でユーザーごとに保護します。連携だけで質問を送ったり契約を変更したりすることはありません。キー自体は[利用者の契約](https://console.sakana.ai/pricing)によって有料の処理にも使えるため、人に渡さないでください。メンバーには本人が Sakana の残量共有を許諾した場合だけ、対象のプラン枠を共有します。キーと従量残高は共有しません。
 
 **取得できないとき**　「AI をつなぐ」で接続状況を確認してください。キーを登録すると、別アカウントの値が混ざらないよう、API に接続できない間も Console の画面値には切り替わりません。キーの発行元と権限をご確認ください。照会上限に達したら、時間を置いて再確認してください。
 
@@ -582,7 +590,7 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 **活用レポートの会話数**　レポートを開くと自動で更新します。最後に更新した月に 1 会話を 1 件として数えます。メッセージや API 呼び出しの数とは異なります。
 
 - **Muse** は Windows 版に残るメイン会話の直近の履歴から、やり取りが確認できた場合に最大 1 件を集計します。別スレッドやアカウント全履歴は対象外です。
-- **Sakana** は通常の履歴に加え、最近の Codex・Claude Code 作業先、ドキュメント、デスクトップ、指定済みの作業先にある対応形式の Sakana Code の履歴を確認します。追加検出は本人入力を確認できた会話に限り、同じ ID は重複して数えません。Codex・Claude Code に記録された対応する Fugu や Sakana Namazu の会話も Sakana に分類します。API の残量情報だけで過去の会話数を復元することはできません。連携済みで対象月の会話が確認できないときは未確認と表示します。
+- **Sakana** は 01 の直接会話と通常の履歴に加え、最近の Codex・Claude Code 作業先、ドキュメント、デスクトップ、指定済みの作業先にある対応形式の Sakana Code の履歴を確認します。追加検出は本人入力を確認できた会話に限り、同じ ID は重複して数えません。Codex・Claude Code に記録された対応する Fugu や Sakana Namazu の会話も Sakana に分類します。API の残量情報だけで過去の会話数を復元することはできません。連携済みで対象月の会話が確認できないときは未確認と表示します。
 - **Kimi** は最終日時が欠けた場合、同じ会話のやり取りに残る日時を照合します。確認できない日時をファイルの更新日や現在時刻で補うことはありません。
 
 **Sakana Code の会話履歴**　[Sakana Code](https://github.com/SakanaAI/SakanaCode/blob/main/docs/USER_GUIDE_JA.md) のローカル履歴は `SAKANA_HOME`（標準 `%USERPROFILE%\.sakana`）の索引と関連するセッションファイルが対象です。履歴取得は合成データで検証し、実利用の履歴は未検証です。
@@ -662,11 +670,11 @@ Gmail の取り込みは各自の Windows 版 Codex・Gmail 連携を使う任�
 
 **アンインストール**　共有や組織連携を使った方は、アプリや各サービスで不要な共有と許可を取り消します。通知アイコンを右クリックして「終了」を選び、MSI 版は Windows の「設定」→「アプリ」から削除します。ZIP 版は展開先を削除します。レポートや設定は残ります。保存したいものを退避し、設定も不要であれば上記の Sessions フォルダーだけを確認して削除してください。元の AI 履歴や AI Usage Bar 本体のフォルダーは残してください。
 
-無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版の MSI と ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.28/AI-Usage-Bar-Sessions-1.4.28-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
+無料、MIT ライセンス。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) で配布します。Windows 版の MSI と ZIP に実行ファイル・連携用ファイル・導入ガイド・見本を収録しました。[開発用 ZIP](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.29/AI-Usage-Bar-Sessions-1.4.29-Source.zip) にビルド用ソース・テスト・依存 DLL を収録しました。元の AI Usage Bar 本体、個別の作業データや設定は含みません。配布者側の専用サーバーや有料 API は使いません。利用者が開始する AI への依頼には各社の利用枠や従量料金が適用されます。Windows、各 AI サービスや通信の料金は利用者の契約に従います。署名や有料サービスの追加購入はありません。
 
 同梱の Microsoft.Web.WebView2 1.0.4402.50 の DLL は Microsoft の [NuGet パッケージ](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) に含まれるもので、同梱の WebView2-LICENSE.txt と WebView2-NOTICE.txt が適用されます。WebView2 Runtime 本体は同梱しません。Sessions 本体の MIT ライセンスは従来どおりです。
 
-PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.4.28-Windows-x64.msi -Algorithm SHA256` の結果を配布ページと比較できます。ZIP 版は拡張子を `.zip` に置き換えます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.4.28/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
+PowerShell で `Get-FileHash .\AI-Usage-Bar-Sessions-1.4.29-Windows-x64.msi -Algorithm SHA256` の結果を配布ページと比較できます。ZIP 版は拡張子を `.zip` に置き換えます。ソースからのビルドは開発用 ZIP 内の `build.ps1` を実行します。Windows 標準の .NET Framework コンパイラを使用し、合成テストも実行します。Node.js がある場合は node tests/duet-card.test.cjs で Duet 欄の読み取りを、node tests/interface.test.cjs で画面の移動先を、node tests/receipt-sync.test.js と node relay/test.cjs で領収書・招待の動作をオフラインで検査できます。[GitHub の sessions フォルダー](https://github.com/generaft-ai/ai-usage-bar-support/tree/sessions-v1.4.29/sessions) にもソースとテストがあります。Git からビルドする場合は、照合した Windows 版 ZIP の直下にある DLL 3 個と runtimes フォルダーを、先に build.ps1 と同じ場所へコピーしてください。
 
 ## ご意見と不具合
 
