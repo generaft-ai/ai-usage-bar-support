@@ -195,12 +195,12 @@ try {
         'Welcome^Start^PushButton^184^234^96^24^3^^インストール^Cancel^',
         'Welcome^Cancel^PushButton^287^234^84^24^3^^キャンセル^Start^',
         'Maintenance^Name^Text^18^14^350^26^3^^{\Title}AI Usage Bar Sessions^^',
-        'Maintenance^Ask^Text^19^51^351^30^3^^このユーザーのアプリをアンインストールしますか？^^',
-        'Maintenance^Keep^Text^19^86^351^44^3^^先に通知領域からアプリを終了してください。保存した設定や利用データはこの PC に残ります。^^',
+        'Maintenance^Ask^Text^19^51^351^30^3^^すでに入っています。使うときは「キャンセル」を押し、スタートで「AI Usage Bar Sessions」を検索してください。^^',
+        'Maintenance^Keep^Text^19^86^351^44^3^^削除したいときだけ、先に通知領域からアプリを終了し、「アンインストール」を押します。保存した設定や利用データは残ります。^^',
         'Maintenance^Remove^PushButton^159^145^121^24^3^^アンインストール^Cancel^',
         'Maintenance^Cancel^PushButton^287^145^84^24^3^^キャンセル^Remove^',
         'Finished^Name^Text^18^14^350^26^3^^{\Title}処理が完了しました^^',
-        'Finished^Open^Text^19^51^351^79^3^^Windows のスタートで「AI Usage Bar Sessions」を検索して開いてください。スタートへの表示には少し時間がかかる場合があります。^^',
+        'Finished^Open^Text^19^51^351^79^3^^「閉じる」を押したら、キーボードの Windows キーを押し、「AI Usage Bar Sessions」と入力してアプリを開きます。初めは「見本を見る」をお試しください。^^',
         'Finished^Removed^Text^19^51^351^79^2^^アプリをアンインストールしました。保存した設定や利用データはこの PC に残ります。^^',
         'Finished^Done^PushButton^287^145^84^24^3^^閉じる^Done^'
     )

@@ -8,23 +8,25 @@ This repository provides support documents, Windows candidate releases, the stan
 
 旧版や未使用の方も、ひとことから送れます。回答は改善のため非公開で保存します。個人情報・秘密情報・生ログは送らないでください。[脆弱性は専用の非公開窓口へ](https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new)。
 
-## AI Usage Bar Sessions 1.4.23 正式版 ・ Windows x64
+## AI Usage Bar Sessions 1.4.24 正式版 ・ Windows x64
 
-**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.msi)** ・ [インストーラーと日本語ガイドのセット（ZIP）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Setup-Windows-x64.zip) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.23) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
+**[Windows 版を入手（MSI）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Windows-x64.msi)** ・ [インストーラーと日本語ガイドのセット（ZIP）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Setup-Windows-x64.zip) ・ [インストール不要の ZIP 版](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Windows-x64.zip) ・ [配布ページと SHA-256](https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.24) ・ [使用感を送る（実名・ログイン不要・任意）](https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform)
 
-**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [導入ガイド PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.23/AI-Usage-Bar-Sessions-1.4.23-Sample.pdf)
+**[お客様向けダウンロードページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/)** ・ [はじめての 5 手順（PDF）](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Setup-Guide.pdf) ・ [概要 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Start.pdf) ・ [架空データのレポート見本 PDF](https://github.com/generaft-ai/ai-usage-bar-support/releases/download/sessions-v1.4.24/AI-Usage-Bar-Sessions-1.4.24-Sample.pdf)
 
 **無料で始める**　Windows 10（1809 以降）/ 11、x64、.NET Framework 4.8 が必要です。
 
 1. **インストール**　Windows x64 版の MSI を開きます。現在の Windows ユーザーだけに入り、管理者権限は不要です。アプリと MSI は未署名です。社内ルールに従い、実行が制限された場合は管理者にご相談ください。
 2. **見本を試す**　スタートメニューの「AI Usage Bar Sessions」を開きます。初回に「見本を見る」を選ぶと、この PC の履歴を読み込まずに架空のデータで試せます。
-3. **自分の利用状況を見る**　画面共有を切って「この PC で始める」を押します。ホームの「活用レポート」で月を選びます。インストールしただけで担当コンサルタントにデータが送られることはありません。
+3. **はじめてガイドを開く**　画面共有を止めて「この PC で始める」を押すと、初回はガイドが開きます。招待が届いている場合は、先に共有相手と許可する内容を確認してください。インストールだけで担当者に記録は届きません。
+4. **使う AI を選ぶ**　「AI を選ぶ」を押します。残量の自動確認に対応する AI にチェックを入れ、下にスクロールして「保存して再確認」を押します。各社のログインや公式ツールが必要な場合があります。上の Copilot と Gemini は質問用です。
+5. **記録を見る**　「活用レポートを見る」で月を選びます。空なら「見本」にチェックを入れてみましょう。外せば自分の記録に戻ります。設定を後回しにしても構いません。「ホーム」→「はじめてガイド」でいつでも続けられます。
 
 **更新する方へ**　通知アイコンを右クリックして「終了」を選びます。× だけでは常駐を続けます。既存利用者の設定は引き継がれます。ZIP 版の更新は[手順](SESSIONS.md#初めての方へ)をご覧ください。
 
 **会社の利用状況を見る**　「AI をつなぐ」→「組織の使用量」で「見本」を試せます。社内で許可された担当者は「CSV で集計」も利用できます。
 
-**1.4.23 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
+**1.4.24 公開時点の管理者接続**　Google は外部公開の承認を受けていません。社内で許可された検証に限って使い、未確認の警告が出たら中止してください。Microsoft は提供元の組織ディレクトリがなく、アプリが未登録です。どちらも実際の組織での認証・取得・自動更新は未検証です。現在の状況はアプリの接続画面と[組織向けページ](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/organization/)をご覧ください。承認済みの[自社設定](SESSIONS.md#管理者接続の初期設定)も使えます。[対象と制約](SESSIONS.md#組織全体の使われ方を見る) ・ [プライバシーポリシー](https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/)
 
 「AI に頼む」「AI をつなぐ」から Microsoft 365 Copilot と Gemini の公式サイトで質問できます。送信はブラウザーでご自身が行います。許可されたキーがある場合は Gemini API への直接依頼にも対応し、別途料金がかかることがあります。
 
@@ -45,7 +47,7 @@ This repository provides support documents, Windows candidate releases, the stan
 - **仲間と使う**　「メンバーを招待」から Gmail で招待します。受け取る方が AI・共有内容・期間を選んで許諾します。共有フォルダーの指定は不要です。メール連携では会話の本文を共有しません。[設定・制限・停止方法](MAIL-LINK.md) ・ [ファイル共有の暗号化](SHARE-SECURITY.md)
 - **料金を見る**　「料金とプラン」で確認済みの支払いと予測を分けて表示します。[領収書の連携](RECEIPTS.md) ・ [参考資料](RESEARCH.md)
 
-ZIP 版はすべて展開して AIUsageBarSessions.exe を起動します。外部サービスへのログインや各社の公式ツールは別に開きます。[使い方とできること](SESSIONS.md)
+セットの ZIP は右クリックで「すべて展開」を選び、「01_はじめに.pdf」と同じ場所の .msi を開きます。インストール不要の ZIP 版はすべて展開して AIUsageBarSessions.exe を起動します。外部サービスへのログインや各社の公式ツールは別に開きます。[使い方とできること](SESSIONS.md)
 
 Free, unsigned Windows x64 release under the MIT license. Choose the per-user MSI or the portable ZIP. Open the guide to find a task and follow the steps within one window. External sign-in and provider tools may open separately. The separate Source ZIP includes source and tests. Feedback is optional and privately stored for improvement.
 

@@ -212,7 +212,8 @@ namespace UsageSessions
                 int x=i*269;
                 Box(g,x,0,262,76,i==0?PaintKit.Night:PaintKit.Pale,10);
                 T(g,names[i],Strong,i==0?Paper:Muted,x+15,6,232,25);
-                T(g,Number(numbers[i])+(numbers[i]<=0?"":i==1?"  種類":"  件"),Heading,i==0?Paper:Ink,x+15,30,232,38);
+                string value=numbers[i]<=0?"記録を確認できず":Number(numbers[i])+(i==1?"  種類":"  件");
+                T(g,value,Heading,i==0?Paper:Ink,x+15,30,232,38);
             }
             T(g,"6 か月の推移",Strong,Ink,4,88,170,30);
             T(g,"単位は件",Small,Muted,210,88,94,30,TextFormatFlags.Right);
@@ -231,7 +232,7 @@ namespace UsageSessions
             T(g,r.Team?"集計元":"更新日数",Small,Muted,708,88,88,30,TextFormatFlags.Right);
             if(r.Providers.Count==0){
                 T(g,"この月の記録を確認できませんでした。",Strong,Ink,346,176,450,26);
-                T(g,"月を変えるか「見本」で見え方を確かめましょう。",Small,Muted,346,204,450,29);
+                T(g,"上の「対象月」を変えるか、「見本」にチェックを入れてください。",Small,Muted,346,204,450,29);
             }
             int y=119,step=r.Providers.Count<=7?28:r.Providers.Count==8?25:22;
             foreach(var item in r.Providers){

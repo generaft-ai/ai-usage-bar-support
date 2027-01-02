@@ -82,12 +82,13 @@ namespace UsageSessions {
         open=B("",305,247,245,LaunchLesson,true);open.Font=Strong;open.Height=D(43);
         var assistant=B("わからない？  AI に頼む",561,247,251,LessonHelp);
         assistant.Height=D(43);((PaintedButton)assistant).Symbol="help";
-        L("やってみたら、ここを確認しよう",305,309,507,30,Strong).ForeColor=Teal;
+        L("記録がなくても「見本」で試せるよ →",305,309,296,30,Strong).ForeColor=Teal;
+        B("活用レポートを見る",612,303,200,()=>Launch("report"));
         check=L("",305,341,509,50,Font);
         complete=B("",305,403,245,Complete,true);
         later=B("あとでやる",561,403,119,()=>MoveTo((progress.Step+1)%lessons.Length));
         B("最初の手順へ",690,403,122,()=>MoveTo(0));
-        saveInfo=L("できたところは、このパソコンに覚えておきます。",305,449,510,34);
+        saveInfo=L("「できた！」は自分でつける印です。後から続きを開けます。",305,449,510,34);
     }
     void MoveTo(int step){
         progress.Step=step;
@@ -139,7 +140,8 @@ namespace UsageSessions {
         request.Clear();
         if(item.Action=="notice"){Example("夜は静かにして","quiet");return;}
         if(item.Action=="connect"){
-            ClearOffer("どの AI を使いたい？","上の「自動で調べる AI」で選んで「設定を見る」を押そう。Codex は自動で確認します。");
+            ClearOffer("どの AI を使いたい？","上の「自動で調べる AI」で選び「設定を見る」を押そう。リストにない AI は、下の「AI をつなぐ」で確認しよう。");
+            alternate.Text="AI をつなぐ";alternate.Tag="connect";
             provider.Focus();return;
         }
         Offer(item.Action,false);
