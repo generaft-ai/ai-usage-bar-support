@@ -82,13 +82,13 @@ namespace UsageSessions
             if(f is OrgSetup)return "管理者が許可したアプリを使ってください。";
             if(f is OrgLogin)return "会社で許可されたアカウントをご利用ください。";
             if(f is OrgMembers)return "メンバーの明細は保存や共有の対象外です。";
-            if(f is Connections)return "使いたい AI を選んで保存します。";
+            if(f is Connections)return "下にスクロールすると「保存して再確認」があります。";
             if(f is ProfilePage)return "ログイン先のアカウントを確認して、公式画面で許可してください。";
             if(f is PersonalEditor)return "01 は今の接続です。02 から 10 に自分の別の AI を追加できます。";
             if(f is QuotaReport)return "次に使えるようになる時刻も確認できます。";
             if(f is Editor)return "自動で見つからない AI も追加できます。";
             if(f is NoticePrefs)return "通知を受け取る時間と種類を選べます。";
-            if(f is GettingStarted)return "わからないときは「AI に頼む」を押してみよう。";
+            if(f is GettingStarted)return "「ホーム」で一覧に戻れます。ガイドは何度でも開けます。";
             if(f is Studio)return "確認するまで依頼は送られません。";
             return "前の画面に戻るには「戻る」を押します。";
         }

@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.23.0")]
-[assembly: AssemblyFileVersion("1.4.23.0")]
-[assembly: AssemblyInformationalVersion("1.4.23")]
+[assembly: AssemblyVersion("1.4.24.0")]
+[assembly: AssemblyFileVersion("1.4.24.0")]
+[assembly: AssemblyInformationalVersion("1.4.24")]
 namespace UsageSessions
 {
     internal static class Program
@@ -36,11 +36,14 @@ namespace UsageSessions
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 bool tray=args.Contains("--tray");
+                bool firstUse=Welcome.Required();
                 Func<Form> open=delegate{
                     InviteLink.Register();
-                    return new Window(ev,tray);
+                    var window=new Window(ev,tray);
+                    if(firstUse)window.Shown+=(s,e)=>window.BeginInvoke((Action)window.StartSetup);
+                    return window;
                 };
-                if(!Welcome.Required()){
+                if(!firstUse){
                     using(var window=open())Application.Run(window);
                 }else if(!tray){
                     using(var welcome=new Welcome())welcome.Run(open);
@@ -198,7 +201,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.23  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.24  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -327,6 +330,13 @@ namespace UsageSessions
                 if(e.KeyCode==Keys.Escape){if(query.Text!="")query.Clear();else Conceal();e.SuppressKeyPress=true;}
             };
             ready=true;LayoutUi();SyncTeam();
+        }
+
+        // A first launch via an invitation should go straight to its consent
+        // screen. Never cover an editor the user has already opened.
+        internal void StartSetup(){
+            if(quit || IsDisposed || !Visible || !Enabled || InPage || InviteLink.HasPending)return;
+            GoTo("guide");
         }
 
         void ExitFromTray(){

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Usage Bar Sessions 1.4.24 ｜ インストールガイド</title>
+<style>
+@page { size: A4 portrait; margin: 0 }
+* { box-sizing: border-box }
+:root { --ink:#1b2443; --body:#303e59; --sub:#4c5c78; --violet:#473dc7; --teal:#08695f; --line:#d9dfec }
+html { background:#eff2f8; color:var(--body); font:10.4pt/1.56 "Yu Gothic UI","Meiryo",sans-serif; line-break:strict }
+body,p,h1,h2,h3 { margin:0 }
+body { padding:7mm 0 }
+main { margin:auto; width:210mm; min-height:297mm; background:white; padding:11mm 14mm 10mm; box-shadow:0 1mm 6mm #1b24431a }
+header,.brand,.links,.step,footer { display:flex; align-items:center }
+header,footer { justify-content:space-between }
+.brand { gap:2.8mm; font:700 12pt "Segoe UI",sans-serif; letter-spacing:-.2pt; color:var(--ink) }
+.brand svg { width:8mm; height:8mm }
+.edition { color:var(--sub); font:600 9pt "Segoe UI",sans-serif; letter-spacing:.55pt }
+.hero { margin:5.6mm 0 4.6mm; padding-left:4.2mm; border-left:1.3mm solid var(--violet) }
+h1 { color:var(--ink); font-size:22pt; letter-spacing:-.4pt; line-height:1.32; margin-bottom:1.6mm; text-wrap:balance }
+.hero p { font-size:11pt }
+.example { display:flex; gap:7mm; align-items:center; justify-content:space-between; padding:2mm 0 4.5mm }
+.example strong { display:block; color:var(--violet); font-size:13pt; margin-bottom:.9mm }
+.example p { font-size:10pt }
+.chart { display:flex; align-items:stretch; min-width:66mm; justify-content:space-between; gap:1mm; padding:0; margin:0; list-style:none; flex-shrink:0 }
+.chart li { display:flex; flex:1; flex-direction:column; justify-content:end; text-align:center; font:9pt/1.45 "Yu Gothic UI","Meiryo",sans-serif; color:var(--sub) }
+.chart li::before { content:attr(data-value); font:600 10pt "Segoe UI",sans-serif }
+.chart li:last-child { color:var(--violet); font-weight:700 }
+.chart b { height:calc(var(--n)*.065mm); border-radius:1mm 1mm 0 0; margin:.6mm auto .4mm; width:65%; background:#aba9ea }
+.chart li:last-child b { background:var(--violet) }
+.start { border-radius:2.6mm; padding:3.3mm 4.5mm; background:#f1f3fa; border:1px solid #e3e7f2 }
+.conditions { font-size:9.3pt; color:var(--sub); margin-bottom:1.4mm }
+a { color:var(--violet); font-weight:700; text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px }
+.links { justify-content:space-between; gap:3mm; flex-wrap:wrap }
+.links a { font-size:10pt }
+#package { white-space:nowrap }
+.small { font-size:9.3pt; color:var(--sub); line-height:1.55 }
+.start .small { margin-top:1.4mm }
+.step { align-items:flex-start; padding:3.7mm 0; gap:4mm; break-inside:avoid }
+.step+.step { border-top:.25mm solid var(--line) }
+.step .num { flex:none; display:grid; place-items:center; width:9mm; height:9mm; border:.35mm solid #cccbff; border-radius:50%; font:700 11pt "Segoe UI",sans-serif; color:var(--violet); background:#f3f2ff }
+.step>div { flex:1; min-width:0 }
+h2 { line-height:1.35; font-size:13pt; font-weight:700; color:var(--ink); margin:.25mm 0 1.4mm }
+strong { color:var(--ink); font-weight:700 }
+.step p+p { margin-top:1.3mm }
+.step+.note { margin-top:1.3mm }
+.note { padding:3.7mm 4.5mm; border:.25mm solid #bcded8; border-radius:2.5mm; background:#eff9f6; break-inside:avoid }
+.note h2 { color:var(--teal); font-size:12pt; margin:0 0 1.2mm }
+.note p { font-size:10pt; line-height:1.56 }
+.note p+p { margin-top:1.5mm }
+.note strong { color:var(--teal) }
+.privacy { margin:4mm 0 3.5mm }
+.privacy h2 { font-size:11.8pt; margin:0 0 1.2mm }
+.privacy p { line-height:1.54; font-size:10pt }
+footer { border-top:.35mm solid var(--line); padding-top:2.8mm; gap:4mm; font-size:9.2pt; color:var(--sub); align-items:flex-start }
+footer .end { flex:none; color:var(--teal); font:700 9pt "Segoe UI",sans-serif; letter-spacing:.6pt; padding-top:.6mm }
+@media print {
+ html,body { background:white; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+ main { min-height:auto; margin:0; box-shadow:none }
+}
+@media screen and (max-width:800px) {
+ body { padding:0 }
+ main { width:auto; min-height:0; padding:6vw }
+ header { gap:2mm; flex-wrap:wrap }
+ .step { gap:2.5mm }
+ .example { display:block }
+ .chart { margin-top:4mm; min-width:auto }
+ h1 { font-size:19pt }
+ #package { white-space:normal; overflow-wrap:anywhere }
+}
+
+.hero{margin:5.5mm 0 4mm}
+.hero p{font-size:11.4pt}
+.start{padding:4mm 5mm;margin-bottom:2mm}
+.start h2{font-size:11.2pt;color:var(--violet);margin:0 0 1.5mm}
+.start p{font-size:10.2pt}
+.start .small{font-size:9.6pt}
+.step{padding:2.3mm 0}
+.step p{font-size:10.7pt}
+.step p.small{font-size:9.5pt}
+.step h2{margin-top:.6mm}
+.step+.note{margin-top:2.5mm}
+.note{padding:4mm 5mm}
+.links{justify-content:flex-start;gap:6mm}
+.privacy{margin:3.8mm 0 3mm}
+.privacy p{font-size:9.5pt;margin-top:1.6mm}
+.file{font:600 10pt "Consolas",monospace; color:var(--violet);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="8" fill="#493fcd"/>
+      <rect x="6" y="17" width="5" height="9" rx="1.4" fill="#fff"/>
+      <rect x="13.5" y="11" width="5" height="15" rx="1.4" fill="#fff"/>
+      <rect x="21" y="5" width="5" height="21" rx="1.4" fill="#78ebd0"/>
+    </svg>
+    AI Usage Bar Sessions
+  </div>
+  <div class="edition">WINDOWS &nbsp; / &nbsp; 1.4.24 &nbsp; &nbsp; SETUP GUIDE</div>
+</header>
+
+
+<section class="hero">
+ <h1>はじめての AI Usage Bar Sessions</h1>
+ <p>このパソコンで使った AI の記録を、月ごとに見られます。まずは見本を開いてみましょう。</p>
+</section>
+<section class="start">
+ <h2>始める前に</h2>
+ <p>Windows 10（1809 以降）または 11 の x64 版と .NET Framework 4.8 が必要です。<br>一部のログインには WebView2 を使います。会社のパソコンでは、社内のルールをご確認ください。</p>
+ <p class="small"><strong>アプリとインストーラーは未署名です。</strong>警告が出たら操作を止め、社内の IT 担当者にご相談ください。</p>
+</section>
+<section class="step">
+ <span class="num">1</span><div><h2>受け取った ZIP を開く</h2>
+ <p>ZIP を右クリックし、<strong>「すべて展開」→「展開」</strong>を押します。下のファイルを探してください。<br>名前の最後の「.msi」は見えなくても大丈夫です。</p>
+ <p class="file">AI-Usage-Bar-Sessions-1.4.24-Windows-x64.msi</p>
+ </div>
+</section>
+<section class="step">
+ <span class="num">2</span><div><h2>アプリを入れる</h2>
+ <p>手順 1 のファイルをダブルクリックし、<strong>「インストール」</strong>を押します。終わったら<strong>「閉じる」</strong>を押します。</p>
+ <p class="small">「アンインストール」と出たら、すでに入っています。「キャンセル」を押して手順 3 に進んでください。</p>
+ </div>
+</section>
+<section class="step">
+ <span class="num">3</span><div><h2>スタートから開いて、見本を試す</h2>
+ <p>キーボードの <strong>Windows キー</strong>を押し、<strong>AI Usage Bar Sessions</strong> と入力してアプリを開きます。<br>最初の画面で<strong>「見本を見る」</strong>を押します。ログインせずに練習用のグラフを見られます。</p>
+ <p class="small">次回からもスタートで開きます。すでにホームが出ている場合は「はじめてガイド」を押してください。</p>
+ </div>
+</section>
+<section class="step">
+ <span class="num">4</span><div><h2>使う AI を選ぶ</h2>
+ <p>画面共有を止めて<strong>「この PC で始める」</strong>を押すと、初回はガイドが開きます。<strong>「AI を選ぶ」</strong>で残量を自動確認したい AI にチェックを入れ、下にスクロールして<strong>「保存して再確認」</strong>を押します。</p>
+ <p class="small">上にある Copilot と Gemini のボタンは質問用です。設定を後にして、先に手順 5 を試すこともできます。</p>
+ </div>
+</section>
+<section class="step">
+ <span class="num">5</span><div><h2>使った記録を見る</h2>
+ <p>ガイドの<strong>「活用レポートを見る」</strong>を押し、「対象月」を選びます。記録がなければ<strong>「見本」</strong>にチェックを入れてみましょう。外すと自分の記録に戻ります。<strong>「ホーム」</strong>で AI の一覧に戻れます。</p>
+ </div>
+</section>
+<aside class="note">
+ <h2>「未取得」と出たときは？</h2>
+ <p>「未取得」は、残りがまだわからないという意味です。「AI をつなぐ」でログインの案内を確認してください。インストールだけで担当者に記録が届くことはありません。共有するときは相手と項目をご確認ください。<a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/privacy/">情報の取り扱い</a></p>
+</aside>
+<section class="privacy">
+ <div class="links">
+  <a href="https://generaft-ai.github.io/ai-usage-bar-support/sessions/customer/">配布ページと使い方</a>
+  <a href="https://github.com/generaft-ai/ai-usage-bar-support/releases/tag/sessions-v1.4.24">配布ファイルの照合</a>
+  <a href="https://docs.google.com/forms/d/e/1FAIpQLScucMa18bwOd0HByQKaym4i5IFk9-P_EEkQg2sbT11G-9GJpg/viewform">使用感を送る（実名・ログイン不要・任意）</a>
+ </div>
+ <p>短い感想や未使用の方のご意見も歓迎します。回答は改善のため非公開で保存します。個人情報や秘密は書かないでください。</p>
+</section>
+<footer>
+ <div>アプリは無料です（MIT ライセンス）。各 AI や API の利用には別途料金がかかる場合があります。<br><a href="https://github.com/generaft-ai/ai-usage-bar-support/security/advisories/new">脆弱性の非公開報告（GitHub ログインが必要）</a></div>
+ <span class="end">01 / 01</span>
+</footer>
+</main></body></html>

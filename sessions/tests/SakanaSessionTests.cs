@@ -55,6 +55,31 @@ namespace UsageSessions
                 return 1;
             }
         }
+        // New local history, independent of the user's profile and of the preview.
+        static void FirstReport(string root)
+        {
+            string home=Path.Combine(root,"first-use");
+            Directory.CreateDirectory(home);
+            string db=Path.Combine(home,"sessions.db");
+            var now=DateTime.UtcNow.AddMinutes(-2);
+            long ms=(long)(now-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalMilliseconds;
+            Func<UsageReport> load=()=>{
+                var snap=new Snapshot{Rows=SakanaSessions.ScanAt(home,now),Loaded=now.ToLocalTime()};
+                return UsageReport.Build(snap,now.ToLocalTime(),false,null,false);
+            };
+            Index(db,"CREATE TABLE sessions(id TEXT PRIMARY KEY,project TEXT,model TEXT,turns INTEGER,updated_at INTEGER,title TEXT);");
+            Check(load().Current.Count==0,"empty database starts at zero");
+            Check(UsageReport.Demo().Current.Count>0 && load().Current.Count==0,"sample stays separate");
+            var project=home.Replace("'","''");
+            Index(db,"INSERT INTO sessions VALUES('first','"+project+"','fugu',1,"+ms+",'PRIVATE_TITLE');");
+            var before=File.ReadAllBytes(db);
+            var first=load();
+            Check(!first.Sample && !first.Team && !first.Partial && first.Current.Count==1 &&
+                first.Providers.Single().Name=="Sakana","first record appears in personal report");
+            Check(load().Current.Count==1 && before.SequenceEqual(File.ReadAllBytes(db)),"repeat reads do not change or double count data");
+            Index(db,"UPDATE sessions SET turns=2; INSERT INTO sessions VALUES('second','"+project+"','fugu',1,"+ms+",'PRIVATE_TITLE');");
+            Check(load().Current.Count==2,"two conversations, not three turns");
+        }
         static void Test()
         {
             var now=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddMilliseconds(Time);
@@ -66,6 +91,7 @@ namespace UsageSessions
             string id="1800000000000-abcdef12";
             try
             {
+                FirstReport(root);
                 Check(SakanaSessions.ScanAt(home,now).Count==0 && !Directory.Exists(home),"no local data");
                 Check(SakanaSessions.ScanAt(@"\\server\not-a-drive",now).Count==0,"UNC rejected");
                 Directory.CreateDirectory(logs);

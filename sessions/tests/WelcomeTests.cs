@@ -24,6 +24,10 @@ namespace UsageSessions
                     f.Shown+=delegate{
                         var chart=f.Controls.OfType<DeskPanel>().Single(p=>p.AccessibleRole==AccessibleRole.Chart);
                         Check(!chart.Visible && f.AcceptButton==null,"do not start by default");
+                        var steps=String.Join(" ",f.Controls.OfType<DeskPanel>().Where(p=>p.Visible)
+                            .SelectMany(p=>p.Controls.OfType<DeskPanel>()).SelectMany(p=>p.Controls.OfType<Label>()).Select(l=>l.Text));
+                        foreach(var action in new[]{"見本を見る","この PC で始める","はじめてガイド","AI を選ぶ","活用レポートを見る","ホーム"})
+                            Check(steps.Contains(action),"missing start instruction: "+action);
                         Btn(f,"見本を見る").PerformClick();
                         Check(chart.Visible && chart.AccessibleDescription.Contains("248") &&
                             f.Controls.OfType<Label>().Any(l=>l.Text.Contains("架空")),"sample");
@@ -46,6 +50,24 @@ namespace UsageSessions
                     Check(!Directory.Exists(root) && Welcome.Required(),"preview changed profile");
                 }
             }
+            // Exercise the real settings form and store without polling a provider.
+            Check(AutoQuota.Options.FileName==Path.Combine(root,"connections.json"),"isolated settings");
+            var sources=new AutoQuota();
+            using(var form=new Connections(sources.All.Select(a=>a.Name).ToArray(),
+                new bool[5],Enumerable.Repeat("自動取得はオフです",5).ToArray(),null,false,null,false,f=>false)){
+                form.Opacity=0;form.StartPosition=FormStartPosition.Manual;
+                form.Location=new Point(-10000,-10000);form.ShowInTaskbar=false;
+                form.Shown+=delegate{
+                    var choice=form.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<CheckBox>()).Single(b=>b.Text=="Kimi");
+                    choice.Checked=true;
+                    Btn(form,"保存して再確認").PerformClick();
+                };
+                Check(form.ShowDialog()==DialogResult.OK,"explicit save");
+                sources.Set(form.Selected,form.CodexLive,form.MuseEnabled);
+            }
+            var saved=new AutoQuota();
+            Check(saved.All.Where(a=>a.Enabled).Select(a=>a.Name).SequenceEqual(new[]{"Kimi"}),"one saved choice");
+            File.Delete(AutoQuota.Options.FileName);
             new Prefs().Save();
             Check(!Welcome.Required(),"returning user");
             File.Delete(Prefs.PathName);Directory.Delete(root);

@@ -26,7 +26,7 @@ namespace UsageSessions {
             Check(GuideLesson.All.Length==10 && GuideLesson.All.Select(x=>x.Action).Distinct().Count()==10,"course");
             var muse=GuideChange.Create("link-muse",new AutoQuota(),null);
             Check(muse.Title.Contains("01") && muse.Effect.Contains("02〜10") && muse.NextStep.Contains("＋ ログイン"),"Muse single-row setting and multi-account path");
-            Check(GuideLesson.All.Single(x=>x.Action=="connect").Hint.Contains("10 アカウントまで"),"Muse account limit");
+            Check(GuideLesson.All.Single(x=>x.Action=="connect").Check.Contains("10 アカウントまで"),"Muse account limit");
             Check(GuideChange.Create("anything",null,null)==null,"no arbitrary operation");
             Check(GuideChange.Custom("夜9時から朝7時まで静かにして").After=="21 時 〜 7 時","night");
             Check(GuideChange.Custom("22時から8時まで通知を止めて").After=="22 時 〜 8 時","24 hour");
@@ -60,6 +60,7 @@ namespace UsageSessions {
             {
                 using(var g=new GettingStarted(window))g.CheckGuide();
                 window.CheckNestedPractice();
+                window.CheckGuideReport();
             }
             var progress=GuideProgress.Load();
             Check(progress.Step==1 && progress.Done[0] && !progress.Done[1],"resume lesson");
@@ -78,6 +79,23 @@ namespace UsageSessions {
     }
  }
  internal sealed partial class Window {
+    internal void CheckGuideReport(){
+        bool opened=false,returned=false;
+        using(var guide=new GettingStarted(this)){
+            BeginInvoke((Action)delegate{
+                try{
+                    BeginInvoke((Action)delegate{
+                        opened=InPage && pages.Peek().Editor is UsageReportForm && !pages.Peek().Editor.TopLevel;
+                        if(InPage && pages.Peek().Editor!=guide)ClosePage();
+                    });
+                    guide.ClickReport();
+                    returned=InPage && pages.Peek().Editor==guide;
+                }finally{guide.Close();}
+            });
+            Inside.Show(guide,this);
+        }
+        GuideTests.Check(opened && returned && !InPage,"report opens inside guide and returns");
+    }
     internal void CheckNestedPractice(){
         var hwnd=Handle;
         bool reached=false,returned=false,prepared=false;
@@ -107,10 +125,26 @@ namespace UsageSessions {
     }
  }
  internal sealed partial class GettingStarted {
+    internal void ClickReport(){
+        // The shell is deliberately invisible, so PerformClick() would be ignored.
+        var button=pages[0].Controls.OfType<Button>().Single(b=>b.Text=="活用レポートを見る");
+        typeof(Button).GetMethod("OnClick",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(button,new object[]{EventArgs.Empty});
+    }
     internal void CheckGuide(){
         Action<bool,string> checkTest=GuideTests.Check;
         checkTest(!Visible && !shell.Visible && choices.Count==20,"directory in hidden page");
         foreach(var item in GuideLesson.All)checkTest(item.Action=="practice" || choices.Any(x=>((string[])x.Tag)[0]==item.Action),"lesson "+item.Action);
+        foreach(var item in GuideLesson.All.Take(4)){
+            foreach(var pair in new[]{new{label=hint,text=item.Hint},new{label=check,text=item.Check}}){
+                var size=TextRenderer.MeasureText(pair.text,pair.label.Font,
+                    new System.Drawing.Size(pair.label.Width,int.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix);
+                checkTest(size.Height<=pair.label.Height,"instructions fit: "+item.Action+" / "+size.Height+" / "+pair.label.Height);
+            }
+        }
+        checkTest(open.Text=="AI を選ぶ" && hint.Text.Contains("保存して再確認"),"first step points to real controls");
+        LessonHelp();
+        checkTest((string)alternate.Tag=="connect" && alternate.Enabled,"access AI missing from assistant list");
+        ShowTab(0);
         Complete();
         checkTest(progress.Step==1 && progress.Done[0],"next");
         ShowTab(1);local.Checked=false;

@@ -47,7 +47,7 @@ namespace UsageSessions
             AutoScroll=true;
 
             LabelText(this,Text,heading,Ink,18,8,544,33);
-            LabelText(this,"会社の AI への依頼はこちら。管理者の自動連携は「組織の使用量」から。",small,Muted,18,39,544,25);
+            LabelText(this,"会社の AI に質問するときは下の名前を押します。会社の集計は「組織の使用量」へ。",small,Muted,18,39,544,25);
             var ms=ButtonFor(this,"Microsoft 365 Copilot",18,68,188,false);
             var gem=ButtonFor(this,"Gemini",214,68,130,false);
             var admin=ButtonFor(this,"組織の使用量",352,68,210,false);
@@ -55,7 +55,7 @@ namespace UsageSessions
             gem.Click+=delegate{WorkChat.ShowFor(this,false,"",refresh);};
             admin.Click+=delegate{WorkAdmin.ShowFor(this);};
             ms.Enabled=gem.Enabled=admin.Enabled=!masked;
-            LabelText(this,masked?"会社の AI を開くにはホームで「内容を隠す」を外してください。":"残量の自動確認は以下の AI を選んで「保存して再確認」を押します。",small,Muted,18,107,544,24);
+            LabelText(this,masked?"会社の AI を開くにはホームで「内容を隠す」を外してください。":"残りを調べたい AI にチェックを入れ、一番下の「保存して再確認」を押します。",small,Muted,18,107,544,24);
             for(int i=0;i<boxes.Length;i++)
                 boxes[i]=Section(i,names[i],enabled[i],statuses[i],132+80*i);
             var saved=AutoQuota.Options.Read();
