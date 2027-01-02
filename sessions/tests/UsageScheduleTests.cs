@@ -79,8 +79,9 @@ namespace UsageSessions
             string shelf=Path.Combine(root,"app"),peer=Path.Combine(root,"peer");
             Directory.CreateDirectory(shelf);Directory.CreateDirectory(peer);
             int collected=0,written=0,cleared=0;
+            Snapshot observed=null;
             var store=new AutoShare.Store(shelf,()=>now,(snap,grant)=>{
-                collected++;
+                collected++;observed=snap;
                 return new List<PromptItem>{new PromptItem{Provider="Codex",Kind="activity",Text="synthetic",Utc=now}};
             },(folder,id,invite,items,create)=>{
                 if(items.Count==0)cleared++;else written++;
@@ -93,9 +94,16 @@ namespace UsageSessions
             Check(collected==1 && written==1 && cleared==0,"maintenance bypasses normal folder publication");
             store.Tick(snapshot);
             Check(collected==2 && written==2,"requested refresh publishes authorized data");
+            var updated=new Snapshot{Loaded=now};
+            now=now.AddSeconds(10);
+            store.Tick(updated);
+            Check(written==2 && observed==snapshot,"continuous mode still throttles rapid sends");
+            store.Tick(updated,true);
+            Check(collected==3 && written==3 && observed==updated,"requested update sends the latest snapshot within five minutes");
             now=now.AddDays(1);
             store.Tick(null);
-            Check(cleared==1 && store.Active==0 && collected==2,"expiry clears shared data between slots");
+            store.Tick(updated,true);
+            Check(cleared==1 && store.Active==0 && collected==3,"expiry clears shared data and blocks forced publication");
         }
         public static void Main()
         {

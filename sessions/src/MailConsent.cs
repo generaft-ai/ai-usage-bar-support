@@ -141,6 +141,7 @@ namespace UsageSessions
             cancel.Enabled=false;
             EnableChoices(false);
             status.Text="選択した内容を暗号化して送信しています…";
+            bool needsRefresh;
             try
             {
                 var grant=pending;
@@ -150,7 +151,7 @@ namespace UsageSessions
                 int days=duration.SelectedIndex==0?7:30;
                 var snapshot=get();
                 if(snapshot==null)throw new InvalidOperationException();
-                await Task.Run(()=>MailRelay.Local.Accept(grant,fragment,days,snapshot));
+                needsRefresh=await Task.Run(()=>MailRelay.Local.Accept(grant,fragment,days,snapshot));
             }
             catch
             {
@@ -161,6 +162,8 @@ namespace UsageSessions
             finally{busy=false;}
             if(IsDisposed || Disposing)return;
             finished=true;
+            if(needsRefresh && !UsageSchedule.Continuous)
+                Inside.Say(this,"共有を開始しました。選んだ項目に未取得または前回の記録があります。\n今すぐ確認するには、ホームの「更新」か通知領域の「今すぐ更新」を押してください。確認できた項目を共有先にも送ります。","共有開始");
             DialogResult=DialogResult.OK;
             Close();
         }

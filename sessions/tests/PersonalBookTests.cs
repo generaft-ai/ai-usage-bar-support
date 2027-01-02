@@ -199,6 +199,44 @@ namespace UsageSessions
             var last=book.View(DateTime.UtcNow);
             Check(last.Count==8 && last.All(x=>x.Slot!=2) && last.Single(x=>x.Slot==10).Quotas[0].Remaining==20,"discard obsolete cached readings");
         }
+        static void WorkFileSharing(string folder){
+            var book=new PersonalBook(Path.Combine(folder,"work.bin"));
+            string path=Path.Combine(folder,"work-quota.json");
+            Action<int> write=n=>File.WriteAllText(path,"{\"provider\":\"Gemini\",\"updatedAt\":\""+
+                DateTime.UtcNow.AddMinutes(-1).ToString("o")+"\",\"quotas\":[{\"label\":\"週間\",\"remaining\":"+n+"}]}");
+            write(80);
+            book.Save(new PersonalEntry{Slot=1,Provider=WorkAi.Gemini,Kind="json",Path=path},false);
+            var elapsed=Stopwatch.StartNew();
+            Check(!book.WaitForWorkFiles(45) && elapsed.ElapsedMilliseconds<1500,"bounded wait for a missing work file read");
+            var scope=new AutoLink{Quotas=true,Providers=new[]{WorkAi.Gemini}};
+            Func<List<PromptItem>> refresh=()=>{
+                book.Poll(true,null,true);
+                Check(book.WaitForWorkFiles(2500),"file worker completes or returns failure");
+                var snap=new Snapshot{Loaded=DateTime.Now};
+                WorkMeters.Merge(snap,book,DateTime.UtcNow);
+                return AccountData.ForShare(snap,scope);
+            };
+            Check(refresh().Single().Text=="週間   残り 80%","first work file published");
+            write(13);
+            Check(refresh().Single().Text=="週間   残り 13%","next publication uses new file amount");
+            // Keep the first worker from committing its result until the
+            // second request is registered. No file changes or timing races.
+            int callbacks=0;
+            Action completed=()=>Interlocked.Increment(ref callbacks);
+            var gate=typeof(PersonalBook).GetField("gate",System.Reflection.BindingFlags.NonPublic|
+                System.Reflection.BindingFlags.Instance).GetValue(book);
+            lock(gate){
+                book.Poll(true,completed,true);
+                book.Poll(true,completed,true);
+            }
+            Until(()=>Interlocked.CompareExchange(ref callbacks,0,0)==2 && book.WaitForWorkFiles(0),
+                "a request during a pending work file read receives its own fresh read");
+            File.WriteAllText(path,"bad");
+            Check(refresh().Count==0,"failed work file never republishes cache");
+            book.Save(book.Get(1,WorkAi.Gemini),true);
+            book.Save(Json(folder,2,39),false);
+            Check(book.WaitForWorkFiles(0),"private slots do not delay publication");
+        }
         static void CodexDisplay(){
             var now=DateTime.UtcNow;
             var week=new Quota{Provider="Codex",Label="7日",Remaining=29,Utc=now,ResetUtc=now.AddDays(5),WeeklyOnly=true};
@@ -223,7 +261,7 @@ namespace UsageSessions
                 Directory.Exists(dir) || File.Exists(dir))throw new IOException("Unexpected fixture location");
             Directory.CreateDirectory(dir);
             try{
-                Matrix(dir);Validation(dir);Age();Polling(dir);CodexDisplay();
+                Matrix(dir);Validation(dir);Age();Polling(dir);WorkFileSharing(dir);CodexDisplay();
                 Console.WriteLine("Private account book: "+checks+" checks passed.");
             }finally{
                 foreach(string file in Directory.GetFiles(dir))File.Delete(file);
