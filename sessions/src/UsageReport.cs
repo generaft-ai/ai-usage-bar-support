@@ -58,6 +58,19 @@ namespace UsageSessions
         internal UsageMonth Current {get{return Trend.Last();}}
         internal List<UsageSlice> Providers {get{return Current.Slices;}}
         internal bool SakanaUnknown;
+        internal int SakanaApiCount,SakanaChecks;
+        internal string SakanaNote {get{
+            if(SakanaApiCount==0)return "";
+            return "Sakana 01 の API 会話 "+SakanaApiCount.ToString(Activity.Iso)+" 件"+
+                (SakanaChecks>0?"（うち動作確認 "+SakanaChecks.ToString(Activity.Iso)+" 件）":"")+"。";
+        }}
+        internal void DescribeApi(IEnumerable<Row> entries)
+        {
+            var rows=entries.Where(x=>x.Utc.Kind==DateTimeKind.Utc && x.Utc<=AsOf.ToUniversalTime().AddMinutes(2)
+                && Activity.Period(x.Utc.ToLocalTime())==Activity.Period(Month)).ToList();
+            SakanaApiCount=rows.Count;
+            SakanaChecks=rows.Count(x=>x.Id.StartsWith(SakanaApiLog.Check,StringComparison.Ordinal));
+        }
         internal const string MissingSakana="Sakana は残量連携のみでは会話数を確認できません。";
         internal void DescribeLocalSources(bool linked)
         {
@@ -99,10 +112,15 @@ namespace UsageSessions
             if(Feeds.Root==Feeds.UserRoot)foreach(var scan in new Func<List<Row>>[]{MuseActivity.Scan,SakanaActivity.Scan}){
                 try{extra.AddRange(scan());}catch(Exception){failures++;}
             }
-            var view=WithLocalHistory(data,extra);
+            var direct=new List<Row>();
+            if(Feeds.Root==Feeds.UserRoot){
+                try{direct=SakanaApiLog.Scan();}catch(Exception){failures++;}
+            }
+            var view=WithLocalHistory(data,extra.Concat(direct));
             view.Errors+=failures;
             var report=Build(view,selected,team,peers,problem,accounts);
             report.DescribeLocalSources(SakanaLink.Registered);
+            report.DescribeApi(direct);
             if(cache.Failed || (report.InProgress && cache.Updated!=DateTime.MinValue &&
                 cache.Updated<DateTime.UtcNow.AddHours(-48)))report.Partial=true;
             return report;
@@ -225,6 +243,8 @@ namespace UsageSessions
                 if(Partial)b.Append("一部集計不可・");
                 if(Team)b.Append("共有範囲は月ごとに異なります（Gmail は当月のみ）・");
                 if(SakanaUnknown && m==Current)b.Append(MissingSakana);
+                if(m==Current && x!=null && x.Name=="Sakana" && SakanaApiCount>0)
+                    b.Append(SakanaNote).Append("この PC からの直接送信分を内数として表示。");
                 b.Append("手入力を含む最終更新月別。送信回数や利用率は示しません,,,,\r\n");
             }
             foreach(var line in Lines){

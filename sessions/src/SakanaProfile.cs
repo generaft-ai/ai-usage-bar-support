@@ -193,7 +193,7 @@ namespace UsageSessions
             if(p.Login){
                 if(File.Exists(file))return none;
                 status="Sakana での許可を確認できませんでした";
-                key=Authorize(url=>p.Open("Sakana の公式画面でキー発行を許可してください。キーは残量照会だけに使い、この PC に暗号化して保存します。",url),
+                key=Authorize(url=>p.Open("Sakana の公式画面でキー発行を許可してください。この PC に暗号化して保存します。自動では残量照会のみ、01 で毎回許可した場合だけ会話に使用します。",url),
                     ()=>p.Cancelled,300000);
             }else key=Restore(file);
             if(p.Cancelled || !SakanaLink.Valid(key))return none;
