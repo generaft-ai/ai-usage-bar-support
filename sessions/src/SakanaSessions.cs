@@ -167,9 +167,10 @@ namespace UsageSessions
                     if (side.Exists && !Regular(side)) return;
                 }
                 if (sqlite3_open_v2(Encoding.UTF8.GetBytes(file.FullName+"\0"),out db,1,IntPtr.Zero)!=0) return;
-                const string query="SELECT id,substr(project,1,1024),substr(model,1,96),updated_at FROM sessions "+
-                    "WHERE turns>0 AND length(id) BETWEEN 1 AND 100 AND length(project)<=1024\0";
-                if (sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(query),-1,out st,IntPtr.Zero)!=0) return;
+                const string fields="SELECT id,substr(project,1,1024),substr(model,1,96),updated_at,";
+                const string tail=" FROM sessions WHERE turns>0 AND length(id) BETWEEN 1 AND 100 AND length(project)<=1024\0";
+                if (sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(fields+"substr(reasoning_effort,1,33)"+tail),-1,out st,IntPtr.Zero)!=0 &&
+                    sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(fields+"NULL"+tail),-1,out st,IntPtr.Zero)!=0)return;
                 while (sqlite3_step(st)==100)
                 {
                     string id=Text(st,0);
@@ -181,6 +182,8 @@ namespace UsageSessions
                     string model=Text(st,2);
                     if (Regex.IsMatch(model,@"\A(?:sakana[-/])?(?:fugu|namazu)(?:[-._a-z0-9]*)(?:\[1m\])?\z",RegexOptions.IgnoreCase))
                         row.Model=model;
+                    row.Effort=Text(st,4);
+                    row.ModelSource=row.EffortSource="Sakana Code の会話別設定";
                     row.Utc=time;
                     rows[id]=row;
                     projects[id]=Text(st,1);

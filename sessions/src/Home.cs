@@ -98,6 +98,8 @@ namespace UsageSessions {
         grid.Columns[3].HeaderText="作業内容";grid.Columns[4].HeaderText="くわしい状態";grid.Columns[5].HeaderText="更新";
         grid.Columns[7].HeaderText="確認ポイント";
         grid.Columns[3].DisplayIndex=1;grid.Columns[2].DisplayIndex=2;grid.Columns[1].DisplayIndex=3;
+        grid.Columns[8].DisplayIndex=4;
+        grid.Columns[1].ToolTipText=grid.Columns[8].ToolTipText="直近の記録を表示します。※ は保存された設定、— は記録なし。行の詳細で出所を確認できます。";
         grid.CellPainting+=PaintState;
         selectedCount.ForeColor=ink;note.ForeColor=muted;
         grid.RowTemplate.Height=D(40);
@@ -224,7 +226,8 @@ namespace UsageSessions {
         refine.BackColor=filters>0||filterShown?PaintKit.Soft:Color.White;
         refine.ForeColor=filters>0?teal:ink;
         string suffix=SelectedProvider==""?"":SelectedProvider+"  ・  ";
-        summary.Text=loading?"読み込み中…":suffix+view.Count.ToString("N0")+" 件を表示";
+        summary.Text=loading?"読み込み中…":suffix+view.Count.ToString("N0")+" 件を表示"+
+            (mask.Checked || view.Count==0?"":"    ※ 保存設定");
         summary.Font=small;summary.ForeColor=muted;summary.AutoEllipsis=true;
         bool sakana=!mask.Checked && SelectedProvider=="Sakana";
         summary.Visible=!sakana;
@@ -378,9 +381,9 @@ namespace UsageSessions {
         int space=Math.Max(70,bottom-y-(shortView?7:12));
         grid.ColumnHeadersHeight=D(shortView?29:34);
         grid.DefaultCellStyle.Font=narrow?small:Font;grid.ColumnHeadersDefaultCellStyle.Font=capFace;
-        int[] widths={narrow?91:115,narrow?113:139,87,160,145,narrow?98:119,112,126};
-        for(int i=0;i<8;i++){
-            var c=grid.Columns[i];bool show=i==4?width>=1310:i==6?width>=1090:i==7?width>=925:true;
+        int[] widths={narrow?102:115,width<765?165:width<860?198:216,87,160,145,narrow?98:119,112,126,narrow?88:99};
+        for(int i=0;i<widths.Length;i++){
+            var c=grid.Columns[i];bool show=i==4?width>=1390:i==6?width>=1140:i==7?width>=960:true;
             if(c.Visible!=show)c.Visible=show;
             if(i!=3 && c.Width!=D(widths[i]))c.Width=D(widths[i]);
         }

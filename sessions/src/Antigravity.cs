@@ -24,6 +24,10 @@ namespace UsageSessions
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern IntPtr sqlite3_column_text(IntPtr stmt,int col);
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_column_bytes(IntPtr stmt,int col);
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_column_int(IntPtr stmt,int col);
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_blob_open(IntPtr db,byte[] name,byte[] table,byte[] col,long rowid,int write,out IntPtr blob);
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_blob_read(IntPtr blob,[Out] byte[] bytes,int count,int offset);
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_blob_bytes(IntPtr blob);
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32),DllImport(Library,CallingConvention=Cdecl)] static extern int sqlite3_blob_close(IntPtr blob);
         static byte[] Utf8(string text) { return Encoding.UTF8.GetBytes(text+"\0"); }
         static string Column(IntPtr stmt,int col)
         {
@@ -63,8 +67,129 @@ namespace UsageSessions
             if(state=="RUNNING" || state=="STREAMING" || state=="WORKING") return "作業中";
             return state=="IDLE" && !active ? "待機" : "不明";
         }
-        // Use only the summary index. Never open raw conversations, messages or account files.
-        static void Load(string path,string label,Dictionary<string,Row> rows,DateTime now)
+        // The latest generation has an explicit model ID in gen_metadata.data
+        // (protobuf field 3, nested field 28). Read only wire headers and the
+        // model bytes. Never materialize a blob, step payload or message.
+        sealed class Header
+        {
+            readonly Func<int,int> read;
+            int pos,budget=512;
+            internal Header(Func<int,int> get){read=get;}
+            int Number(int end)
+            {
+                int n=0;
+                for(int shift=0;shift<=28 && pos<end && budget-- > 0;shift+=7)
+                {
+                    int b=read(pos++);
+                    if(b<0 || b>255 || (shift==28 && b>7))return -1;
+                    n|=(b&127)<<shift;
+                    if(b<128)return n;
+                }
+                return -1;
+            }
+            // Return end of the requested length-delimited field. Its value
+            // starts at pos. Unknown fields are skipped by width or length.
+            int Find(int field,int end)
+            {
+                while(pos<end && pos<131072)
+                {
+                    int tag=Number(end),n;
+                    if(tag<8)return -1;
+                    switch(tag&7)
+                    {
+                        case 0: if(Number(end)<0)return -1;continue;
+                        case 1: n=8;break;
+                        case 2: n=Number(end);break;
+                        case 5: n=4;break;
+                        default:return -1;
+                    }
+                    if(n<0 || n>end-pos)return -1;
+                    if(tag==(field<<3|2))return pos+n;
+                    pos+=n;
+                }
+                return -1;
+            }
+            internal string Model(int size)
+            {
+                int meta=Find(3,size);
+                if(meta<0 || meta-pos>1024*1024)return "";
+                int end=Find(28,meta);
+                if(end<=pos || end-pos>80)return "";
+                var text=new StringBuilder();
+                while(pos<end)
+                {
+                    int b=read(pos++);
+                    if(b<33 || b>126)return "";
+                    text.Append((char)b);
+                }
+                string id=text.ToString();
+                return Regex.IsMatch(id,@"\A(?:gemini-[0-9]|claude-|gpt-[0-9])[a-z0-9.-]+\z")?id:"";
+            }
+        }
+        internal static string ReadModel(int size,Func<int,int> read){return new Header(read).Model(size);}
+        internal static void SetModel(Row row,string id)
+        {
+            if(String.IsNullOrEmpty(id))return;
+            row.Model=id;
+            row.ModelSource="直近の生成記録";
+            var level=Regex.Match(id,@"\Agemini-.*-(minimal|low|medium|high)\z");
+            if(level.Success){row.Effort=level.Groups[1].Value;row.EffortSource="モデル名の末尾";}
+        }
+        static string Generation(string path,Guid id)
+        {
+            IntPtr db=IntPtr.Zero,stmt=IntPtr.Zero,blob=IntPtr.Zero;
+            try
+            {
+                if(sqlite3_open_v2(Utf8(path),out db,1|0x40000,IntPtr.Zero)!=0)return "";
+                string sql="SELECT rowid FROM gen_metadata WHERE (SELECT cascade_id FROM trajectory_meta LIMIT 1)='"+
+                    id.ToString("D")+"' ORDER BY idx DESC LIMIT 1";
+                if(sqlite3_prepare_v2(db,Utf8(sql),-1,out stmt,IntPtr.Zero)!=0 || sqlite3_step(stmt)!=100)return "";
+                int index=sqlite3_column_int(stmt,0);
+                if(index<0 || sqlite3_blob_open(db,Utf8("main"),Utf8("gen_metadata"),Utf8("data"),index,0,out blob)!=0)return "";
+                var one=new byte[1];
+                return ReadModel(sqlite3_blob_bytes(blob),offset=>sqlite3_blob_read(blob,one,1,offset)==0?(int)one[0]:-1);
+            }
+            finally
+            {
+                if(blob!=IntPtr.Zero)sqlite3_blob_close(blob);
+                if(stmt!=IntPtr.Zero)sqlite3_finalize(stmt);
+                if(db!=IntPtr.Zero)sqlite3_close(db);
+            }
+        }
+        sealed class Record
+        {
+            internal DateTime Stamp,FileTime,WalTime;
+            internal string Id;
+        }
+        static volatile Dictionary<string,Record> models=new Dictionary<string,Record>();
+        static void AddModels(Dictionary<string,Row> rows,Dictionary<string,string> paths)
+        {
+            var previous=models;
+            var next=new Dictionary<string,Record>();
+            foreach(var row in rows.Values)
+            {
+                try
+                {
+                    string path=paths[row.Id];
+                    if(!LocalFile(path))continue;
+                    var write=File.GetLastWriteTimeUtc(path);
+                    var wal=File.GetLastWriteTimeUtc(path+"-wal");
+                    Record record;
+                    if(!previous.TryGetValue(path,out record) || record.Stamp!=row.Utc || record.FileTime!=write || record.WalTime!=wal)
+                    {
+                        var id=Generation(path,new Guid(row.Id));
+                        if(id=="")continue;
+                        record=new Record{Stamp=row.Utc,FileTime=write,WalTime=wal,Id=id};
+                    }
+                    next[path]=record;
+                    SetModel(row,record.Id);
+                }
+                catch(IOException){}catch(UnauthorizedAccessException){}
+                catch(EntryPointNotFoundException){break;}catch(DllNotFoundException){break;}
+            }
+            models=next;
+        }
+        static void Load(string path,string label,Dictionary<string,Row> rows,Dictionary<string,string> paths,DateTime now)
         {
             if(!LocalFile(path)) return;
             const string sql="SELECT conversation_id,substr(title,1,160),last_modified_time,status,killed,not_fully_idle "+
@@ -87,6 +212,7 @@ namespace UsageSessions
                     rows[key]=new Row{Provider=Name,Id=key,Title=title.Length>0?title:"会話 "+key.Substring(0,8),
                         State=state,Model="",Utc=stamp,Detail=label+" の会話一覧に記録された状態"+
                             (state=="要確認" && Column(stmt,3).Contains("WAITING_FOR_")?" ・ 入力待ち":"")};
+                    paths[key]=Path.Combine(Path.GetDirectoryName(path),"conversations",key+".db");
                 }
             }
             finally
@@ -98,6 +224,7 @@ namespace UsageSessions
         internal static List<Row> Scan()
         {
             var rows=new Dictionary<string,Row>();
+            var paths=new Dictionary<string,string>();
             string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini");
             DateTime now=DateTime.UtcNow;
             foreach(string folder in new[]{"antigravity-cli","antigravity","antigravity-ide"})
@@ -105,11 +232,12 @@ namespace UsageSessions
                 try
                 {
                     Load(Path.Combine(root,folder,"conversation_summaries.db"),
-                        folder=="antigravity-cli"?"CLI":folder=="antigravity-ide"?"IDE":"アプリ",rows,now);
+                        folder=="antigravity-cli"?"CLI":folder=="antigravity-ide"?"IDE":"アプリ",rows,paths,now);
                 }
                 catch(IOException) {} catch(UnauthorizedAccessException) {}
                 catch(DllNotFoundException) { break; } catch(EntryPointNotFoundException) { break; }
             }
+            AddModels(rows,paths);
             return new List<Row>(rows.Values);
         }
         internal static string Executable()

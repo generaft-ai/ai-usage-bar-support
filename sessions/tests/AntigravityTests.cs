@@ -5,10 +5,43 @@ namespace UsageSessions
     internal static class AntigravityTests
     {
         static void Check(bool yes,string label){ if(!yes) throw new Exception(label); Console.WriteLine("PASS "+label); }
+        static void GenerationChecks()
+        {
+            string model="gemini-4-carbon-medium";
+            var value=System.Text.Encoding.ASCII.GetBytes(model);
+            // gen_metadata field 3 contains an unrelated field 13, then
+            // model field 28. A separate field 1 must never be read.
+            var header=new byte[]{18,1,0,26,(byte)(value.Length+9),8,1,106,2,65,66,226,1,(byte)value.Length};
+            var bytes=header.Concat(value).Concat(new byte[]{10,4,1,2,3,4}).ToArray();
+            string id=Antigravity.ReadModel(bytes.Length,i=>{
+                if(i==2 || i==9 || i==10 || i>=bytes.Length-6)throw new Exception("unrelated payload read");
+                return bytes[i];
+            });
+            var r=new Row();
+            Antigravity.SetModel(r,id);
+            Check(r.Model==model && r.Effort=="medium" && r.EffortSource=="モデル名の末尾" && r.ModelSource!="","latest generation ID and explicit effort");
+            r=new Row();
+            Antigravity.SetModel(r,"gemini-4-hydrogen-tiered-high");
+            Check(r.Effort=="high","tiered variant");
+            r=new Row();
+            Antigravity.SetModel(r,"gemini-3.8-flash");
+            Check(r.Effort=="" && r.Model!="","no effort from a family name");
+            for(int size=0;size<bytes.Length-6;size++){
+                var truncated=bytes.Take(size).ToArray();
+                if(Antigravity.ReadModel(size,i=>truncated[i])!="")throw new Exception("truncated model accepted");
+            }
+            bytes[3]=10;
+            Check(Antigravity.ReadModel(bytes.Length,i=>bytes[i])=="","model in unrelated payload ignored");
+            bytes[3]=26;
+            bytes[header.Length+4]=32;
+            Check(Antigravity.ReadModel(bytes.Length,i=>bytes[i])=="" && Antigravity.ReadModel(1000,i=>-1)=="" &&
+                Antigravity.ReadModel(1000,i=>255)=="","invalid ID, unavailable bytes and malformed length");
+        }
         static int Main(string[] args)
         {
             try
             {
+                GenerationChecks();
                 DateTime now=new DateTime(2026,1,1,12,0,0,DateTimeKind.Utc);
                 string sample=@"{'status':'success','num_turns':0,'command':{'name':'usage','data':{'groups':[
                     {'name':'Gemini models','buckets':[

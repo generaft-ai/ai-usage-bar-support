@@ -51,6 +51,13 @@ namespace UsageSessions
             if (Regex.IsMatch(s,@"(?i)(?:sk-[\w-]{10,}|github_pat_|bearer |password\s*[:=]|[a-z0-9_-]{42,})")) return "";
             return s;
         }
+        static string ModelName(Map item,string key)
+        {
+            var s=Text(item,key);
+            // "agent" is a mode in conversation-models.json, not a model ID.
+            return Regex.IsMatch(s,@"\A[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,79}\z") &&
+                !String.Equals(s,"agent",StringComparison.OrdinalIgnoreCase)?s:"";
+        }
         static DateTime Stamp(Map d,string key)
         {
             var v=Feeds.Get(d,key);
@@ -104,11 +111,27 @@ namespace UsageSessions
                 var info=Feeds.Get(contexts,key) as Map;
                 DateTime when=Stamp(info,"updatedAt");
                 string title=Text(titles,key);
-                string model=Text(info,"model");
-                if (model=="") model=Text(models,key);
-                if (model=="") model=Text(Feeds.Get(work,key) as Map,"modelKey");
+                string model=ModelName(info,"model");
+                string effort=Row.NormalizeEffort(Text(info,"thinkingLevel"));
+                string modelSource=model==""?"":"Kimi Desktop の会話記録";
+                string effortSource=effort==""?"":"Kimi Desktop の会話記録";
+                var choice=Feeds.Get(work,key) as Map;
+                if(!Object.Equals(Feeds.Get(choice,"pendingRuntime"),true)){
+                    string selected=ModelName(choice,"modelKey");
+                    if(model==""){
+                        model=selected!=""?selected:ModelName(models,key);
+                        if(model!="")modelSource="会話の選択";
+                    }
+                    // A later change of model or a pending selection cannot
+                    // describe the thinking setting used for this response.
+                    if(effort=="" && selected!="" && selected==model){
+                        effort=Row.NormalizeEffort(Text(choice,"thinkingLevel"));
+                        if(effort!="")effortSource="会話の選択";
+                    }
+                }
                 string state=State(Text(statuses,key),when);
                 yield return new Row { Provider="Kimi",Id="desktop:"+id,Title=title!=""?title:"Kimi · "+id.Substring(0,8),
+                    ModelSource=modelSource,Effort=effort,EffortSource=effortSource,
                     Model=model,State=state,Utc=when,Detail="Kimi Desktop の最終記録"+Context(info)+(Text(statuses,key).ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
             }
         }
@@ -118,67 +141,119 @@ namespace UsageSessions
             catch (Exception) { }
             return new string[0];
         }
-        // Kimi Code may retain the preceding turn's lastTurnReason while the
-        // next prompt is running. Inspect only recent main-agent event tails.
-        // Prompt text, model replies and tool parameters never enter the row.
+        // Only retain the main agent's bounded status and model metadata.
+        // Nothing from prompts, replies or tools is stored in the cache.
+        sealed class Turn
+        {
+            internal long Size;
+            internal DateTime Written,Activity;
+            internal string State="",Model="",Effort="",Source="";
+        }
+        static readonly Dictionary<string,Turn> turns=new Dictionary<string,Turn>(StringComparer.OrdinalIgnoreCase);
+        static Turn ReadTurn(FileInfo f,DateTime now)
+        {
+            const int Max=65536;
+            byte[] b;
+            int start=0,used=0;
+            using(var fs=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                long size=fs.Length;
+                if(size!=f.Length)return null;
+                b=new byte[(int)Math.Min(size,Max)];
+                fs.Position=size-b.Length;
+                while(used<b.Length){
+                    int n=fs.Read(b,used,b.Length-used);
+                    if(n==0)return null;
+                    used+=n;
+                }
+                if(size>Max){
+                    start=Array.IndexOf(b,(byte)10)+1;
+                    if(start==0)return null;
+                }
+            }
+            var result=new Turn{Written=f.LastWriteTimeUtc,Size=f.Length};
+            var lines=new UTF8Encoding(false,true).GetString(b,start,used-start).Split('\n');
+            bool ended=false,completed=false;
+            string request=null;
+            for(int i=lines.Length-1;i>=0 && i>=lines.Length-80;i--){
+                if(lines[i].Length<2)continue;
+                Map e;
+                try{e=Feeds.Parse(lines[i].TrimStart('\uFEFF'));}catch(Exception){continue;}
+                if(Feeds.Get(e,"agentId") as string!="main")continue;
+                var time=Stamp(e,"time");
+                if(time==DateTime.MinValue || time>now.AddMinutes(2))continue;
+                string kind=Feeds.Get(e,"type") as string;
+                var part=kind=="context.append_loop_event"?Feeds.Get(e,"event") as Map:null;
+                string action=Feeds.Get(part,"type") as string;
+                if(result.Activity==DateTime.MinValue){
+                    if(kind=="prompt.completed" || kind=="turn.ended")
+                        result.State=State(Text(e,"reason"),time);
+                    else if(kind=="turn.prompt" || action=="step.begin" || action=="step.end" || action=="tool.call" ||
+                            action=="tool.result" || action=="content.part")result.State="作業中";
+                    if(result.State!="")result.Activity=time;
+                }
+                if(kind=="turn.prompt")break;
+                if(kind=="prompt.completed"){
+                    if(completed || ended)break;
+                    completed=true;
+                }else if(kind=="turn.ended"){
+                    if(ended)break;
+                    ended=true;
+                    request=Feeds.Get(e,"requestId") as string;
+                    result.Model=ModelName(Feeds.Get(e,"replyModel") as Map,"model");
+                    result.Source="Kimi Code の応答";
+                    if(String.IsNullOrEmpty(request))break;
+                }else if(action=="step.end"){
+                    // A single turn can use several models. Join the final
+                    // reply to its exact request, never an earlier tool step.
+                    if(ended && request!=Feeds.Get(part,"requestId") as string)continue;
+                    string model=ModelName(part,"model");
+                    if(result.Model!="" && model!="" && result.Model!=model)break;
+                    if(result.Model=="")result.Model=model;
+                    result.Effort=Row.NormalizeEffort(Text(part,"thinkingEffort"));
+                    result.Source=ended?"Kimi Code の応答":"Kimi Code の直近ステップ";
+                    break;
+                }
+            }
+            return result;
+        }
         static void RecentTurn(string dir,Row row,DateTime now,ref int budget)
         {
-            if(budget<=0)return;
             try{
                 string main=Path.Combine(dir,"agents","main");
                 if(!KimiProfile.SafeFolder(main))return;
                 var f=new FileInfo(Path.Combine(main,"wire.jsonl"));
-                if(!Regular(f) || (f.Attributes&FileAttributes.Offline)!=0 || f.LastWriteTimeUtc<now.AddMinutes(-5))return;
-                budget--;
-                const int Max=65536;
-                byte[] b;
-                int start=0,used=0;
-                using(var fs=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
-                    long size=fs.Length;
-                    b=new byte[(int)Math.Min(size,Max)];
-                    fs.Position=size-b.Length;
-                    while(used<b.Length){
-                        int n=fs.Read(b,used,b.Length-used);
-                        if(n==0)return;
-                        used+=n;
-                    }
-                    if(size>Max){
-                        start=Array.IndexOf(b,(byte)10)+1;
-                        if(start==0)return;
+                if(!Regular(f) || (f.Attributes&FileAttributes.Offline)!=0)return;
+                Turn turn;
+                lock(turns)turns.TryGetValue(f.FullName,out turn);
+                if(turn==null || turn.Size!=f.Length || turn.Written!=f.LastWriteTimeUtc){
+                    if(budget<=0)return;
+                    budget--;
+                    turn=ReadTurn(f,now);
+                    if(turn==null)return;
+                    lock(turns){
+                        if(turns.Count>=4096)turns.Clear();
+                        turns[f.FullName]=turn;
                     }
                 }
-                var lines=new UTF8Encoding(false,true).GetString(b,start,used-start).Split('\n');
-                for(int i=lines.Length-1;i>=0 && i>=lines.Length-80;i--){
-                    if(lines[i].Length<2)continue;
-                    Map e;
-                    try{e=Feeds.Parse(lines[i].TrimStart('\uFEFF'));}catch(Exception){continue;}
-                    if(Feeds.Get(e,"agentId") as string!="main")continue;
-                    var time=Stamp(e,"time");
-                    if(time>now.AddMinutes(2) || time<now.AddMinutes(-5))continue;
-                    string kind=Feeds.Get(e,"type") as string;
-                    string state;
-                    if(kind=="prompt.completed" || kind=="turn.ended"){
-                        state=State(Text(e,"reason"),time);
-                        if(state=="不明")return;
-                    }else if(kind=="turn.prompt")state="作業中";
-                    else if(kind=="context.append_loop_event"){
-                        switch(Feeds.Get(Feeds.Get(e,"event") as Map,"type") as string){
-                            case "step.begin": case "tool.call": case "tool.result": case "content.part": state="作業中";break;
-                            default:continue;
-                        }
-                    }else continue;
-                    if(time<row.Utc || time==row.Utc && row.State!="不明")return;
-                    row.State=state;
-                    row.Utc=time;
-                    row.Detail=state=="作業中"?"履歴の直近の活動から推定":"Kimi Code の最終ターン";
-                    return;
+                if(turn.Model!=""){
+                    row.Model=turn.Model;
+                    row.ModelSource=turn.Source;
+                    row.Effort=turn.Effort;
+                    row.EffortSource=turn.Effort==""?"":turn.Source;
                 }
+                // A historical response remains useful, but must not change
+                // today's status. Age is checked even on a cache hit.
+                if(turn.Activity<now.AddMinutes(-5) || turn.Activity<row.Utc ||
+                   turn.Activity==row.Utc && row.State!="不明" || turn.State=="不明")return;
+                row.State=turn.State;
+                row.Utc=turn.Activity;
+                row.Detail=turn.State=="作業中"?"履歴の直近の活動から推定":"Kimi Code の最終ターン";
             }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
         }
         static IEnumerable<Row> Cli(string root)
         {
             if (!Local(root) || !Regular(new DirectoryInfo(root))) yield break;
-            int budget=64;
+            int budget=128;
             DateTime now=DateTime.UtcNow;
             foreach (var workspace in Subfolders(Path.Combine(root,"sessions")))
             foreach (var dir in Subfolders(workspace))
@@ -199,8 +274,10 @@ namespace UsageSessions
                 DateTime when=Stamp(meta,"updatedAt");
                 string status=Text(meta,"status");
                 if(status=="")status=Text(meta,"lastTurnReason");
+                string model=ModelName(meta,"model"),effort=Row.NormalizeEffort(Text(meta,"thinkingEffort"));
                 var row=new Row { Provider="Kimi",Id="cli:"+id,Title=title!=""?title:"Kimi Code · "+id.Substring(0,8),
-                    Model=Text(meta,"model"),State=State(status,when),Utc=when,Detail="Kimi Code のセッション情報"+(status.ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
+                    Model=model,ModelSource=model==""?"":"会話の設定",Effort=effort,EffortSource=effort==""?"":"会話の設定",
+                    State=State(status,when),Utc=when,Detail="Kimi Code のセッション情報"+(status.ToLowerInvariant()=="waiting_for_input"?" ・ 入力待ち":"") };
                 RecentTurn(dir,row,now,ref budget);
                 yield return row;
             }

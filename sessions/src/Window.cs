@@ -14,9 +14,9 @@ using System.Reflection;
 [assembly: AssemblyTitle("AI Usage Bar Sessions")]
 [assembly: AssemblyProduct("AI Usage Bar Sessions")]
 [assembly: AssemblyCompany("Generaft")]
-[assembly: AssemblyVersion("1.4.17.0")]
-[assembly: AssemblyFileVersion("1.4.17.0")]
-[assembly: AssemblyInformationalVersion("1.4.17")]
+[assembly: AssemblyVersion("1.4.18.0")]
+[assembly: AssemblyFileVersion("1.4.18.0")]
+[assembly: AssemblyInformationalVersion("1.4.18")]
 namespace UsageSessions
 {
     internal static class Program
@@ -197,7 +197,7 @@ namespace UsageSessions
             DoubleBuffered=true; BackColor=pale; ForeColor=ink;
             Font=new Font("Yu Gothic UI",10);
             bold=new Font(Font,FontStyle.Bold); small=new Font(Font.FontFamily,9); big=new Font(Font.FontFamily,15,FontStyle.Bold);
-            Text="AI Usage Bar Sessions  1.4.17  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="AI Usage Bar Sessions  1.4.18  ·  チームの利用状況とセッション一覧"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var wa=Screen.FromPoint(Cursor.Position).WorkingArea;
             MinimumSize=new Size(Math.Min(wa.Width,D(930)),Math.Min(wa.Height,D(620)));
@@ -230,7 +230,7 @@ namespace UsageSessions
             tips.SetToolTip(scope,"「起動中のみ」はプロセスを確認できた Claude Code と Grok のみ。");
             state.SelectedIndex=Math.Max(0,Math.Min(state.Items.Count-1,prefs.State));
             scope.SelectedIndex=Math.Max(0,Math.Min(scope.Items.Count-1,prefs.Scope));
-            query.AccessibleName="作業名・モデル・プロジェクト・確認事項・ID を検索";
+            query.AccessibleName="作業名・モデル・思考力・プロジェクト・確認事項・ID を検索";
             query.MaxLength=120;
             query.TextChanged+=delegate{
                 if(updating)return;
@@ -426,8 +426,8 @@ namespace UsageSessions
             grid.DefaultCellStyle=new DataGridViewCellStyle{BackColor=Color.White,ForeColor=ink,SelectionBackColor=Color.FromArgb(235,235,255),SelectionForeColor=ink,Font=Font,Padding=new Padding(D(6),0,D(4),0)};
             grid.AlternatingRowsDefaultCellStyle.BackColor=Color.White;
             grid.RowTemplate.Height=D(33);grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
-            int i=0;int[] sizes={127,146,84,200,176,127,132,143};
-            foreach(string name in new[]{"AI","担当 / モデル","稼働","作業内容・会話名","観測内容","最終記録","プロジェクト","確認事項"})
+            int i=0;int[] sizes={127,185,84,200,176,127,132,143,99};
+            foreach(string name in new[]{"AI","担当 / モデル","稼働","作業内容・会話名","観測内容","最終記録","プロジェクト","確認事項","思考力"})
             {
                 var col=new DataGridViewTextBoxColumn {HeaderText=name,Width=D(sizes[i]),MinimumWidth=D(70),SortMode=DataGridViewColumnSortMode.Programmatic};
                 if(i==3){col.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;col.MinimumWidth=D(175);}
@@ -445,7 +445,12 @@ namespace UsageSessions
                     e.CellStyle.Font=bold;e.CellStyle.ForeColor=e.CellStyle.SelectionForeColor=v=="作業中"?teal:
                         v=="要確認" || v=="中断"?Color.FromArgb(174,81,12):v=="完了"?Color.FromArgb(37,87,156):muted;
                 }
-                if(e.ColumnIndex>=4)e.CellStyle.ForeColor=muted;
+                if(e.ColumnIndex==1 || e.ColumnIndex==8){
+                    var r=view[e.RowIndex];
+                    e.CellStyle.Font=small;
+                    if(!mask.Checked && e.ColumnIndex==8 && r.Effort!="")
+                        e.CellStyle.ForeColor=e.CellStyle.SelectionForeColor=ink;
+                }else if(e.ColumnIndex>=4)e.CellStyle.ForeColor=muted;
             };
             grid.CellToolTipTextNeeded+=(s,e)=>{if(e.RowIndex>=0 && e.RowIndex<view.Count)e.ToolTipText=Details(view[e.RowIndex]);};
             grid.CellDoubleClick+=(s,e)=>{if(e.RowIndex>=0 && e.RowIndex<view.Count && !mask.Checked)Inside.Say(this,Details(view[e.RowIndex]),"作業の詳細");};
@@ -463,7 +468,8 @@ namespace UsageSessions
             switch(i)
             {
                 case 0:return r.WorkProvider+(data.Children.Contains(r.Key)?"  / 子":"");
-                case 1:return mask.Checked?"—":String.IsNullOrEmpty(r.Model)?"—":r.Model;
+                case 1:return mask.Checked || String.IsNullOrEmpty(r.Model)?"—":r.Model+(Row.FromSetting(r.ModelSource)?" ※":"");
+                case 8:return mask.Checked || r.Effort==""?"—":r.EffortName+(Row.FromSetting(r.EffortSource)?" ※":"");
                 case 2:return r.State;
                 case 3:return mask.Checked?"非表示":r.Title;
                 case 6:return mask.Checked?"—":String.IsNullOrEmpty(Desk.Project(r))?"—":Desk.Project(r);
@@ -477,10 +483,21 @@ namespace UsageSessions
                 default:return TimeText(r.Utc);
             }
         }
+        static string ModelDetails(Row r)
+        {
+            string model=String.IsNullOrEmpty(r.Model)?"記録なし":r.Model+
+                (String.IsNullOrEmpty(r.ModelSource)?"":"（"+r.ModelSource+"）");
+            string effort=r.Effort==""?"記録なし":r.EffortName+
+                (String.IsNullOrEmpty(r.EffortSource)?"":"（"+r.EffortSource+"）");
+            bool settings=(!String.IsNullOrEmpty(r.Model) && Row.FromSetting(r.ModelSource)) ||
+                (r.Effort!="" && Row.FromSetting(r.EffortSource));
+            return "モデル　"+model+"\n思考力　"+effort+
+                (settings?"\n※ 保存された設定です。実際の応答と異なる場合があります。":"");
+        }
         string Details(Row r)
         {
             string name=r.WorkProvider==r.Provider?r.Provider:r.WorkProvider+"（"+r.Provider+" 経由）";
-            return name+"   "+r.State+"   "+TimeText(r.Utc)+(mask.Checked?"":"\n"+Cell(r,1)+"   "+r.Title+"\nプロジェクト　"+Cell(r,6)+"　　確認事項　"+Cell(r,7)+"\n"+r.Detail+"\nID   "+r.Id);
+            return name+"   "+r.State+"   "+TimeText(r.Utc)+(mask.Checked?"":"\n"+r.Title+"\n"+ModelDetails(r)+"\nプロジェクト　"+Cell(r,6)+"　　確認事項　"+Cell(r,7)+"\n"+r.Detail+"\nID   "+r.Id);
         }
         void ShowNote()
         {
@@ -588,7 +605,7 @@ namespace UsageSessions
                 (includeChildren || !data.Children.Contains(x.Key)) &&
                 (limit==0 || limit==1 && (data.Live.Contains(x.Key) || x.State=="作業中") ||
                 limit==2 && x.Utc>now.AddDays(-1) || limit==3 && x.Utc>now.AddDays(-7) || limit==4 && data.Live.Contains(x.Key)) &&
-                TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
+                TaskMatch(x,taskMode) && (text=="" || (x.WorkProvider+" "+x.Provider+" "+x.Id+" "+x.Title+" "+x.Model+" "+x.EffortName+" "+x.Effort+" "+x.Detail+" "+Desk.Project(x)+" "+Attention(x)).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0));
             var rows=SelectWork(matches,name,status);
             if(sort==5)rows=(descending?rows.OrderByDescending(x=>x.Utc):rows.OrderBy(x=>x.Utc)).ToList();
             else if(sort>=0)rows=(descending?rows.OrderByDescending(x=>Cell(x,sort)):rows.OrderBy(x=>Cell(x,sort))).ToList();

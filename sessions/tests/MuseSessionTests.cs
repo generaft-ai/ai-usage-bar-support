@@ -41,6 +41,8 @@ namespace UsageSessions
             Check(Read(dir,noise)==null,"no work in app or approval state callbacks");
             var row=Read(dir,running+running);
             Check(row.State=="作業中" && row.Utc==Now.AddSeconds(-30),"duplicate running updates");
+            var locked=Read(dir,running+Line("[Embed] action modelLockState #31")+Line("[UI] model=demo effort=high"));
+            Check(locked.State=="作業中" && locked.Model=="" && locked.Effort=="","model lock and UI settings are not turn metadata");
             Check(Read(dir,running+finished+noise).State=="完了","other does not erase a completion");
             Check(Read(dir,finished+Line(Task+"running",-301)).State=="不明","no stale active claims");
             Check(Read(dir,running+Line(Task+"other")).State=="不明","ambiguous latest status");

@@ -13,6 +13,44 @@ namespace UsageSessions
     internal class Row
     {
         public string Provider, Id, Title, Model, State, Detail;
+        // Local display metadata. Only literal settings, never reasoning text,
+        // a current global default or an estimate inferred from token usage.
+        internal string ModelSource="", EffortSource="";
+        string effort="";
+        internal string Effort {get{return effort;}set{effort=NormalizeEffort(value);}}
+        internal static string NormalizeEffort(string value){
+            if(String.IsNullOrEmpty(value) || value.Length>32)return "";
+            string s=value.Trim().ToLowerInvariant();
+            switch(s){
+                case "minimal":case "low":case "medium":case "high":case "xhigh":case "max":
+                case "ultra":case "auto":case "adaptive":case "standard":case "extended":
+                case "on":case "off":case "none":case "default":case "normal":case "deep":
+                case "xlow":case "balanced":case "fast":case "extra_high":return s;
+                case "enabled":case "true":return "on";
+                case "disabled":case "false":return "off";
+                case "extra-high":case "extra high":return "extra_high";
+                default:return "";
+            }
+        }
+        internal static bool FromSetting(string source){
+            return !String.IsNullOrEmpty(source) && (source.Contains("設定") || source.Contains("選択"));
+        }
+        internal string EffortName {
+            get {
+                switch(Effort){
+                    case "":return "—";
+                    case "on":return "オン";
+                    case "off":return "オフ";
+                    case "none":return "なし";
+                    case "auto":return "自動";
+                    case "default":return "既定";
+                    case "xhigh":return "XHigh";
+                    case "xlow":return "XLow";
+                    case "extra_high":return "Extra High";
+                    default:return Char.ToUpperInvariant(Effort[0])+Effort.Substring(1);
+                }
+            }
+        }
         // The official Claude Code and Codex launchers can both use Fugu.
         // Keep the native provider and key for history, sharing and billing.
         // Only a known model on a native session changes its work-list label.

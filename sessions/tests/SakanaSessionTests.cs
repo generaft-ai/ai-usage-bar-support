@@ -140,6 +140,14 @@ namespace UsageSessions
                 Check(rows.Single(x=>x.Id=="traversal").State=="不明","untrusted path ignored");
                 Check(rows.All(x=>!(x.Title+x.Model+x.Detail).Contains("PRIVATE")),"private contents never shown");
                 Check(before.SequenceEqual(File.ReadAllBytes(db)),"read-only index");
+                Check(rows.All(x=>x.Effort==""),"legacy sessions have no effort");
+                Index(db,"ALTER TABLE sessions ADD COLUMN reasoning_effort TEXT DEFAULT '';"+
+                    "UPDATE sessions SET reasoning_effort='high' WHERE id='active';"+
+                    "UPDATE sessions SET reasoning_effort='PRIVATE_EFFORT' WHERE id='missing';");
+                var levels=SakanaSessions.ScanAt(home,now);
+                var high=levels.Single(x=>x.Id=="active");
+                Check(high.Effort=="high" && high.Model=="fugu-ultra[1m]" && Row.FromSetting(high.EffortSource),"model and saved effort");
+                Check(levels.Single(x=>x.Id=="missing").Effort=="","reject unknown value");
                 string settings=Path.Combine(root,"local-settings");
                 Func<Row[]> extra=()=>SakanaSessions.ScanExtraIn(settings,now).ToArray();
                 Check(extra().Length==0,"no optional source on first use");
